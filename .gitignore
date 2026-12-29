@@ -5,3 +5,4 @@ android/keystore.properties
 *.keystore
 .DS_Store
 axe/
+!android/app/test-only.keystore

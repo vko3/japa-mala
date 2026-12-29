@@ -154,7 +154,7 @@ function sankalp() {
   const m = cur(); let g = need(m), days = m.sk?.days || 0, path = ANU.some(a => a[0] === g && a[1] === days) ? 'anu' : /कृष्ण|krishna/i.test(m.name) ? 'hk' : 'daily'; if (path !== 'anu' && g && !PATHS[path][1].includes(g)) path = 'own';
   sheet(`<h2>Your sankalp</h2><p class="hi">${esc(nameOf(m))}</p><p class="sm dim">1 round is 1 mala of 108. Changes go up one full mala at a time.</p><div class="seg" id="sk-p">${Object.entries(PATHS).map(([k, p]) => `<button data-n="${k}">${p[0]}</button>`).join('')}</div><p class="sm" id="sk-w"></p>
   <p class="msg" style="font-weight:600">Each day I will chant</p><div class="seg" id="sk-g"></div><p id="sk-t"></p>
-  <p class="msg" style="font-weight:600">For</p><div class="seg" id="sk-d"></div><div class="seg"><button id="sk-s" style="background:var(--ac);color:var(--acInk);font-weight:600">Take this sankalp</button></div>`);
+  <p class="msg" style="font-weight:600">For</p><div class="seg" id="sk-d"></div>${life(m) ? '' : '<label class="fld"><span style="font-weight:600">Already counting elsewhere? Add your total</span><input class="in" id="sk-c" type="number" inputmode="numeric" min="0" placeholder="For example 5400"></label>'}<div class="seg"><button id="sk-s" style="background:var(--ac);color:var(--acInk);font-weight:600">Take this sankalp</button></div>`);
   const rd = n => nf(n) + (n === 1 ? ' round' : ' rounds');
   const mark = () => {
     $('sk-p').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === path)); $('sk-g').querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-pressed', path === 'anu' ? +b.dataset.g === g && +b.dataset.d === days : +b.dataset.g === g)); $('sk-d').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === days));
@@ -170,7 +170,7 @@ function sankalp() {
   $('sk-p').onclick = e => { const b = e.target.closest('button'); if (b) { path = b.dataset.n; draw(); } };
   $('sk-g').onclick = e => { const b = e.target.closest('[data-g]'); if (b) { g = +b.dataset.g; if (b.dataset.d) { days = +b.dataset.d; draw(); } else mark(); } };
   $('sk-d').onclick = e => { const b = e.target.closest('button'); if (b) { days = +b.dataset.n; mark(); } };
-  $('sk-s').onclick = () => { setMeta(x => { const q = x.mantras.find(z => z.id === m.id), same = q.sk?.days === days && q.goal === g; q.goal = g; q.sk = days ? { days, start: same ? q.sk.start : today() } : null; }); closeSheet(); renderAll(); toast('Sankalp set'); }; draw();
+  $('sk-s').onclick = () => { const c = $('sk-c') ? Math.min(1e10, Math.max(0, Math.round(+$('sk-c').value) || 0)) : 0; setMeta(x => { if (c) x.mantras.find(z => z.id === m.id).carry = c; const q = x.mantras.find(z => z.id === m.id), same = q.sk?.days === days && q.goal === g; q.goal = g; q.sk = days ? { days, start: same ? q.sk.start : today() } : null; }); closeSheet(); renderAll(); toast('Sankalp set'); }; draw();
 }
 $('sank').onclick = $('ssank').onclick = sankalp;
 let lock;
@@ -305,11 +305,11 @@ function renderHistory() {
   const best = ds.reduce((a, x) => Math.max(a, get(m.id, x)), 0);
   $('hname').textContent = nameOf(m);
   $('hbody').innerHTML = `<div class="two"><div><b>${nf(L)}</b><span>lifetime, ${nf(Math.floor(L / BEADS))} malas</span></div><div><b>${nf(ds.length)}</b><span>${ds.length === 1 ? 'day' : 'days'} chanted here</span></div><div><b>${nf(Math.round(avg))}</b><span>average per day this week</span></div><div><b>${nf(best)}</b><span>best day here</span></div></div>
-  <h2>Your habit</h2><p>${run > 1 ? `${run} days in a row` : c.has(t) ? 'You chanted today' : 'Today is a good day to begin'}</p><div id="week">${week.map(([n, k]) => `<div class="${c.has(k) ? 'y' : ''}${k === t ? ' t' : ''}"><i>${c.has(k) ? '<svg viewBox="0 0 18 18"><path d="M4 9.500l3.500 3.500L14 5.500" fill="none" stroke="currentColor" stroke-width="2.600"/></svg>' : ''}</i>${n}<span class="vh">${c.has(k) ? ', chanted' : k > t ? '' : ', not chanted'}</span></div>`).join('')}</div><p class="sm dim">Counts all your mantras.${rdays() === '1111111' ? '' : ' Days you left out of your reminders never break the run.'}</p><div class="seg" style="margin-bottom:20px"><button id="hreal">Add malas from real beads</button><button id="hrem">Set a reminder</button></div>
+  <h2>Your habit</h2><p>${run > 1 ? `${run} days in a row` : c.has(t) ? 'You chanted today' : 'Today is a good day to begin'}</p><div id="week">${week.map(([n, k]) => `<div class="${c.has(k) ? 'y' : ''}${k === t ? ' t' : ''}"><i>${c.has(k) ? '<svg viewBox="0 0 18 18"><path d="M4 9.500l3.500 3.500L14 5.500" fill="none" stroke="currentColor" stroke-width="2.600"/></svg>' : ''}</i>${n}<span class="vh">${c.has(k) ? ', chanted' : k > t ? '' : ', not chanted'}</span></div>`).join('')}</div><p class="sm dim">Counts all your mantras.${rdays() === '1111111' ? '' : ' Days you left out of your reminders never break the run.'}</p><div class="seg" style="margin-bottom:20px"><button id="hreal">Add malas from real beads</button><button id="htot">Add a total from another app</button><button id="hrem">Set a reminder</button></div>
   ${skCard(m)}<h2>Lifetime goal of ${nf(m.target)}</h2><div class="prog"><i style="width:${Math.min(100, L / m.target * 100).toFixed(1)}%"></i></div><p class="sm">${left ? nf(left) + ' to go' + (avg ? '. At this pace you finish around ' + D0(P.addDays(t, Math.min(36500, Math.ceil(left / avg)))).toLocaleDateString('en-AU', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }) + '.' : '.') : 'Complete.'} <button class="b" id="hedit" style="margin-top:10px">Change goal</button></p>
   <h2 style="margin-top:22px">Last 14 days</h2><div id="bars">${last.map(x => `<div class="${x === t ? 't' : ''}" title="${dshort(x)}: ${get(m.id, x)}"><i style="height:${(get(m.id, x) / mx * 84).toFixed(1)}%"></i>${+x.slice(8)}</div>`).join('')}</div>
   <h2>Every day</h2>${ds.length ? ds.slice(0, 400).map(x => `<button class="hr" data-d="${x}"><span>${D0(x).toLocaleDateString('en-AU', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span><span class="dim">${+(get(m.id, x) / BEADS).toFixed(1)} malas</span><b>${nf(get(m.id, x))}</b></button>`).join('') : '<p class="dim">Your days will list here once you start counting.</p>'}<div class="seg" style="margin-top:14px"><button id="hadd">Add a past day</button><button id="hback">Google backup</button></div>`;
-  $('hsk').onclick = sankalp; $('hreal').onclick = realMalas; $('hrem').onclick = () => { go('settings'); $('rtime').scrollIntoView({ block: 'center' }); }; $('hback').onclick = () => { go('settings'); $('gback').scrollIntoView({ block: 'center' }); };
+  $('hsk').onclick = sankalp; $('hreal').onclick = realMalas; $('htot').onclick = oldTotal; $('hrem').onclick = () => { go('settings'); $('rtime').scrollIntoView({ block: 'center' }); }; $('hback').onclick = () => { go('settings'); $('gback').scrollIntoView({ block: 'center' }); };
   $('hedit').onclick = () => editMantra(m); $('hadd').onclick = () => editDay(P.addDays(t, -1)); $('hbody').querySelectorAll('[data-d]').forEach(b => b.onclick = () => editDay(b.dataset.d));
 }
 
@@ -364,10 +364,10 @@ function wireSym(id, v, words) { // returns a function that gives the chosen sym
 function editMantra(m) {
   sheet(`<h2>${m ? 'Edit mantra' : 'Add a mantra'}</h2><label class="fld"><span>Name</span><input class="in hi" id="em-n" maxlength="200" value="${esc(m?.name || '')}"></label><label class="fld"><span>Full words, shown while you chant (optional)</span><textarea class="in hi" id="em-w" maxlength="600" rows="3">${esc(m ? words(m) : '')}</textarea></label><label class="fld"><span>In English letters (optional)</span><textarea class="in" id="em-e" maxlength="600" rows="2">${esc(m ? m.we || m.en || LIB[m.name]?.we || LIB[m.name]?.en || '' : '')}</textarea></label>${symPick('em-y')}
   <label class="fld"><span>Lifetime goal, in counts</span><input class="in" id="em-t" type="number" inputmode="numeric" min="108" value="${m?.target || 125000}"></label>
-  <label class="fld"><span>Counted before this app</span><input class="in" id="em-c" type="number" inputmode="numeric" min="0" value="${m?.carry || 0}"></label><div class="seg" style="margin-top:16px"><button class="b p" id="em-s" style="background:var(--ac)">Save</button>${m && S.meta.mantras.length > 1 ? '<button class="b" id="em-d">Remove from list</button>' : ''}</div>`);
+  <label class="fld"><span>Counted before this app, or in another app</span><input class="in" id="em-c" type="number" inputmode="numeric" min="0" value="${m?.carry || 0}"></label><div class="seg" style="margin-top:16px"><button class="b p" id="em-s" style="background:var(--ac)">Save</button>${m && S.meta.mantras.length > 1 ? '<button class="b" id="em-d">Remove from list</button>' : ''}</div>`);
   const ey = wireSym('em-y', SYMBOLS.list[m?.sym] ? m.sym : '', () => [$('em-n').value, $('em-w').value + ' ' + $('em-e').value]); $('em-n').oninput = $('em-w').oninput = $('em-e').oninput = ey.mark;
   const num = (id, lo, df) => Math.max(lo, Math.round(+$(id).value) || df);
-  $('em-s').onclick = () => { const name = $('em-n').value.trim(); if (!name) { $('em-n').focus(); return; } const v = { name, sym: ey.get(), text: $('em-w').value.trim(), ...(e => e.length > 44 || /\n/.test(e) ? { we: e, en: LIB[name]?.en || e.replace(/\s+/g, ' ').slice(0, 34).replace(/\s+\S*$/, '') + '…' } : { we: '', en: e })($('em-e').value.trim()), target: num('em-t', 108, 125000), carry: num('em-c', 0, 0) };
+  $('em-s').onclick = () => { const name = $('em-n').value.trim(); if (!name) { $('em-n').focus(); return; } const v = { name, sym: ey.get(), text: $('em-w').value.trim(), ...(e => e.length > 44 || /\n/.test(e) ? { we: e, en: LIB[name]?.en || e.replace(/\s+/g, ' ').slice(0, 34).replace(/\s+\S*$/, '') + '…' } : { we: '', en: e })($('em-e').value.trim()), target: num('em-t', 108, 125000), carry: Math.min(1e10, num('em-c', 0, 0)) };
     setMeta(x => { if (m) Object.assign(x.mantras.find(q => q.id === m.id), v); else { const id = 'm' + Date.now().toString(36); x.mantras.push({ id, goal: 1, ...v }); x.cur = id; } }); closeSheet(); renderAll(); };
   if ($('em-d')) $('em-d').onclick = e => { if (!e.target.dataset.ok) { e.target.dataset.ok = 1; e.target.textContent = 'Tap again to remove'; return; } setMeta(x => { x.mantras = x.mantras.filter(q => q.id !== m.id); x.cur = x.mantras[0].id; }); closeSheet(); renderAll(); };
 }
@@ -379,6 +379,11 @@ function editDay(d) {
 function realMalas() {
   const m = cur(); sheet(`<h2>Add malas from real beads</h2><p class="hi">${esc(nameOf(m))}</p><p class="sm dim">For malas you chanted away from the app today. Each one adds 108.</p><label class="fld"><span>How many malas</span><input class="in" type="number" inputmode="numeric" min="1" max="1000" id="rm-n" value="1"></label><div class="seg" style="margin-top:16px"><button id="rm-s" style="background:var(--ac);color:var(--acInk);font-weight:600">Add</button></div>`);
   $('rm-s').onclick = () => { const n = Math.min(1000, Math.max(0, Math.round(+$('rm-n').value) || 0)); if (!n) { $('rm-n').focus(); return; } undoable('Added ' + nf(n) + (n === 1 ? ' mala' : ' malas'), () => add(m.id, today(), n * BEADS)); };
+}
+function oldTotal() { // chants counted elsewhere go into the lifetime number, not into any one day
+  const m = cur(); sheet(`<h2>Add a total from another app</h2><p class="hi">${esc(nameOf(m))}</p><label class="fld"><span>Chants counted before this app</span><input class="in" type="number" inputmode="numeric" min="0" id="ot-n" value="${m.carry || ''}" placeholder="For example 5400"></label><p class="sm dim msg" id="ot-t"></p><div class="seg" style="margin-top:16px"><button id="ot-s" style="background:var(--ac);color:var(--acInk);font-weight:600">Save</button></div>`);
+  const val = () => Math.min(1e10, Math.max(0, Math.round(+$('ot-n').value) || 0)), show = () => { $('ot-t').textContent = 'Your lifetime count will be ' + nf(life(m) - (m.carry || 0) + val()); }; show(); $('ot-n').oninput = show;
+  $('ot-s').onclick = () => { const n = val(); undoable('Total saved', () => setMeta(x => { x.mantras.find(q => q.id === m.id).carry = n; })); };
 }
 document.querySelectorAll('[data-sheet=place]').forEach(b => b.onclick = pickPlace);
 function pickPlace() {
@@ -413,12 +418,25 @@ $('photo').onchange = e => { const f = e.target.files[0]; e.target.value = ''; i
   i.onerror = () => toast('That picture couldn\'t be opened. Try a JPG or PNG.'); i.src = u; };
 
 /* ---------- backup ---------- */
+const RESTORED = ['wall', 'sound', 'vib', 'trad', 'mstyle', 'lang', 'dmin', 'dpat', 'ddr', 'rtime', 'rdays', 'etime', 'nsound'], get2 = id => Object.fromEntries(daysOf(id).map(d => [d, get(id, d)]));
 const FILE = 'Japa mala backup', DRIVE = 'Google Drive', CAL = 'Google Calendar';
 const backup = () => JSON.stringify({ app: 'japa-mala', v: 1, saved: new Date().toISOString(), days: allDays(), meta: S.meta }, null, 1);
-function restore(b) { // never lowers a count: keeps the higher number for each day
-  if (b?.app !== 'japa-mala' || !b.days || !Array.isArray(b.meta?.mantras)) throw new Error('bad');
-  setMeta(m => { for (const q of b.meta.mantras) { const h = m.mantras.find(x => x.id === q.id), v = { id: String(q.id), name: String(q.name).slice(0, 200), ...(typeof q.text === 'string' ? { text: q.text.slice(0, 600) } : {}), ...(typeof q.en === 'string' ? { en: q.en.slice(0, 200) } : {}), ...(typeof q.we === 'string' ? { we: q.we.slice(0, 600) } : {}), ...(SYMBOLS.list[q.sym] ? { sym: q.sym } : {}), goal: Math.max(0, +q.goal || 0), sk: q.sk?.days ? { days: +q.sk.days || 0, start: String(q.sk.start).slice(0, 10) } : null, target: +q.target || 125000, carry: +q.carry || 0 }; if (h) h.carry = Math.max(h.carry || 0, v.carry); else m.mantras.push(v); } });
-  for (const id in b.days) for (const d in b.days[id]) { const n = +b.days[id][d]; if (/^\d{4}-\d\d-\d\d$/.test(d) && n > get(id, d)) add(id, d, n - get(id, d)); }
+const clean = q => ({ name: String(q.name).slice(0, 200), ...(typeof q.text === 'string' ? { text: q.text.slice(0, 600) } : {}), ...(typeof q.en === 'string' ? { en: q.en.slice(0, 200) } : {}), ...(typeof q.we === 'string' ? { we: q.we.slice(0, 600) } : {}), ...(SYMBOLS.list[q.sym] ? { sym: q.sym } : {}), goal: Math.max(0, +q.goal || 0), sk: q.sk?.days ? { days: +q.sk.days || 0, start: String(q.sk.start).slice(0, 10) } : null, target: +q.target || 125000, carry: Math.max(0, +q.carry || 0) });
+function restore(b) { // never lowers a count: keeps the higher number for each day. Counts follow the mantra's name, because every new install starts with the same id
+  if (b?.app !== 'japa-mala' || !b.days || !Array.isArray(b.meta?.mantras) || !b.meta.mantras.length) throw new Error('bad');
+  const to = {}, used = id => Object.values(get2(id)).some(Boolean); // mantra id in the backup -> id here
+  const fresh = !S.meta.mantras.some(m => m.carry || used(m.id)) && !used('_diya'); // nothing counted here yet: bring back everything, settings too
+  setMeta(m => {
+    const mine = fresh ? [] : m.mantras, ids = new Set(mine.map(x => x.id));
+    for (const q of b.meta.mantras) {
+      const v = clean(q), h = mine.find(x => x.name === v.name); if (h) { to[q.id] = h.id; h.carry = Math.max(h.carry || 0, v.carry); continue; }
+      let id = String(q.id).slice(0, 40); if (!id || ids.has(id) || used(id) || id === '_diya') id = 'm' + Date.now().toString(36) + ids.size; ids.add(id); to[q.id] = id; mine.push({ id, ...v });
+    }
+    m.mantras = mine;
+    if (fresh) { m.cur = to[b.meta.cur] || mine[0].id; const s = b.meta.set || {}; for (const k of RESTORED) if (typeof s[k] === 'string') m.set[k] = s[k].slice(0, 40); if (m.set.wall === 'own') m.set.wall = DEF.set.wall; if (s.city && Math.abs(+s.city.lat) <= 66 && Math.abs(+s.city.lon) <= 180) try { P.parts(0, s.city.tz); m.set.city = { name: String(s.city.name).slice(0, 80), lat: +s.city.lat, lon: +s.city.lon, tz: s.city.tz }; } catch (e) {} }
+  });
+  to._diya = '_diya';
+  for (const k in b.days) { const id = to[k]; if (!id) continue; for (const d in b.days[k]) { const n = Math.round(+b.days[k][d]); if (/^\d{4}-\d\d-\d\d$/.test(d) && n > get(id, d)) add(id, d, n - get(id, d)); } }
   renderAll();
 }
 const errText = (e, app) => ({ server_not_connected: `Connect ${app} to Claude first, in Claude's settings under connectors. Then try again.`, needs_reauth: `${app} needs you to sign in again in Claude's connector settings.`, approval_required: `${app} wasn't allowed. Try again and choose Allow.`, blocked_by_policy: `${app} is blocked for this account.` }[e?.code] || (e?.message ? `${app} said: ${String(e.message).slice(0, 140)}` : `${app} can't be reached from here.`));

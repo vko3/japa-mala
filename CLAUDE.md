@@ -7,7 +7,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 
 - Web version (private Claude artifact): https://claude.ai/artifact/8GVgojpP1QWph3x4HgfCUc
 - Code: github.com/vko3/japa-mala, branch `main`. Finished files and phone test results: branch `builds`.
-- Android ID: com.japasadhana.mala (permanent after the first Play Store upload). Version 1.1.0, versionCode 2. Targets Android 17, needs Android 8 or later.
+- Android ID: com.japasadhana.mala (permanent after the first Play Store upload). Version 1.1.1, versionCode 3. Targets Android 17, needs Android 8 or later.
 - Status: built, signed and passing on a virtual phone. Not uploaded to Google Play yet.
 
 ## Where things are
@@ -52,7 +52,9 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 
 ## Saving
 - Counts are kept as a saved copy plus unsaved changes. The app reads the saved copy again before every save, so two devices do not overwrite each other. Do not remove that step.
-- Restoring a backup keeps the higher count for each day.
+- Restoring a backup keeps the higher count for each day. Counts are matched by the mantra's name, never by its id, because every new install starts with id m1. On an app with nothing counted yet, settings come back too.
+- A total from another app is kept as `carry` on the mantra and added to the lifetime count only.
+- Test copies are signed with android/app/test-only.keystore so they install over each other. It is not the upload key and is worth nothing to anyone else.
 - Android: SharedPreferences, copied by Android's own backup to the person's Google account.
 
 ## Still to do
@@ -75,5 +77,6 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | 29 Dec 2026 | Extra mark in the last word of the Maha Mrityunjaya | Fixed |
 | 29 Dec 2026 | Taps anywhere around the mala added to the count (phone model not given) | Fixed in 1.1, checked with touch tests, not yet on a real phone |
 | 29 Dec 2026 | Very small phones: a line of text showed under the diya buttons | Fixed in 1.1 |
+| 29 Dec 2026 | After uninstall and restore, counts could land under another mantra | Fixed in 1.1.1, see test/restore.py |
 
 When a bug is found, add a row here with the phone model, what was tapped and what happened.
