@@ -35,8 +35,12 @@ main{position:relative;flex:1;min-height:0}
 #nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.8)}#nums button{width:100%;min-height:44px;line-height:1.3}#nums b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}#nums span{font-size:14px}#n-lm{display:block;line-height:1.2}@media(max-height:760px){#n-lm{display:none}}
 #acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%}#acts .b{background:color-mix(in srgb,var(--bg) 82%,transparent);padding:0 4px;font-size:15px}
 #app.focus #malas,#app.focus #strip,#app.focus #acts,#app.focus nav,#app.focus #nums,#app.focus #eardim{display:none}#app.focus #wall{opacity:.18}#app.focus{background:#000}
+/* big letters chosen in the phone's settings. Reading text grows with them; labels in tight places grow only a little (--k undoes the rest) */
+#v-japa>*:not(#tap){flex-shrink:0}#v-japa>#strip{flex-shrink:0}
+html.big #acts .b{font-size:calc(15px*var(--k))}html.big #nums span{font-size:calc(14px*var(--k))}html.big #nums b{font-size:calc(26px*var(--k))}html.big #n-lm{display:none}html.big #strip{font-size:calc(15px*var(--k));padding:6px 14px}html.big #mtext{font-size:calc(17px*var(--k));max-height:76px}html.big #mtext .e{font-size:calc(15px*var(--k))}html.big #mname{font-size:calc(min(6.4vw,28px)*var(--k))}html.big #malas button,html.big #mset{font-size:calc(15px*var(--k))}html.big #ear span,html.big #ear button{font-size:calc(15px*var(--k))}html.big #v-japa{gap:7px}html.big #tap{min-height:176px}
+html.big nav button{font-size:calc(13px*var(--k))!important}html.big .tl .ax span,html.big .good i{font-size:calc(12px*var(--k))!important}html.big .tl i,html.big .hd{font-size:calc(14px*var(--k))}html.big .good i{gap:3px!important;padding:2px 5px!important}html.big #bars div{font-size:calc(12px*var(--k))}html.big .syms button,html.big #walls button,html.big #rdays button{font-size:calc(13px*var(--k))}html.big #pinput{font-size:calc(16px*var(--k))}html.big #week{font-size:calc(14px*var(--k))}html.big .two b{font-size:calc(30px*var(--k))}
 /* short phones: a list already has its own row, and All lists is one tap away under it */
-@media(max-height:660px){#app:not(.focus) #mset:not([hidden])~#malas{display:none}}@media(max-height:600px){#v-japa{gap:6px}#tap{min-height:176px}}
+@media(max-height:660px){#app:not(.focus) #mset:not([hidden])~#malas{display:none}}@media(max-height:600px){#v-japa{gap:6px}#tap{min-height:176px}}@media(max-height:540px){#app #tap{min-height:148px}}
 #unfocus{position:absolute;right:14px;top:max(14px,env(safe-area-inset-top));z-index:3;background:rgba(0,0,0,.6)}
 </style>
 <section class="view" id="v-japa">

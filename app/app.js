@@ -1,6 +1,9 @@
 {
 const BEADS_ = window.BEADS, NATIVE = window.NATIVE || null; // set only inside the Android app
 const $ = id => document.getElementById(id), P = window.Panchang, KEY = 'japa.v1', BEADS = 108;
+// how much bigger the phone makes letters. Read from the page, because the phone enlarges them after the styles are worked out
+function letters() { const e = document.createElement('i'); e.style.cssText = 'position:absolute;visibility:hidden;font-size:100px'; e.textContent = 'x'; document.body.append(e); const z = window.LETTERS || parseFloat(getComputedStyle(e).fontSize) / 100 || 1; e.remove(); const r = document.documentElement; r.classList.toggle('big', z > 1.1); r.style.setProperty('--k', (Math.min(z, 1.12) / z).toFixed(3)); }
+letters(); addEventListener('resize', letters);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const nf = n => Number(n).toLocaleString('en-IN');
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
