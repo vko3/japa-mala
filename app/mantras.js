@@ -9,6 +9,7 @@ window.MANTRAS = [
 
   { g: 'shiva', top: 1, hi: 'ॐ नमः शिवाय', en: 'Om Namah Shivaya', m: 'I bow to Lord Shiva.' },
   { g: 'shiva', top: 1, hi: 'ॐ नमः पार्वती पतये हर हर महादेव', en: 'Om Namah Parvati Pataye Har Har Mahadev', m: 'I bow to the Lord of Parvati. Glory to Mahadev.' },
+  { g: 'shiva', hi: 'ॐ नमो भगवते रुद्राय', en: 'Om Namo Bhagavate Rudraya', m: 'I bow to Lord Rudra, a form of Lord Shiva.' },
   { g: 'shiva', top: 1, hi: 'महामृत्युंजय मंत्र', en: 'Maha Mrityunjaya Mantra', w: 'ॐ त्र्यम्बकं यजामहे सुगन्धिं पुष्टिवर्धनम्\nउर्वारुकमिव बन्धनान्मृत्योर्मुक्षीय मामृतात्', we: 'Om Tryambakam Yajamahe Sugandhim Pushtivardhanam\nUrvarukamiva Bandhanan Mrityor Mukshiya Maamritat', m: 'We worship the three-eyed Lord who nourishes all. May He free us from death, as a ripe cucumber leaves its vine, but not from immortality.' },
   { g: 'shiva', hi: 'शिव गायत्री', en: 'Shiva Gayatri', w: 'ॐ तत्पुरुषाय विद्महे महादेवाय धीमहि\nतन्नो रुद्रः प्रचोदयात्', we: 'Om Tatpurushaya Vidmahe Mahadevaya Dhimahi\nTanno Rudrah Prachodayat', m: 'We meditate on Mahadev. May Rudra guide our minds.' },
   { g: 'shiva', hi: 'कर्पूरगौरं', en: 'Karpura Gauram', w: 'कर्पूरगौरं करुणावतारं संसारसारं भुजगेन्द्रहारम्\nसदा वसन्तं हृदयारविन्दे भवं भवानीसहितं नमामि', we: 'Karpura Gauram Karunavataram Samsara Saram Bhujagendra Haram\nSada Vasantam Hridayaravinde Bhavam Bhavani Sahitam Namami', m: 'I bow to Shiva with Bhavani: white as camphor, compassion itself, always living in the lotus of the heart.' },
