@@ -14,7 +14,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- state: saved counts (base) + changes not yet saved (delta) ---------- */
 const guess = () => { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; return CITIES.find(c => c.tz === tz) || CITIES.find(c => c.tz.split('/')[0] === tz.split('/')[0]) || CITIES[0]; };
-const DEF = { at: 0, cur: 'm1', mantras: [{ id: 'm1', name: 'ॐ नमः शिवाय', goal: 1, target: 125000, carry: 0 }], set: { wall: 'kailash', sound: 'both', vib: '1', trad: 'smarta', mstyle: 'pm', lang: 'hi', autob: '0', off: {}, dmin: '10', dpat: 'calm', ddr: '1', rtime: '06:00', rdays: '1111111', etime: '20:30', nsound: 'conch', beads: 'auto', ui: '', city: null, lastBackup: 0, reminded: {} } };
+const DEF = { at: 0, cur: 'm1', mantras: [{ id: 'm1', name: 'ॐ नमः शिवाय', goal: 1, target: 125000, carry: 0 }], set: { wall: 'kailash', sound: 'both', vib: '1', trad: 'smarta', mstyle: 'pm', lang: 'hi', autob: '0', off: {}, dmin: '10', dpat: 'calm', ddr: '1', rtime: '06:00', rdays: '1111111', etime: '20:00', nsound: 'conch', beads: 'auto', ui: '', city: null, lastBackup: 0, reminded: {} } };
 let S = { base: {}, delta: {}, meta: clone(DEF) };
 try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.meta) S = { base: x.base || {}, delta: x.delta || {}, meta: { ...clone(DEF), ...x.meta, set: { ...DEF.set, ...x.meta.set } } }; } catch (e) {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -628,11 +628,11 @@ let guarded = null;
 function renderNext() {
   if (!NATIVE) return; const o = S.meta.set, sp = (c, t) => `<span class="${c}">${t}</span> `, no = guarded && !guarded.notify ? sp('warn', 'Notifications are off for this app.') : '';
   const say = (id, on, f) => { const e = $(id), h = !on ? 'Off' : sp('on', 'On.') + (no || f()); if (e && e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } }, ring = (t, eve) => () => { const n = nextRing(t, eve); return (n.why ? sp('warn', n.why) : '') + sp('to', n.text); };
-  say('nday', o.nDaily, ring(o.rtime || '06:00')); say('neve', o.nEve, ring(o.etime || '20:30', true)); say('nek', o.nEk, () => 'At about 8 pm the evening before each Ekadashi.'); say('nfe', o.nFe, () => 'At about 6 pm the evening before each festival.');
+  say('nday', o.nDaily, ring(o.rtime || '06:00')); say('neve', o.nEve, () => (o.nDaily && (o.etime || '20:00') <= (o.rtime || '06:00') ? sp('warn', 'This is not later than the daily reminder.') : '') + ring(o.etime || '20:00', true)()); $('again').hidden = !o.nDaily && !o.nEve; $('agt').hidden = !o.nEve; say('nek', o.nEk, () => 'At about 8 pm the evening before each Ekadashi.'); say('nfe', o.nFe, () => 'At about 6 pm the evening before each festival.');
 }
 // said after a change to a time or a day, because there is no Save button
 function savedNote(id) {
-  const o = S.meta.set, eve = id === 'etime', on = eve ? o.nEve : o.nDaily || (id === 'days' && o.nEve), t = (eve || !o.nDaily && id === 'days' ? o.etime || '20:30' : o.rtime || '06:00'), [h, mi] = t.split(':').map(Number), n = new Date();
+  const o = S.meta.set, eve = id === 'etime', on = eve ? o.nEve : o.nDaily || (id === 'days' && o.nEve), t = (eve || !o.nDaily && id === 'days' ? o.etime || '20:00' : o.rtime || '06:00'), [h, mi] = t.split(':').map(Number), n = new Date();
   toast(!on ? 'Saved, but this reminder is off. Turn on its switch.' : id !== 'days' && planned(today()) && !(eve && doneToday()) && h === n.getHours() && mi === n.getMinutes() ? 'Saved. It rings now.' : 'Saved. ' + nextRing(t, eve).text);
 }
 // what on this phone could keep a reminder quiet, each with a button to the right setting

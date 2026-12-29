@@ -68,7 +68,7 @@
     const isExactNotification = ask || (await Notify.checkExactNotificationSetting()).exact_alarm === 'granted';
     await drop(ids(base)); if (out.length) await Notify.schedule({ notifications: out.map(n => ({ ...n, isExactNotification })) });
   }
-  const setDaily = ask => setDays(MORN, api.S.meta.set.rtime || '06:00', MORNING, ask), setEvening = ask => setDays(EVE, api.S.meta.set.etime || '20:30', EVENING, ask);
+  const setDaily = ask => setDays(MORN, api.S.meta.set.rtime || '06:00', MORNING, ask), setEvening = ask => setDays(EVE, api.S.meta.set.etime || '20:00', EVENING, ask);
   async function setEkadashi() {
     const channelId = await channel(), out = []; await drop(ekIds);
     for (const v of api.upcoming('ekadashi').slice(0, EKN)) {
@@ -124,10 +124,10 @@
   }
   const showWidget = ms => { clearTimeout(wt); wt = setTimeout(() => widget().catch(() => {}), ms); };
   // on Android the reminder buttons are switches, each with its state in words under it, above the time it belongs to
-  const el = i => document.getElementById(i), SWITCH = [['rday', 'nday', 'nDaily', 'Daily reminder'], ['reve', 'neve', 'nEve', 'Evening check'], ['rek', 'nek', 'nEk', 'Ekadashi reminders'], ['rfe', 'nfe', 'nFe', 'Festival reminders']];
+  const el = i => document.getElementById(i), SWITCH = [['rday', 'nday', 'nDaily', 'Daily reminder'], ['reve', 'neve', 'nEve', 'Remind me again if I haven\'t finished'], ['rek', 'nek', 'nEk', 'Ekadashi reminders'], ['rfe', 'nfe', 'nFe', 'Festival reminders']];
   function switches() {
     if (el('nday')) return; const more = document.createElement('div'); more.id = 'rmore'; el('reveb').querySelector('[data-conch]').before(more);
-    for (const [b, n, , name] of SWITCH) { const e = el(b), p = document.createElement('p'); p.id = n; p.className = 'nxt'; e.className = 'sw'; e.setAttribute('role', 'switch'); e.innerHTML = '<span>' + name + '</span><i></i>'; if (b === 'rday') el('rdayb').before(e, p); else if (b === 'reve') el('reveb').prepend(e, p); else more.append(e, p); }
+    for (const [b, n, , name] of SWITCH) { const e = el(b), p = document.createElement('p'); p.id = n; p.className = 'nxt'; e.className = 'sw'; e.setAttribute('role', 'switch'); e.innerHTML = '<span>' + name + '</span><i></i>'; if (b === 'rday') el('rdayb').before(e, p); else if (b === 'reve') el('again').prepend(e, p); else more.append(e, p); }
   }
   const labels = () => { switches(); for (const [b, , k] of SWITCH) el(b).setAttribute('aria-checked', !!api.S.meta.set[k]); api.renderNext(); };
   const press = async (btn, f) => { btn.disabled = true; try { await f(); } catch (e) { api.msg('That reminder couldn\'t be set. Check that notifications are allowed for this app in your phone\'s settings.'); } btn.disabled = false; labels(); api.renderNext(); api.renderGuard(); };
@@ -166,8 +166,8 @@
       } catch (e) { say('That reminder couldn\'t be set. Check that notifications are allowed for this app in your phone\'s settings.'); }
       btn.disabled = false; a.renderGuard();
     },
-    daily: (a, btn) => press(btn, () => toggle(a, 'nDaily', MORN, setDaily, 'Daily reminder is off.', () => 'Saved. ' + a.nextRing(a.S.meta.set.rtime || '06:00').text)),
-    evening: (a, btn) => press(btn, () => toggle(a, 'nEve', EVE, setEvening, 'Evening check is off.', () => 'Saved. ' + a.nextRing(a.S.meta.set.etime || '20:30', true).text)),
+    daily: (a, btn) => press(btn, async () => { const off = a.S.meta.set.nDaily && a.S.meta.set.nEve; if (off) { a.setMeta(m => m.set.nEve = 0); await inTurn(() => drop(ids(EVE))); } return toggle(a, 'nDaily', MORN, setDaily, 'Daily reminder is off.', () => 'Saved. ' + a.nextRing(a.S.meta.set.rtime || '06:00').text); }),
+    evening: (a, btn) => press(btn, () => toggle(a, 'nEve', EVE, setEvening, 'The second reminder is off.', () => 'Saved. ' + a.nextRing(a.S.meta.set.etime || '20:00', true).text)),
     festivals: (a, btn) => press(btn, async () => {
       if (a.S.meta.set.nFe) { a.setMeta(m => m.set.nFe = 0); await inTurn(() => drop(feIds)); a.msg('Festival reminders are off.'); return; }
       if (!await allowed(true)) { a.msg('Notifications are off for this app. Turn them on in your phone\'s settings, then try again.'); return; }
