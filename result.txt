@@ -1,0 +1,21 @@
+PASS 6,000 random touches, round 11
+PASS opens with real numbers
+     today and lifetime: 12 12
+PASS 6,000 random touches, round 22
+PASS opens with real numbers
+     today and lifetime: 9 9
+PASS 6,000 random touches, round 33
+PASS opens with real numbers
+     today and lifetime: 13 13
+PASS 6,000 random touches, round 44
+PASS opens with real numbers
+     today and lifetime: 11 11
+PASS 6,000 random touches, round 55
+PASS opens with real numbers
+     today and lifetime: 38 38
+PASS 6,000 random touches, round 66
+PASS opens with real numbers
+     today and lifetime: 6 6
+PASS and still counts 5
+PASS no crashes
+ALL PASSED
