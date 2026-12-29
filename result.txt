@@ -1,0 +1,96 @@
+     the phone said the app is not responding; pressed Wait
+     the phone said the app is not responding; pressed Wait
+     the phone said the app is not responding; pressed Wait
+     the phone said the app is not responding; pressed Wait
+     the phone said the app is not responding; pressed Wait
+     am start said: Starting: Intent { cmp=com.japasadhana.mala/.MainActivity } Status: ok LaunchState: COLD Activity: com.japasadhana.mala/.MainActivity TotalTime: 3211 WaitTime: 3339 Complete 
+     12-29 19:14:32.590   524   541 V WindowManager: Sent Transition #7 createdAt=12-29 19:14:32.200 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.japa
+     12-29 19:14:32.590   524   541 V WindowManager:     info={id=7 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{9ecd260 Task{35571a8 #8 type=standard A=10192:com.japasadhana.mala}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0xbcca4c7 sb=Rect(0, 0 - 108
+     12-29 19:14:32.618  1605  1605 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.japasadhana.mala], userId:[0], reason:[package is added.].
+     12-29 19:14:32.632   524  1943 I am_proc_bound: [0,5263,com.japasadhana.mala]
+     12-29 19:14:32.641   524  1943 I wm_restart_activity: [0,228964506,8,com.japasadhana.mala/.MainActivity]
+     12-29 19:14:32.650   524  1943 I wm_set_resumed_activity: [0,com.japasadhana.mala/.MainActivity,minimalResumeActivityLocked - onActivityStateChanged]
+     12-29 19:14:32.860  1411  2734 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) com.japasadhana.mala
+     12-29 19:14:32.876  1444  5129 I BlockstoreStorage: Clearing Blockstore Data for package com.japasadhana.mala [CONTEXT service_id=258 ]
+     12-29 19:14:32.955  5263  5263 W ziparchive: Unable to open '/data/app/~~ynPxZsfyS1dX1EecO8bjDQ==/com.japasadhana.mala-9i0txE4qcwnS3SXflletRw==/base.dm': No such file or directory
+     12-29 19:14:32.955  5263  5263 W ziparchive: Unable to open '/data/app/~~ynPxZsfyS1dX1EecO8bjDQ==/com.japasadhana.mala-9i0txE4qcwnS3SXflletRw==/base.dm': No such file or directory
+     12-29 19:14:33.057  1605  1605 I AiAiEcho: AppFetcherImpl onPackageChanged com.japasadhana.mala.
+     12-29 19:14:33.058  1605  3328 I AiAiEcho: AppIndexer Package:[com.japasadhana.mala] UserProfile:[0] Enabled:[true].
+     12-29 19:14:33.058  1605  3328 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.japasadhana.mala], userId:[0], reason:[package is updated.].
+     12-29 19:14:33.059  5263  5263 D nativeloader: Configuring clns-6 for other apk /data/app/~~ynPxZsfyS1dX1EecO8bjDQ==/com.japasadhana.mala-9i0txE4qcwnS3SXflletRw==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~ynPxZsfyS1dX1EecO8bjDQ
+     12-29 19:14:33.072  5263  5263 V GraphicsEnvironment: ANGLE GameManagerService for com.japasadhana.mala: false
+     12-29 19:14:33.072  5263  5263 V GraphicsEnvironment: com.japasadhana.mala is not listed in per-application setting
+     12-29 19:14:33.203  5263  5263 I WebViewFactory: Loading com.google.android.webview version 113.0.5672.136 (code 567263637)
+     12-29 19:14:33.274  5263  5319 I cr_VariationsUtils: Failed reading seed file "/data/user/0/com.japasadhana.mala/app_webview/variations_seed_new"
+     12-29 19:14:33.274  5263  5319 I cr_VariationsUtils: Failed reading seed file "/data/user/0/com.japasadhana.mala/app_webview/variations_seed"
+     12-29 19:14:33.417   524   552 I am_proc_start: [0,5342,99000,com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0,,{com.japasadhana.mala/org.chromium.content.app.SandboxedProcessService0:0}]
+     12-29 19:14:33.417   524   552 I ActivityManager: Start proc 5342:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {com.japasadhana.mala/org.chromium.content.app.SandboxedProcessService0:0}
+     12-29 19:14:33.827   524  2138 D ConnectivityService: requestNetwork for uid/pid:10192/5263 activeRequest: null callbackRequest: 138 [NetworkRequest [ REQUEST id=139, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 1019
+     12-29 19:14:33.833   524   755 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=139, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.japasadhana.mala UnderlyingNetworks: Null] ]
+     12-29 19:14:33.836   524   755 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=139, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.japasadhana.mala UnderlyingNetworks: Nul
+     12-29 19:14:33.836   524   755 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=139, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.japasadhana.mala UnderlyingNetworks: Null]
+     12-29 19:14:33.836   524   755 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=139, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.japasadhana.mala UnderlyingNetworks:
+     12-29 19:14:33.850  1045  1045 D TelephonyNetworkFactory[0]: got request NetworkRequest [ REQUEST id=139, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.japasadhana.mala UnderlyingNetworks: Null
+     12-29 19:14:33.859  1045  1045 D TelephonyNetworkFactory[0]: onNeedNetworkFor [NetworkRequest [ REQUEST id=139, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.japasadhana.mala UnderlyingNetworks
+     12-29 19:14:33.859  1045  1045 D DNC-0   : onAddNetworkRequest: added [NetworkRequest [ REQUEST id=139, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.japasadhana.mala UnderlyingNetworks: Null] 
+     12-29 19:14:33.859  1045  1045 D DN-101-C: ConnectedState: Successfully attached network request [NetworkRequest [ REQUEST id=139, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.japasadhana.mala
+     12-29 19:14:34.218   524   902 I sysui_multi_action: [757,856,758,1,806,com.japasadhana.mala,857,default,858,3]
+     12-29 19:14:34.401  5263  5263 I wm_on_create_called: [228964506,com.japasadhana.mala.MainActivity,performCreate,1239]
+     12-29 19:14:34.412  5263  5263 I wm_on_start_called: [228964506,com.japasadhana.mala.MainActivity,handleStartActivity,6]
+     12-29 19:14:34.415  5263  5263 I wm_on_resume_called: [228964506,com.japasadhana.mala.MainActivity,RESUME_ACTIVITY,1]
+     12-29 19:14:34.464  5263  5263 I wm_on_top_resumed_gained_called: [228964506,com.japasadhana.mala.MainActivity,topStateChangedWhenResumed]
+     12-29 19:14:34.505   524   902 D CoreBackPreview: Window{88970bc u0 com.japasadhana.mala/com.japasadhana.mala.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d9eef4a, mPriority=0, mIsAni
+     12-29 19:14:35.498   524   541 W ziparchive: Unable to open '/data/app/~~ynPxZsfyS1dX1EecO8bjDQ==/com.japasadhana.mala-9i0txE4qcwnS3SXflletRw==/base.dm': No such file or directory
+     12-29 19:14:35.498   524   541 I sysui_multi_action: [319,428,321,414,322,3211,325,78,757,761,758,7,759,1,806,com.japasadhana.mala,871,com.japasadhana.mala.MainActivity,904,com.android.shell,905,0,945,482,1320,12,1321,1]
+     12-29 19:14:35.504   524   541 I wm_activity_launch_time: [0,228964506,com.japasadhana.mala/.MainActivity,3211]
+     12-29 19:14:35.638   524   541 I ActivityTaskManager: Displayed com.japasadhana.mala/.MainActivity for user 0: +3s211ms
+     12-29 19:14:35.671   524  1888 W InputManager-JNI: Input channel object '17c56b Splash Screen com.japasadhana.mala (client)' was disposed without first being removed with the input manager!
+     12-29 19:14:39.208   524  2603 I am_proc_died: [0,1444,com.google.android.gms,0,3]
+     12-29 19:14:39.227   524  1089 I am_proc_died: [0,1411,com.google.android.gms.persistent,0,3]
+     12-29 19:14:39.239   524  1089 I ActivityManager: Killing 5263:com.japasadhana.mala/u0a192 (adj 0): depends on provider com.google.android.gms/.fonts.provider.FontsProvider in dying proc com.google.android.gms.persistent (adj -10000)
+     12-29 19:14:39.239   524  1089 I am_kill : [0,5263,com.japasadhana.mala,0,depends on provider com.google.android.gms/.fonts.provider.FontsProvider in dying proc com.google.android.gms.persistent (adj -10000)]
+     12-29 19:14:39.266   524  2175 I am_proc_died: [0,5263,com.japasadhana.mala,0,2]
+     12-29 19:14:39.267   524  2175 I am_kill : [0,5342,com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0,0,isolated not needed]
+     12-29 19:14:39.267   524  2138 I WindowManager: WIN DEATH: Window{88970bc u0 com.japasadhana.mala/com.japasadhana.mala.MainActivity}
+     12-29 19:14:39.268   524   762 D ConnectivityService: releasing NetworkRequest [ REQUEST id=139, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.japasadhana.mala UnderlyingNetworks: Null] ] (rele
+     12-29 19:14:39.268   524  2138 W InputManager-JNI: Input channel object '88970bc com.japasadhana.mala/com.japasadhana.mala.MainActivity (client)' was disposed without first being removed with the input manager!
+     12-29 19:14:39.269  1045  1045 D TelephonyNetworkFactory[0]: onReleaseNetworkFor [NetworkRequest [ REQUEST id=139, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.japasadhana.mala UnderlyingNetwo
+     12-29 19:14:39.269  1045  1045 D DNC-0   : onRemoveNetworkRequest: Removed [NetworkRequest [ REQUEST id=139, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.japasadhana.mala UnderlyingNetworks: N
+     12-29 19:14:39.271   524  2175 W ActivityTaskManager: Force removing ActivityRecord{da5b89a u0 com.japasadhana.mala/.MainActivity t8}: app died, no saved state
+     12-29 19:14:39.271   524  2175 I wm_finish_activity: [0,228964506,8,com.japasadhana.mala/.MainActivity,proc died without state saved]
+     12-29 19:14:39.271   524  2175 I wm_task_removed: [8,8,0,removeChild, last child = ActivityRecord{da5b89a u0 com.japasadhana.mala/.MainActivity t-1 f}} in Task{35571a8 #8 type=standard A=10192:com.japasadhana.mala}]
+     12-29 19:14:39.272   834   880 V WindowManagerShell: Transition requested: android.os.BinderProxy@5b6b7a5 TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.japas
+     12-29 19:14:39.301   524  2349 I am_proc_died: [0,5342,com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0,0,10]
+     12-29 19:14:39.449   524   541 V WindowManager: Sent Transition #8 createdAt=12-29 19:14:39.271 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.jap
+     12-29 19:14:41.143   524  2603 I am_proc_died: [0,4382,com.google.android.gms.ui,0,10]
+     12-29 19:22:18.061   524  1888 I am_proc_died: [0,1541,com.google.android.apps.wellbeing,700,15]
+FAIL opens after installing, 1 -> app did not open: --------- beginning of main
+12-29 19:22:56
+PASS opens after installing, 2
+     could not find where the page starts
+     could not find where the page starts
+FAIL the first mantra answers the first tap, 2 -> Which mantra do you chant? ; page starts at 0 ; 541.0000190734863,1238.6406526565552,true ;  ; now Which mantra do you chant? ; mCurrentFocus=null
+PASS opens after installing, 3
+PASS the first mantra answers the first tap, 3
+PASS opens after installing, 4
+PASS the first mantra answers the first tap, 4
+PASS opens after installing, 5
+PASS the first mantra answers the first tap, 5
+PASS opens after installing, 6
+PASS the first mantra answers the first tap, 6
+PASS opens after installing, 7
+PASS the first mantra answers the first tap, 7
+PASS opens after installing, 8
+PASS the first mantra answers the first tap, 8
+PASS opens after installing, 9
+PASS the first mantra answers the first tap, 9
+PASS opens after installing, 10
+PASS the first mantra answers the first tap, 10
+     test 3 stayed open when Play services restarted: false
+     test 3 stayed open when Play services restarted: false
+     test 3 stayed open when Play services restarted: false
+FAIL stays open when Play services restarts, 1 -> 10144 9923
+FAIL stays open when Play services restarts, 2 -> 10503 10313
+FAIL stays open when Play services restarts, 3 -> 10813 10625
+PASS no crashes
+5 FAILED
