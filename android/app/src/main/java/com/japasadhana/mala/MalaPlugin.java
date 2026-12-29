@@ -6,6 +6,7 @@ import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.ContentResolver;
@@ -24,6 +25,7 @@ import android.os.PowerManager;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
+import android.util.Log;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -262,6 +264,32 @@ public class MalaPlugin extends Plugin {
         ch.enableVibration(true);
         ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         getContext().getSystemService(NotificationManager.class).createNotificationChannel(ch);
+        call.resolve();
+    }
+
+    /**
+     * Our own reminders wait until this time, while a Dhyan session runs. 0 means the session is over, and any that waited come now.
+     * It is a time and not a switch, so nobody can forget to turn reminders on again, and a closed app changes nothing.
+     */
+    @PluginMethod
+    public void quiet(PluginCall call) {
+        long until = call.getLong("until", 0L);
+        prefs().edit().putLong("quiet", until).commit();
+        if (until == 0) {
+            Context c = getContext();
+            for (String id : new java.util.HashSet<>(prefs().getStringSet("held", new java.util.HashSet<>()))) {
+                Intent i = new Intent().setClassName(c, "com.capacitorjs.plugins.localnotifications.TimedNotificationPublisher");
+                int flags = PendingIntent.FLAG_NO_CREATE | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? PendingIntent.FLAG_MUTABLE : 0);
+                PendingIntent p = PendingIntent.getBroadcast(c, Integer.parseInt(id) + 500000, i, flags);
+                if (p == null) continue;
+                c.getSystemService(AlarmManager.class).cancel(p);
+                try {
+                    p.send();
+                } catch (PendingIntent.CanceledException e) {
+                    Log.w("Dhyan", "could not show " + id, e);
+                }
+            }
+        }
         call.resolve();
     }
 

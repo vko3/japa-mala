@@ -14,7 +14,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- state: saved counts (base) + changes not yet saved (delta) ---------- */
 const guess = () => { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; return CITIES.find(c => c.tz === tz) || CITIES.find(c => c.tz.split('/')[0] === tz.split('/')[0]) || CITIES[0]; };
-const DEF = { at: 0, cur: 'm1', mantras: [{ id: 'm1', name: 'ॐ नमः शिवाय', goal: 1, target: 125000, carry: 0 }], set: { wall: 'kailash', sound: 'both', vib: '1', trad: 'smarta', mstyle: 'pm', lang: 'hi', autob: '0', off: {}, dmin: '10', dpat: 'calm', ddr: '1', rtime: '06:00', rdays: '1111111', etime: '20:00', nsound: 'conch', beads: 'auto', ui: '', city: null, lastBackup: 0, reminded: {} } };
+const DEF = { at: 0, cur: 'm1', mantras: [{ id: 'm1', name: 'ॐ नमः शिवाय', goal: 1, target: 125000, carry: 0 }], set: { wall: 'kailash', sound: 'both', vib: '1', trad: 'smarta', mstyle: 'pm', region: '', theme: '', lang: 'hi', autob: '0', off: {}, dmin: '10', dpat: 'calm', ddr: '1', rtime: '06:00', rdays: '1111111', etime: '20:00', nsound: 'conch', beads: 'auto', ui: '', city: null, lastBackup: 0, reminded: {} } };
 let S = { base: {}, delta: {}, meta: clone(DEF) };
 try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.meta) S = { base: x.base || {}, delta: x.delta || {}, meta: { ...clone(DEF), ...x.meta, set: { ...DEF.set, ...x.meta.set } } }; } catch (e) {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -264,7 +264,7 @@ for (const k of ['dmin', 'dpat', 'ddr']) $(k).onclick = e => { const b = e.targe
 function openDiya() { $('diya').hidden = false; lotus(.55); $('dsay').textContent = ''; dset(); $('dgo').focus({ preventScroll: true }); }
 function light() {
   $('diya').classList.add('lit'); $('dwave').innerHTML = wave(PAT[S.meta.set.dpat] ? S.meta.set.dpat : 'calm', true); $('dwave').hidden = false; $('ddot').setAttribute('cx', 8); $('ddot').setAttribute('cy', 46); $('dset').hidden = true; $('dsub').hidden = true; $('dgo').hidden = true; $('dx').textContent = 'Put out the diya';
-  const me = dio = { t0: Date.now(), len: +S.meta.set.dmin * 60, pat: PAT[S.meta.set.dpat] || PAT.calm, say: '' }; dbell(); if (S.meta.set.ddr === '1') startDrone(); (async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch (e) {} })();
+  const me = dio = { t0: Date.now(), len: +S.meta.set.dmin * 60, pat: PAT[S.meta.set.dpat] || PAT.calm, say: '' }; NATIVE?.quiet?.(me.t0 + me.len * 1000 + 12e3); dbell(); if (S.meta.set.ddr === '1') startDrone(); (async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch (e) {} })();
   const cyc = me.pat.reduce((a, p) => a + p[1], 0);
   const run = () => {
     if (dio !== me) return; const t = (Date.now() - me.t0) / 1000, left = me.len + 3 - t; if (left <= 0) return endDiya(true);
@@ -277,7 +277,7 @@ function light() {
   const say = (w, c) => { const x = c ? w + ' ' + c : w; if (me.said !== x) $('dsay').textContent = me.said = x; if (me.say !== w) { me.say = w; cue(w); if (w === 'Breathe in') buzz(20); else if (w === 'Breathe out') buzz([20, 80, 20]); } }; run();
 }
 function endDiya(done) {
-  if (dio) { const min = done ? Math.round(dio.len / 60) : Math.floor((Date.now() - dio.t0) / 60000); dio = null; if (min) add('_diya', today(), min); stopDrone(); try { lock?.release(); } catch (e) {} lock = null; if (done) dbell(); if (min) toast(min + (min === 1 ? ' minute' : ' minutes') + ' of breathing saved'); }
+  if (dio) { const min = done ? Math.round(dio.len / 60) : Math.floor((Date.now() - dio.t0) / 60000); dio = null; setTimeout(() => { if (!dio) NATIVE?.quiet?.(0); }, done ? 8000 : 2500); if (min) add('_diya', today(), min); stopDrone(); try { lock?.release(); } catch (e) {} lock = null; if (done) dbell(); if (min) toast(min + (min === 1 ? ' minute' : ' minutes') + ' of breathing saved'); }
   lotus(.55); $('diya').classList.remove('lit'); $('dtip').textContent = ''; $('dwave').hidden = true; for (const i of ['dset', 'dsub', 'dgo']) $(i).hidden = false; $('dx').textContent = 'Close'; $('dsay').textContent = done ? 'ॐ शान्तिः' : ''; dset();
 }
 $('dgo').onclick = light; $('dx').onclick = () => { if (dio) endDiya(false); else $('diya').hidden = true; };
@@ -337,7 +337,7 @@ function renderPanchang() {
   const ln = (l, extra) => l.map(x => `<div>${esc(x.name)} <small>until ${tf(x.end, k)}</small></div>`).join('') + (extra || '');
   const now1 = l => [(isT && l.find(x => now < x.end)) || l[0]]; // the one running now; the full list is folded below
   const Q = { Amrit: ['#b7dd8a', 'best'], Shubh: ['#b7dd8a', 'good'], Labh: ['#b7dd8a', 'gain'], Char: ['#f1d489', 'fine for travel'], Rog: ['#e86a52', 'avoid'], Kaal: ['#e86a52', 'avoid'], Udveg: ['#e86a52', 'avoid'] };
-  $('pbody').innerHTML = `${skyArc(d, deg, isT ? now : 0)}<div class="skyt"><span>Sunrise<b>${tf(d.rise)}</b></span><span>Sunset<b>${tf(d.set)}</b></span></div><div id="hero"><p class="t">${ti.hi}</p><p><b>${ti.paksha} ${ti.name}</b> until ${tf(ti.end, k)}</p><p class="dim sm">${mname(d.month)}, Vikram Samvat ${d.vikram}, Shaka ${d.shaka}</p></div>${isT ? festCard() : ''}
+  $('pbody').innerHTML = `${skyArc(d, deg, isT ? now : 0)}<div class="skyt"><span>Sunrise<b>${tf(d.rise)}</b></span><span>Sunset<b>${tf(d.set)}</b></span></div><div id="hero"><p class="t">${ti.hi}</p><p><b>${ti.paksha} ${ti.name}</b> until ${tf(ti.end, k)}</p>${(x => x ? `<p class="sm" id="preg">${x}</p>` : '')(Festivals.regional(k, c, S.meta.set.region, d))}<p class="dim sm">${mname(d.month)}, Vikram Samvat ${S.meta.set.region === 'guj' ? Festivals.kartikadi(d) : d.vikram}, Shaka ${d.shaka}</p></div>${isT ? festCard() : ''}
   <div class="rk ${rk ? 'on' : ''}"><span>Rahu Kaal<small>${rk ? 'Now. ' : ''}Avoid starting new work</small></span><b>${range(d.rahu)}</b></div>
   <dl class="pk"><div><dt>Nakshatra</dt><dd>${ln(now1(d.nakshatra))}</dd></div><div><dt>Yoga</dt><dd>${ln(now1(d.yoga))}</dd></div><div><dt>Karana</dt><dd>${ln(now1(d.karana))}</dd></div><div><dt>Abhijit</dt><dd>${d.abhijit ? range(d.abhijit, k) : 'Not used on Wednesdays'}</dd></div><div><dt>Yamaganda</dt><dd>${range(d.yama)}</dd></div><div><dt>Gulika Kaal</dt><dd>${range(d.gulika)}</dd></div></dl>
   ${fold('day', 'The day at a glance')}<div class="hd"><span></span><span>Avoid new work</span><span>Good time</span></div>
@@ -372,8 +372,8 @@ function loadVrats() {
 }
 const vdate = v => v.kind === 'ekadashi' ? v[S.meta.set.trad] : v.date;
 let fests = [], ffor = '';
-function loadFests() { const c = city(), id = [c.lat, c.lon, c.tz, cityNow()].join(); if (ffor !== id) { ffor = id; fests = Festivals.list(Date.now(), c, 13); } return fests; }
-const upcoming = f => { const k = cityNow(); return (f === 'fest' ? loadFests() : loadVrats()).filter(v => v.kind === f && vdate(v) >= k).sort((a, b) => vdate(a) < vdate(b) ? -1 : 1).slice(0, f === 'ekadashi' ? 25 : 26); };
+function loadFests() { const c = city(), g = S.meta.set.region, id = [c.lat, c.lon, c.tz, cityNow(), g].join(); if (ffor !== id) { ffor = id; fests = Festivals.list(Date.now(), c, 13, g); } return fests; }
+const upcoming = f => { const k = cityNow(); return (f === 'fest' ? loadFests() : loadVrats()).filter(v => v.kind === f && vdate(v) >= k).sort((a, b) => vdate(a) < vdate(b) ? -1 : 1).slice(0, f === 'ekadashi' ? 25 : 34); };
 const par = v => S.meta.set.trad === 'vaish' ? v.pVaish : v.pSmarta;
 const parTxt = v => { const p = par(v); return dshort(P.localKey(p.start, city().tz)) + ', ' + (p.end ? range(p) : 'after sunrise at ' + tf(p.start)); };
 const daysTo2 = k => Math.round((D0(k) - D0(cityNow())) / 864e5); // by the chosen place's day
@@ -383,7 +383,7 @@ const vsym = e => /Purnima|Amavasya/.test(e.name) && e.kind !== 'fest' ? moonSvg
 const HOW = v => v.kind === 'ekadashi' ? 'Full fast, or fruit and milk. No grains or beans.' : /Pradosh/.test(v.name) ? 'Many fast in the day and do Shiva puja just after sunset.' : /Shivaratri/.test(v.name) ? 'Many fast in the day and do Shiva puja around midnight.' : v.name === 'Purnima' ? 'Many fast until they see the full moon.' : v.name === 'Amavasya' ? 'Many remember their ancestors and offer water (tarpan).' : '';
 const vfacts = (v, k) => { const row = (t, d) => `<div><dt>${t}</dt><dd>${d}</dd></div>`, vai = S.meta.set.trad === 'vaish', ek = v.kind === 'ekadashi', how = HOW(v);
   return (v.start ? row('Tithi', range(v, k)) : '') + (ek ? row('Break the fast', parTxt(v)) : v.vrat ? row('Purnima fast', dshort(v.vrat)) : '') + (how ? row('How to keep it', how) : '')
-    + (ek || v.kind === 'fest' ? row('Date kept by', (ek && vai ? 'Vaishnava temples' : 'Most households in India') + (ek && v.smarta !== v.vaish ? `<br><small>${vai ? 'Most households keep' : 'Vaishnava temples keep'} ${dshort(vai ? v.smarta : v.vaish)}</small>` : '')) : ''); };
+    + (ek || v.kind === 'fest' ? row('Date kept by', (ek && vai ? 'Vaishnava temples' : v.reg ? $('region').querySelector(`[value=${S.meta.set.region}]`).textContent : 'Most households in India') + (ek && v.smarta !== v.vaish ? `<br><small>${vai ? 'Most households keep' : 'Vaishnava temples keep'} ${dshort(vai ? v.smarta : v.vaish).replace(' ', '\u00a0')}</small>` : '')) : ''); };
 // a tap on any date shows that day's own panchang for the chosen place
 function vday(v) {
   const k = vdate(v), d = P.day(k, city()), row = (t, x) => `<div><dt>${t}</dt><dd>${x}</dd></div>`, l = a => a.map(x => `<div style="display:block;padding:0;border:0">${esc(x.name)} <small>until ${tf(x.end, k)}</small></div>`).join('');
@@ -573,11 +573,20 @@ function pickPlace() {
 
 /* ---------- wallpaper ---------- */
 let photo = null; try { photo = localStorage.getItem('japa.photo'); } catch (e) {}
+// colours for the whole app. Without a theme they come from the wallpaper; with one the wallpaper stays and is toned to match (see #wall::after)
+const THEMES = {
+  dark: { name: 'Dark temple', bg: '#0c0a08', ac: '#e3ae55', acInk: '#241500', disc: ['#231d18', '#130f0c'], ink: '#f3e2bd', bead: '#54412f', lit: '#f3d291' },
+  warm: { name: 'Warm temple', bg: '#48190f', ac: '#ffc061', acInk: '#371300', disc: ['#fff0cf', '#f6c778'], ink: '#5a1e0c', bead: '#7d3b24', lit: '#ffe3a8' } };
+function renderThemes() {
+  const now = S.meta.set.theme || '', own = S.meta.set.wall === 'own' ? OWN : WALLS.find(x => x.id === S.meta.set.wall) || WALLS[0], h = [['', { ...own, name: 'From wallpaper' }], ...Object.entries(THEMES)].map(([k, t]) => `<button data-n="${k}" aria-pressed="${k === now}"><i style="background:${t.bg}"><u style="background:${t.disc[0]}"></u><u style="background:${t.ac}"></u></i>${t.name}</button>`).join('');
+  if ($('themes').dataset.h !== h) { $('themes').dataset.h = h; $('themes').innerHTML = h; }
+}
+$('themes').onclick = e => { const b = e.target.closest('button'); if (b) { setMeta(m => m.set.theme = b.dataset.n); renderAll(); } };
 function applyWall() {
-  let id = S.meta.set.wall; if (id === 'own' && !photo) id = 'kailash'; const w = id === 'own' ? OWN : WALLS.find(x => x.id === id) || WALLS[0], r = document.documentElement.style;
+  let id = S.meta.set.wall; if (id === 'own' && !photo) id = 'kailash'; const own = id === 'own' ? OWN : WALLS.find(x => x.id === id) || WALLS[0], th = THEMES[S.meta.set.theme], w = th ? { ...own, id: '', ...th } : own, r = document.documentElement.style; $('app').dataset.theme = S.meta.set.theme || '';
   for (const [k, v] of Object.entries({ bg: w.bg, ac: w.ac, acInk: w.acInk, bead: w.bead, lit: w.lit, cut: w.id === 'own' ? '#1c1b1e' : w.disc[0], d1: w.disc[0], d2: w.disc[1], dink: w.ink })) r.setProperty('--' + k, v);
   if ($('wall').dataset.id === id && id !== 'own') return; $('wall').dataset.id = id;
-  if (id === 'own') { const i = new Image(); i.alt = ''; i.src = photo; $('wall').replaceChildren(i); } else $('wall').innerHTML = w.svg();
+  if (id === 'own') { const i = new Image(); i.alt = ''; i.src = photo; $('wall').replaceChildren(i); } else $('wall').innerHTML = own.svg();
 }
 let wfilter = 'all'; const thumbs = {}, thumb = w => thumbs[w.id] ||= 'data:image/svg+xml,' + encodeURIComponent(w.svg('t'));
 function renderWalls() {
@@ -585,14 +594,14 @@ function renderWalls() {
   $('wf').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.n === wfilter); b.onclick = () => { wfilter = b.dataset.n; renderWalls(); }; });
   $('walls').innerHTML = WALLS.filter(w => wfilter === 'all' || w.group === wfilter).map(card).join('') + `<button data-w="own" aria-pressed="${S.meta.set.wall === 'own'}"><span class="th" style="display:grid;place-items:center">${photo ? '' : '<svg viewBox="0 0 24 24" style="width:34px;height:34px"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2"/></svg>'}</span>My photo</button>`;
   if (photo) { const i = new Image(); i.alt = ''; i.src = photo; $('walls').lastElementChild.firstElementChild.append(i); }
-  $('walls').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.w === 'own') { if (!photo || S.meta.set.wall === 'own') return $('photo').click(); } setMeta(m => m.set.wall = b.dataset.w); applyWall(); $('walls').querySelectorAll('button').forEach(q => q.setAttribute('aria-pressed', q === b)); });
+  $('walls').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.w === 'own') { if (!photo || S.meta.set.wall === 'own') return $('photo').click(); } setMeta(m => m.set.wall = b.dataset.w); applyWall(); renderThemes(); $('walls').querySelectorAll('button').forEach(q => q.setAttribute('aria-pressed', q === b)); });
 }
 $('photo').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const u = URL.createObjectURL(f), i = new Image();
   i.onload = () => { const s = Math.min(1, 1600 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = i.width * s; c.height = i.height * s; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); photo = c.toDataURL('image/jpeg', .8); URL.revokeObjectURL(u); let ok = true; try { localStorage.setItem('japa.photo', photo); } catch (x) { ok = false; } setMeta(m => m.set.wall = 'own'); applyWall(); renderWalls(); toast(ok ? 'Wallpaper set' : 'Set for now, but too large to remember'); };
   i.onerror = () => toast('That picture couldn\'t be opened. Try a JPG or PNG.'); i.src = u; };
 
 /* ---------- backup ---------- */
-const RESTORED = ['beads', 'homep', 'ui', 'wall', 'sound', 'vib', 'trad', 'mstyle', 'lang', 'dmin', 'dpat', 'ddr', 'rtime', 'rdays', 'etime', 'nsound'], get2 = id => Object.fromEntries(daysOf(id).map(d => [d, get(id, d)]));
+const RESTORED = ['region', 'theme', 'beads', 'homep', 'ui', 'wall', 'sound', 'vib', 'trad', 'mstyle', 'lang', 'dmin', 'dpat', 'ddr', 'rtime', 'rdays', 'etime', 'nsound'], get2 = id => Object.fromEntries(daysOf(id).map(d => [d, get(id, d)]));
 const FILE = 'Japa mala backup', DRIVE = 'Google Drive', CAL = 'Google Calendar';
 const backup = () => JSON.stringify({ app: 'japa-mala', v: 1, saved: new Date().toISOString(), days: allDays(), meta: S.meta }, null, 1);
 const word = q => ({ name: String(q.name).slice(0, 200), ...(typeof q.text === 'string' ? { text: q.text.slice(0, 600) } : {}), ...(typeof q.en === 'string' ? { en: q.en.slice(0, 200) } : {}), ...(typeof q.we === 'string' ? { we: q.we.slice(0, 600) } : {}), ...(SYMBOLS.list[q.sym] ? { sym: q.sym } : {}) });
@@ -834,13 +843,13 @@ $('voice').onclick = () => voiceSheet(); $('earstop').onclick = () => stopEar();
 addEventListener('visibilitychange', () => { if (document.hidden && (ear || mic)) { const was = ear; stopEar(); if (was) setTimeout(() => toast('Voice counting stopped when you left the app'), 0); } });
 
 /* ---------- settings, tabs, start ---------- */
-const SEL = ['lang', 'trad', 'mstyle', 'sound', 'vib', 'rtime', 'etime', 'nsound'];
-SEL.forEach(id => $(id).onchange = () => { if (!$(id).value) return; setMeta(m => m.set[id] = $(id).value); renderAll(); if (NATIVE && /^(rtime|etime|nsound)$/.test(id)) { NATIVE.timeSet(id); if (id !== 'nsound') savedNote(id); } });
+const SEL = ['lang', 'trad', 'region', 'mstyle', 'sound', 'vib', 'rtime', 'etime', 'nsound'];
+SEL.forEach(id => $(id).onchange = () => { if (!$(id).value) return; setMeta(m => { m.set[id] = $(id).value; if (id === 'region') m.set.mstyle = Festivals.AMANTA.includes(m.set.region) ? 'am' : 'pm'; }); renderAll(); if (NATIVE && /^(rtime|etime|nsound)$/.test(id)) { NATIVE.timeSet(id); if (id !== 'nsound') savedNote(id); } });
 const when = ms => { const k = P.localKey(ms, tzHere()), t = clock(new Date(ms), tzHere()); return (k === today() ? 'today' : k === P.addDays(today(), -1) ? 'yesterday' : dshort(k)) + ', ' + t; };
 function renderBeadPick() { const now = S.meta.set.beads || 'auto', h = `<button data-n="auto" aria-pressed="${now === 'auto'}">${BEADS_.svg(BEADS_.of(symOf(act())))}Match mantra</button>` + Object.entries(BEADS_.list).map(([k, n]) => `<button data-n="${k}" aria-pressed="${now === k}">${BEADS_.svg(k)}${n}</button>`).join('') + `<button data-n="plain" aria-pressed="${now === 'plain'}"><svg viewBox="-34 -13 68 26" aria-hidden="true"><path d="M-34 0H34" stroke="var(--ac)" stroke-width="2"/><g fill="var(--lit)"><circle cx="-22" r="9"/><circle r="9"/><circle cx="22" r="9"/></g></svg>Plain</button>`; if ($('beadpick').dataset.h !== h) { $('beadpick').dataset.h = h; $('beadpick').innerHTML = h; } }
 $('beadpick').onclick = e => { const b = e.target.closest('button'); if (b) { setMeta(m => m.set.beads = b.dataset.n); renderAll(); } };
 $('homep').onclick = () => { setMeta(m => m.set.homep = m.set.homep === '1' ? '0' : '1'); renderSettings(); tick(); };
-function renderSettings() { SEL.forEach(id => { if (document.activeElement !== $(id)) $(id).value = id === 'lang' ? lang() : S.meta.set[id]; }); $('homep').setAttribute('aria-checked', S.meta.set.homep === '1'); $('rdays').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', rdays()[i] === '1')); $('splace').textContent = 'Place: ' + city().name; $('bksw').setAttribute('aria-checked', bkIs()); $('lastb').textContent = 'Last backup: ' + (S.meta.set.lastBackup ? when(S.meta.set.lastBackup) : 'never'); renderBeadPick(); renderNext(); }
+function renderSettings() { SEL.forEach(id => { if (document.activeElement !== $(id)) $(id).value = id === 'lang' ? lang() : S.meta.set[id]; }); $('homep').setAttribute('aria-checked', S.meta.set.homep === '1'); $('rdays').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', rdays()[i] === '1')); $('splace').textContent = 'Place: ' + city().name; $('bksw').setAttribute('aria-checked', bkIs()); $('lastb').textContent = 'Last backup: ' + (S.meta.set.lastBackup ? when(S.meta.set.lastBackup) : 'never'); renderBeadPick(); renderThemes(); renderNext(); }
 
 let tab = 'japa', tt;
 const toast = (t, undo) => { $('toast').textContent = t; if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { $('toast').hidden = true; undo(); }; $('toast').append(b); } $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, undo ? 9000 : Math.max(2200, t.length * 65)); };

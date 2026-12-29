@@ -47,16 +47,67 @@
     const k = P.localKey(a, c.tz), d = day(k, c), n = day(P.addDays(k, 1), c), bh = (a + b) / 2, next = P.reach('tithi', 192, b + D) - b;
     return d && n && a < d.s + d.N / 5 && bh > d.s + d.N / 2 && b < n.s && b - n.r >= n.L * .875 && next > b - a ? P.addDays(k, 1) : pick(a, b, c, 'dusk', k);
   }
-  function list(from, c, months = 13) {
-    const out = []; let nm = P.reach('tithi', 0, from - 20 * D - P.F.tithi(from - 20 * D) / 12.19 * D);
+  /* Regional calendars. When a solar month begins follows the Government of India's Positional Astronomy Centre (packolkata.gov.in): Tamil Nadu the same
+     day if the Sun enters the sign before sunset, Kerala before 3/5 of the day, Odisha the same day, Bengal the day after. Dates checked in test/regions.js.
+     Left out because published calendars disagree: day numbers for Kerala and Bengal, Panguni Uthiram, Thiruvathira. */
+  const AMANTA = ['guj', 'mah', 'south', 'tamil', 'kerala'];
+  const RENAME = { mah: { chaitra: ['Gudi Padwa', 'Marathi new year. Chaitra Navratri begins'] }, south: { chaitra: ['Ugadi', 'New year. Chaitra Navratri begins'], makar: ['Makar Sankranti', 'Sankranti'] }, tamil: { makar: ['Pongal', 'Thai Pongal, first day of Thai'] }, guj: { makar: ['Uttarayan', 'Makar Sankranti'] }, bengal: { diwali: ['Diwali', 'Festival of lights'] } };
+  const TAMIL = ['Chithirai', 'Vaikasi', 'Aani', 'Aadi', 'Aavani', 'Purattasi', 'Aippasi', 'Karthigai', 'Margazhi', 'Thai', 'Maasi', 'Panguni'], MALAYALAM = ['Medam', 'Edavam', 'Midhunam', 'Karkidakam', 'Chingam', 'Kanni', 'Thulam', 'Vrischikam', 'Dhanu', 'Makaram', 'Kumbham', 'Meenam'];
+  const YEARS = 'Prabhava Vibhava Shukla Pramoda Prajapati Angirasa Shrimukha Bhava Yuva Dhatri Ishvara Bahudhanya Pramathi Vikrama Vrisha Chitrabhanu Svabhanu Tarana Parthiva Vyaya Sarvajit Sarvadhari Virodhi Vikriti Khara Nandana Vijaya Jaya Manmatha Durmukhi Hevilambi Vilambi Vikari Sharvari Plava Shubhakrit Shobhakrit Krodhi Vishvavasu Parabhava Plavanga Kilaka Saumya Sadharana Virodhikrit Paridhavi Pramadi Ananda Rakshasa Nala Pingala Kalayukti Siddharthi Raudra Durmati Dundubhi Rudhirodgari Raktakshi Krodhana Akshaya'.split(' ');
+  const yearName = shaka => YEARS[(shaka + 11) % 60], kartikadi = d => d.month.am < 7 ? d.vikram - 1 : d.vikram, mod = (a, b) => ((a % b) + b) % b;
+  const enter = (sign, near) => P.reach('sun', sign * 30, near + (mod(sign * 30 - P.F.sun(near) + 180, 360) - 180) / .9856 * D); // the Sun enters the sign nearest to that time
+  const RULE = { tamil: (t, s) => t < s.set, kerala: (t, s) => t < s.rise + (s.set - s.rise) * .6, odisha: () => true, bengal: () => false, vishu: (t, s) => t <= s.rise };
+  const first = (t, c, rule) => { const k = P.localKey(t, c.tz), s = P.sun(k, c); return !s || RULE[rule](t, s) ? k : P.addDays(k, 1); }; // first day of the solar month
+  function solar(k, c, rule) { // the solar month and its day number on a date
+    let sign = Math.floor(P.F.sun(Date.parse(k + 'T12:00:00Z')) / 30); for (const g of [(sign + 1) % 12, sign, (sign + 11) % 12]) { const f = first(enter(g, Date.parse(k + 'T12:00:00Z')), c, rule); if (f <= k) return { sign: g, day: Math.round((Date.parse(k) - Date.parse(f)) / D) + 1 }; }
+  }
+  // a star's day within a solar month: the last one there, which is the one near the full moon. The star is there from sunrise to midday, else the day before
+  function star(n, sign, near, c, when) {
+    const t0 = enter(sign, near), t1 = enter((sign + 1) % 12, t0 + 30 * D); let hit = null, t = t0 - D;
+    for (let i = 0; i < 3; i++) { const a = P.reach('nak', n * 40 / 3, t + mod(n * 40 / 3 - P.F.nak(t), 360) / 13.18 * D), b = P.reach('nak', (n + 1) * 40 / 3 % 360, a + D); if (a >= t0 - D / 2 && a < t1 - D / 2) hit = [a, b]; t = b + D; }
+    if (!hit) return null; let k; if (when) k = pick(hit[0], hit[1], c, when); else { k = P.localKey(hit[1], c.tz); const s = P.sun(k, c); if (s && hit[1] < s.rise + (s.set - s.rise) / 2) k = P.addDays(k, -1); }
+    return { date: k, start: hit[0], end: hit[1] };
+  }
+  function extra(region, from, c, lunar) {
+    const out = [], add = (id, name, note, x, sug = null) => x && out.push({ kind: 'fest', reg: 1, id, name, note, sug, ...x }), LAX = 'ॐ श्रीं महालक्ष्म्यै नमः', MAA = 'ॐ दुं दुर्गायै नमः', VIS = 'ॐ नमो भगवते वासुदेवाय';
+    for (const near of [from, from + 365.25 * D, from - 365.25 * D]) {
+      const day = (sign, rule, plus = 0) => ({ date: P.addDays(first(enter(sign, near), c, rule), plus) });
+      const vaik = () => { for (let i = 0, t = enter(8, near), e = enter(9, t + 30 * D); i < 2; i++) { const s = P.reach('tithi', 120, t - D + mod(120 - P.F.tithi(t - D), 360) / 12.19 * D), n = P.reach('tithi', 132, s + D); if (s < e && n > t) { const v = P.ekadashi(s, n, c); return v && { date: v.smarta, start: s, end: n }; } return null; } };
+      if (region === 'tamil') { add('puthandu', 'Puthandu', 'Tamil new year', day(0, 'tamil')); add('aadi18', 'Aadi Perukku', 'Aadi 18, thanks to the rivers', day(3, 'tamil', 17)); add('thaipusam', 'Thaipusam', 'Day of Lord Murugan', star(7, 9, near, c)); add('visakam', 'Vaikasi Visakam', 'Birth of Lord Murugan', star(15, 1, near, c)); add('deepam', 'Karthigai Deepam', 'Lamps at dusk', star(2, 7, near, c, 'dusk'), 'ॐ नमः शिवाय'); }
+      if (region === 'kerala') { add('vishu', 'Vishu', 'Vishu Kani at sunrise', day(0, 'vishu'), 'ॐ क्लीं कृष्णाय नमः'); add('onam', 'Thiruvonam', 'Main day of Onam', star(21, 4, near, c), VIS); }
+      if (region === 'tamil' || region === 'kerala' || region === 'south') add('vaikuntha', 'Vaikuntha Ekadashi', 'Vaishnava temples can differ', vaik(), VIS);
+      if (region === 'bengal') add('poila', 'Poila Boishakh', 'Bengali new year', day(0, 'bengal'));
+      if (region === 'odisha') { add('pana', 'Pana Sankranti', 'Odia new year', day(0, 'odisha')); add('raja', 'Raja Sankranti', 'Middle day of Raja', day(2, 'odisha')); }
+    }
+    for (const [m, t] of lunar) {
+      if (region === 'guj' && m === 7) add('bestu', 'Gujarati New Year', 'Bestu Varas', { date: pick(...t(0), c, 'sunrise'), start: t(0)[0], end: t(0)[1] }, LAX);
+      if (region === 'bengal' && m === 5) add('mahalaya', 'Mahalaya', 'Devi Paksha begins after it', { date: pick(...t(29), c, 'after'), start: t(29)[0], end: t(29)[1] }, MAA);
+      if (region === 'bengal' && m === 6) { add('kojagari', 'Kojagari Lakshmi Puja', 'Full moon after Durga Puja', { date: pick(...t(14), c, 'dusk', pick(...t(14), c, 'midnight')), start: t(14)[0], end: t(14)[1] }, LAX); add('kali', 'Kali Puja', 'Midnight puja of Maa Kali', { date: pick(...t(29), c, 'midnight'), start: t(29)[0], end: t(29)[1] }, 'ॐ क्रीं कालिकायै नमः'); }
+    }
+    return out;
+  }
+  // one line for the panchang page
+  function regional(k, c, region, d) {
+    const y = +k.slice(0, 4);
+    if (region === 'mah' || region === 'south') return `Shaka ${d.shaka}, ${yearName(d.shaka)} samvatsara`;
+    if (region === 'guj') return `Gujarati year ${kartikadi(d)}`;
+    if (region === 'tamil') { const m = solar(k, c, 'tamil'); return `${TAMIL[m.sign]} ${m.day}, ${yearName(y - (k.slice(5) >= '03-20' && m.sign < 11 ? 78 : 79))} year`; }
+    if (region === 'kerala') { const m = solar(k, c, 'kerala'); return `${MALAYALAM[m.sign]}, Kollam year ${y - (+k.slice(5, 7) >= 8 && m.sign >= 4 ? 824 : 825)}`; }
+    if (region === 'bengal') return `Bengali year ${y - (k >= first(enter(0, Date.UTC(y, 3, 14)), c, 'bengal') ? 593 : 594)}`;
+    return '';
+  }
+  function list(from, c, months = 13, region = '') {
+    const out = [], lunar = []; let nm = P.reach('tithi', 0, from - 20 * D - P.F.tithi(from - 20 * D) / 12.19 * D);
     for (let i = 0; i < months + 2; i++) {
       const nx = P.reach('tithi', 0, nm + 29.53 * D), a = Math.floor(P.F.sun(nm) / 30), b = Math.floor(P.F.sun(nx) / 30), am = (a + 1) % 12;
       if (a !== b) for (const [id, name, note, m, t, when, plus, sug] of R) if (m === am) { const s = P.reach('tithi', t * 12, nm + t * 12 / 12.19 * D), e = P.reach('tithi', (t + 1) * 12 % 360, s + 12 / 12.19 * D); out.push({ kind: 'fest', id, name, note, sug, date: P.addDays(pick(s, e, c, when), plus), start: s, end: e }); }
+      if (a !== b) { const n0 = nm; lunar.push([am, t => { const s = P.reach('tithi', t * 12, n0 + t * 12 / 12.19 * D); return [s, P.reach('tithi', (t + 1) * 12 % 360, s + 12 / 12.19 * D)]; }]); }
       nm = nx;
     }
     // Makar Sankranti: the Sun enters Makara. After sunset it is kept the next day
     for (let i = 0; i < 2; i++) { const y = P.reach('sun', 270, from + ((270 - P.F.sun(from) + 360) % 360) / .9856 * D - (i ? 0 : 365.25 * D)), k = P.localKey(y, c.tz), s = P.sun(k, c); out.push({ kind: 'fest', id: 'makar', name: 'Makar Sankranti', note: 'Also Pongal and Uttarayan', sug: 'ॐ सूर्याय नमः', date: s && y > s.set ? P.addDays(k, 1) : k }); }
+    if (region) { out.push(...extra(region, from, c, lunar)); for (const x of out) { const r = RENAME[region]?.[x.id]; if (r) { [x.name, x.note] = r; x.reg = 1; } } }
     const seen = new Set(); return out.sort((a, b) => a.date < b.date ? -1 : 1).filter(x => { const q = x.id + x.date; return !seen.has(q) && seen.add(q); });
   }
-  root.Festivals = { list }; if (typeof module !== 'undefined') module.exports = root.Festivals;
+  root.Festivals = { list, regional, kartikadi, solar, yearName, AMANTA }; if (typeof module !== 'undefined') module.exports = root.Festivals;
 })(typeof window !== 'undefined' ? window : globalThis);

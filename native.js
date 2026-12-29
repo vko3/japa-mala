@@ -120,7 +120,7 @@
   }
   let ahead = null; // tithi at sunrise for the next 45 days, and the days to come. Worked out again only when the day, place or language changes
   function days() {
-    const c = api.city(), t = api.today(), key = [t, c.lat, c.lon, api.S.meta.set.trad, tr('Settings')].join(); if (ahead?.key === key) return ahead; const tithi = {};
+    const c = api.city(), t = api.today(), key = [t, c.lat, c.lon, api.S.meta.set.trad, api.S.meta.set.region, tr('Settings')].join(); if (ahead?.key === key) return ahead; const tithi = {};
     for (let i = 0; i < 45; i++) { const k = api.addDays(t, i), s = api.P.sun(k, c); if (s) { const n = Math.floor(api.P.F.tithi(s.rise) / 12); tithi[k] = tr((n < 15 ? 'Shukla ' : 'Krishna ') + api.P.tithiName(n)); } }
     const list = [...api.upcoming('ekadashi').slice(0, 6).map(v => [api.vdate(v), v.name]), ...api.upcoming('fest').slice(0, 8).map(v => [v.date, v.name])].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([date, n]) => ({ date, text: tr(n) + ', ' + api.dshort(date), today: tr('Today: ' + n) }));
     return ahead = { key, tithi, days: list };
@@ -164,6 +164,7 @@
     backup: backupApi,
     start(a) { api = a; labels(); refresh(); showWidget(1500); Mala.state().then(r => { bk = r.on; api.bkSet(bk); return save(); }).catch(() => {}); },
     changed() { if (!api) return; clearTimeout(later); later = setTimeout(refresh, 1500); showWidget(2500); },
+    quiet: until => { Mala.quiet({ until }).catch(() => {}); },
     addWidget: async () => (await Mala.pin()).asked,
     timeSet(id) { soon = id === 'rtime' ? { [MORN]: true } : id === 'etime' ? { [EVE]: true } : {}; refresh(); const s = api.S.meta.set; if (id !== 'nsound' && (s.nDaily || s.nEve)) canExact().then(y => { if (!y) api.askAlarm(true); }); },
     info: () => Mala.info(),
@@ -195,7 +196,7 @@
     async where() { let p; try { p = await Geo.getCurrentPosition({ enableHighAccuracy: false, timeout: 20000, maximumAge: 3600000 }); } catch (e) { window.LOCERR = (e.code || '') + ' ' + e.message; throw e; } return { lat: p.coords.latitude, lon: p.coords.longitude }; }
   };
   // keep scheduled reminders in step with the chosen times, days, today's chanting, place and calendar
-  let last = ''; const keyOf = () => { const s = api.S.meta.set; return JSON.stringify([exact, s.nDaily, s.rtime, api.rdays(), api.doneToday(), s.nEve, s.etime, s.nEk, s.nFe, tr('Settings'), s.nsound, s.city, s.trad, new Date().toDateString()]); };
+  let last = ''; const keyOf = () => { const s = api.S.meta.set; return JSON.stringify([exact, s.nDaily, s.rtime, api.rdays(), api.doneToday(), s.nEve, s.etime, s.nEk, s.nFe, tr('Settings'), s.nsound, s.city, s.trad, s.region, new Date().toDateString()]); };
   function refresh() {
     clearTimeout(later); if (!api) return;
     inTurn(async () => {

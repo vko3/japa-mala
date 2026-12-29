@@ -27,4 +27,28 @@ t = open(k).read(); line = '        notificationManager.notify(id, notification)
 if 'Conch' not in t:
     assert t.count(line) == 1, 'the reminder library changed, look at Conch.java again'
     open(k, 'w').write(t.replace(line, line + '        context.sendBroadcast(Intent().setClassName(context, "com.japasadhana.mala.Conch\\$Ring").addFlags(Intent.FLAG_RECEIVER_FOREGROUND).putExtra("id", id).putExtra("notification", notification))\n'))
+# During Dhyan the app writes the session's end time ("quiet", MalaPlugin.quiet). A reminder due before that waits and comes at the end, even if the app was closed
+t = open(k).read(); line = '        notification.`when` = System.currentTimeMillis()\n'
+if 'DhyanHold' not in t:
+    assert t.count(line) == 1, 'the reminder library changed, look at the Dhyan hold again'
+    open(k, 'w').write(t.replace(line, '''        // DhyanHold
+        val own = context.getSharedPreferences("MalaLocal", Context.MODE_PRIVATE)
+        val nid = intent.getIntExtra(LocalNotificationManager.NOTIFICATION_INTENT_KEY, 0)
+        val held = HashSet(own.getStringSet("held", emptySet<String>()) ?: emptySet<String>())
+        val left = own.getLong("quiet", 0L) - System.currentTimeMillis()
+        if (left > 0 && left < 3600000L) {
+            var hf = PendingIntent.FLAG_CANCEL_CURRENT
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) hf = hf or PendingIntent.FLAG_MUTABLE
+            val hp = PendingIntent.getBroadcast(context, nid + 500000, Intent(context, TimedNotificationPublisher::class.java).putExtras(intent), hf)
+            val ham = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val hat = System.currentTimeMillis() + left + 500
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || ham.canScheduleExactAlarms()) ham.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, hat, hp) else ham.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, hat, hp)
+            held.add(nid.toString())
+            own.edit().putStringSet("held", held).commit()
+            android.util.Log.i("Dhyan", "held " + nid)
+            return
+        }
+        if (held.remove(nid.toString())) own.edit().putStringSet("held", held).commit()
+
+''' + line))
 print('www ready')
