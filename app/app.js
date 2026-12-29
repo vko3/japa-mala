@@ -485,6 +485,7 @@ $('rics').onclick = () => {
   save('japa-reminders.ics', o + 'END:VCALENDAR\r\n', $('rmsg'));
 };
 
+for (const e of document.querySelectorAll('[data-conch]')) e.hidden = !CONCH;
 $('hconch').onclick = async e => {
   const b = e.currentTarget; b.disabled = true;
   try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); await ac.resume(); const a = await ac.decodeAudioData(Uint8Array.from(atob(CONCH), c => c.charCodeAt(0)).buffer), o = ac.createBufferSource(); o.buffer = a; o.connect(ac.destination); o.onended = () => { b.disabled = false; }; o.start(); $('rmsg').textContent = ''; }

@@ -32,7 +32,7 @@
   const allowed = async ask => { let p = await Notify.checkPermissions(); if (p.display !== 'granted' && ask) p = await Notify.requestPermissions(); return p.display === 'granted'; };
   // Android fixes a channel's sound when it is made, so the conch and the phone's own sound each have a channel
   const channel = async () => {
-    const conch = api.S.meta.set.nsound !== 'phone', id = conch ? 'japa-conch' : 'japa';
+    const conch = !!window.CONCH && api.S.meta.set.nsound !== 'phone', id = conch ? 'japa-conch' : 'japa';
     await Notify.createChannel({ id, name: conch ? 'Reminders with conch' : 'Reminders with your phone\'s sound', importance: 4, visibility: 1, ...(conch ? { sound: 'conch.mp3' } : {}) }); return id;
   };
   const drop = ids => Notify.cancel({ notifications: ids.map(id => ({ id })) });
