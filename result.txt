@@ -1,0 +1,19 @@
+FAIL stopped: Error: app did not open: --------- beginning of main
+12-29 13:42:06.864  1595  1609 I AiAiEcho: Settings cha with uri: content://settings/secure/accessibility_enabled
+12-29 13:42:06.865  1595  1914 I AiAiEcho: Predicting[0]: 
+12-29 13:42:06.865  1595  1914 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-29 13:42:06.865  1595  1914 I AiAiEcho: Predicting[0]: 
+12-29 13:42:06.865  1595  1914 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-29 13:42:06.865  7355  7355 D AndroidRuntime: Shutting down VM
+12-29 13:42:06.866  1595  1914 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+12-29 13:42:06.866  1595  1914 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+12-29 13:42:06.866  1595  1914 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0
+12-29 13:42:06.866  1595  1914 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0
+12-29 13:42:06.867  1705  2108 I A       : NGA disabled due to not being eligible.
+12-29 13:42:06.868  7355  7370 W app_process: Thread attaching while runtime is shutting down: binder:7355_3
+12-29 13:42:06.869  7355  7370 I AndroidRuntime: NOTE: attach of thread 'binder:7355_3' failed
+--------- beginning of system
+12-29 13:42:07.733   480   906 D OomAdjuster: Not killing cached processes
+12-29 13:42:07.733   948  1241 D BtGatt.ScanManager: uid 10120 isForegr
+PASS no crashes
+1 FAILED
