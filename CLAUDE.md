@@ -18,6 +18,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | app/panchang.js | Tithi, nakshatra, muhurat, Rahu Kaal, Ekadashi and vrat rules |
 | app/mantras.js | 40 mantras: Hindi, English letters, meaning |
 | app/symbols.js | Drawn symbols for the centre of the mala, and which mantra gets which |
+| app/conch.js | The conch sound for "Hear the conch". Made by store/make-conch.py, do not edit |
 | app/cities.js | City list with coordinates and time zones |
 | app/wallpapers.js, temples.js, temples2.js | Drawn wallpapers |
 | native.js | Android only: storage, reminders, location, sharing, back button |
@@ -44,6 +45,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 - A count is one finger touching the mala (up to a little outside the beads) and lifting. Swipes, second fingers, taps beside the mala and a bounce within 100 ms do not count. With the screen dimmed, anywhere counts, for chanting with eyes closed.
 - Malas from real beads are added in History, not on the main screen.
 - Android sets one alarm per day for 60 days (ids 1000 up for the daily reminder, 2000 up for the evening check) and renews them when the app opens. Once any sankalp for the day is complete, today's alarms are dropped.
+- Reminders use the conch by default (channel `japa-conch`, res/raw/conch.mp3) or the phone's own sound (channel `japa`). Android never changes the sound of a channel that exists, so a new sound needs a new channel id. store/make-conch.py makes the sound from scratch, so it has no copyright.
 - Days in a row count any chanting in any mantra. Days left out of the reminders never break the run.
 - Maa Durga, Chamunda and Kali mantras use the three eyes (Durga is called Tryambake, the three-eyed). All symbols are original drawings. Do not use photos of deities from the web, because of copyright on the Play Store.
 

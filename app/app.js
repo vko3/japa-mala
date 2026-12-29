@@ -8,7 +8,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- state: saved counts (base) + changes not yet saved (delta) ---------- */
 const guess = () => { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; return CITIES.find(c => c.tz === tz) || CITIES.find(c => c.tz.split('/')[0] === tz.split('/')[0]) || CITIES[0]; };
-const DEF = { at: 0, cur: 'm1', mantras: [{ id: 'm1', name: 'ॐ नमः शिवाय', goal: 1, target: 125000, carry: 0 }], set: { wall: 'kailash', sound: 'both', vib: '1', trad: 'smarta', mstyle: 'pm', lang: 'both', autob: '0', off: {}, dmin: '10', dpat: 'calm', ddr: '1', rtime: '06:00', rdays: '1111111', etime: '20:30', city: null, lastBackup: 0, reminded: {} } };
+const DEF = { at: 0, cur: 'm1', mantras: [{ id: 'm1', name: 'ॐ नमः शिवाय', goal: 1, target: 125000, carry: 0 }], set: { wall: 'kailash', sound: 'both', vib: '1', trad: 'smarta', mstyle: 'pm', lang: 'both', autob: '0', off: {}, dmin: '10', dpat: 'calm', ddr: '1', rtime: '06:00', rdays: '1111111', etime: '20:30', nsound: 'conch', city: null, lastBackup: 0, reminded: {} } };
 let S = { base: {}, delta: {}, meta: clone(DEF) };
 try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.meta) S = { base: x.base || {}, delta: x.delta || {}, meta: { ...clone(DEF), ...x.meta, set: { ...DEF.set, ...x.meta.set } } }; } catch (e) {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -485,12 +485,17 @@ $('rics').onclick = () => {
   save('japa-reminders.ics', o + 'END:VCALENDAR\r\n', $('rmsg'));
 };
 
+$('hconch').onclick = async e => {
+  const b = e.currentTarget; b.disabled = true;
+  try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); await ac.resume(); const a = await ac.decodeAudioData(Uint8Array.from(atob(CONCH), c => c.charCodeAt(0)).buffer), o = ac.createBufferSource(); o.buffer = a; o.connect(ac.destination); o.onended = () => { b.disabled = false; }; o.start(); $('rmsg').textContent = ''; }
+  catch (x) { b.disabled = false; $('rmsg').textContent = 'The conch couldn\'t play here. Check that sound is on.'; }
+};
 $('reve').onclick = e => NATIVE?.evening(API, e.target);
 $('rdays').innerHTML = WD.map((n, i) => `<button data-i="${i}">${n}</button>`).join('');
 $('rdays').onclick = e => { const b = e.target.closest('button'); if (!b) return; const r = [...rdays()], i = +b.dataset.i; r[i] = r[i] === '1' ? '0' : '1'; if (!r.includes('1')) { $('rmsg').textContent = 'Keep at least one day.'; return; } setMeta(m => m.set.rdays = r.join('')); $('rmsg').textContent = NATIVE || !S.meta.set.reminded.daily ? '' : 'Press Add daily reminder to put the new days in your calendar.'; renderSettings(); };
 
 /* ---------- settings, tabs, start ---------- */
-const SEL = ['lang', 'autob', 'trad', 'mstyle', 'sound', 'vib', 'rtime', 'etime'];
+const SEL = ['lang', 'autob', 'trad', 'mstyle', 'sound', 'vib', 'rtime', 'etime', 'nsound'];
 SEL.forEach(id => $(id).onchange = () => { if (!$(id).value) return; setMeta(m => m.set[id] = $(id).value); renderAll(); if (id === 'autob') autoBackup(); });
 function renderSettings() { SEL.forEach(id => { if (document.activeElement !== $(id)) $(id).value = S.meta.set[id]; }); $('rdays').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', rdays()[i] === '1')); $('splace').textContent = 'Place: ' + city().name; $('lastb').textContent = S.meta.set.lastBackup ? (NATIVE ? 'Last copy saved: ' : 'Last Google backup: ') + new Date(S.meta.set.lastBackup).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : (NATIVE ? 'No copy saved yet.' : 'No Google backup yet.'); }
 let tab = 'japa', tt;
