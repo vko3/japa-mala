@@ -19,7 +19,7 @@ async function attach() {
 }
 const js = e => new Promise((r, j) => { const n = ++id; pend.set(n, x => r(x?.result?.value)); ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression: e, awaitPromise: true, returnByValue: true, userGesture: true } })); setTimeout(() => r(undefined), 15000); });
 const click = s => js(`document.querySelector(${JSON.stringify(s)}).click()`), text = s => js(`document.querySelector(${JSON.stringify(s)}).textContent`);
-const open = async () => { adb(`am start -W -n ${PKG}/.MainActivity`); await attach(); await wait(1500); };
+const open = async () => { const o = adb(`am start -W -n ${PKG}/.MainActivity`); try { await attach(); } catch (e) { log('     am start said: ' + o.replace(/\s+/g, ' ')); log(sh('adb logcat -d -b all').split('\n').filter(l => /japasadhana|FATAL|am_(kill|proc_died|crash|anr)|WebViewFactory/.test(l) && !/AppsFilter/.test(l)).slice(-60).map(l => '     ' + l.slice(0, 260)).join('\n')); throw e; } await wait(1500); };
 const stop = async () => { try { ws.close(); } catch (e) {} adb('am force-stop ' + PKG); await wait(800); };
 
 // presses a button of the phone itself (save screen, widget question), found by its text
