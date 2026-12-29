@@ -1,8 +1,7 @@
 name: Overnight test
 # Hours locked and untouched, random touches, and other Android versions. Android 13 and older start with an Android System WebView that is too old here, and the app then says how to update it. Started by hand, up to 5 hours.
-on: { workflow_dispatch: {} }
+on: { push: { branches: [night-test] }, workflow_dispatch: {} }
 permissions: { contents: write }
-concurrency: { group: night, cancel-in-progress: true }
 jobs:
   person:
     runs-on: ubuntu-latest
