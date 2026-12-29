@@ -1,9 +1,11 @@
 name: Build Android app
 on: { push: { branches: [main] }, workflow_dispatch: {} }
-permissions: { contents: read }
+permissions: { contents: write }
+concurrency: { group: build, cancel-in-progress: true }
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,10 +17,35 @@ jobs:
       - run: npx cap sync android
       - name: Build the test app and the Play Store bundle
         working-directory: android
-        run: chmod +x gradlew && ./gradlew --no-daemon lintVitalRelease assembleDebug bundleRelease
-      - uses: actions/upload-artifact@v4
+        run: chmod +x gradlew && ./gradlew --no-daemon lintVitalRelease assembleDebug assembleRelease bundleRelease
+      - name: Collect
+        run: |
+          mkdir -p out && cp android/app/build/outputs/apk/debug/app-debug.apk out/japa-mala-test.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab out/japa-mala-unsigned.aab
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/aapt2 dump badging out/japa-mala-test.apk | grep -E "^package|sdkVersion|targetSdk|uses-permission" | tee out/details.txt
+          $BT/zipalign -p -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/rel.apk
+          $BT/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android --out /tmp/release-check.apk /tmp/rel.apk
+      - name: Allow the virtual phone to run fast
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Test on a virtual phone
+        id: phone
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
         with:
-          name: japa-mala
-          path: |
-            android/app/build/outputs/apk/debug/app-debug.apk
-            android/app/build/outputs/bundle/release/app-release.aab
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: adb install -r out/japa-mala-test.apk && node test/phone.mjs out/japa-mala-test.apk /tmp/release-check.apk
+      - name: Put the files on the builds branch
+        run: |
+          cp -r phone-test out/ 2>/dev/null || true
+          cd out && git init -q -b builds && git add -A && git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Build ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" builds
+      - name: Result
+        if: steps.phone.outcome != 'success'
+        run: cat phone-test/result.txt; exit 1

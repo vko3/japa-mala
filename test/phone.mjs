@@ -1,0 +1,55 @@
+// Runs the installed app on an Android emulator and checks it the way a person would use it.
+import { execSync } from 'node:child_process';
+import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
+const PKG = 'com.japasadhana.mala', OUT = 'phone-test'; mkdirSync(OUT, { recursive: true }); writeFileSync(OUT + '/result.txt', '');
+const sh = c => { try { return execSync(c, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 5e7 }); } catch (e) { return (e.stdout || '') + (e.stderr || ''); } };
+const adb = c => sh('adb shell ' + JSON.stringify(c)), wait = ms => new Promise(r => setTimeout(r, ms));
+let bad = 0; const log = t => { console.log(t); appendFileSync(OUT + '/result.txt', t + '\n'); };
+const ok = (n, c, x = '') => { if (!c) bad++; log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' -> ' + String(x).slice(0, 400))); };
+const pic = n => sh(`adb exec-out screencap -p > ${OUT}/${n}.png`);
+let ws, id = 0; const pend = new Map();
+async function attach() {
+  for (let i = 0; i < 40; i++) {
+    const pid = adb('pidof ' + PKG).trim(); if (pid) { sh(`adb forward tcp:9222 localabstract:webview_devtools_remote_${pid}`); try { const l = await (await fetch('http://127.0.0.1:9222/json')).json(), p = l.find(x => x.type === 'page' && x.url.includes('localhost')); if (p) { ws = new WebSocket(p.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; }); ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { pend.get(d.id)?.(d.result); pend.delete(d.id); } }; for (let k = 0; k < 30; k++) { if (await js("!!document.querySelector('.n')&&document.readyState==='complete'")) return; await wait(500); } } } catch (e) {} }
+    await wait(1000);
+  } throw new Error('app did not open: ' + sh('adb logcat -d -t 80'));
+}
+const js = e => new Promise((r, j) => { const n = ++id; pend.set(n, x => r(x?.result?.value)); ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression: e, awaitPromise: true, returnByValue: true, userGesture: true } })); setTimeout(() => r(undefined), 15000); });
+const click = s => js(`document.querySelector(${JSON.stringify(s)}).click()`), text = s => js(`document.querySelector(${JSON.stringify(s)}).textContent`);
+const open = async () => { adb(`am start -W -n ${PKG}/.MainActivity`); await attach(); await wait(1500); };
+const stop = async () => { try { ws.close(); } catch (e) {} adb('am force-stop ' + PKG); await wait(800); };
+
+try {
+  sh('adb logcat -c'); await open(); pic('01-first-open');
+  ok('first open asks for a mantra', await js("!document.querySelector('#sheet').hidden"));
+  log('     WebView ' + await js('navigator.userAgent.match(/Chrome.[0-9]+/)[0]') + ', screen ' + await js('innerWidth+"x"+innerHeight'));
+  await click('.mn'); await wait(300); pic('02-sankalp'); await click('#sk-s'); await js("for(let i=0;i<112;i++)document.querySelector('#tap').dispatchEvent(new PointerEvent('pointerdown',{button:0,bubbles:true}))"); await wait(3500); pic('03-japa');
+  ok('112 counted', await text('#n-today') === '112', await text('#n-today'));
+  const r = JSON.parse(await js("(()=>{const q=s=>document.querySelector(s).getBoundingClientRect();return JSON.stringify([q('#mname').top,innerHeight-q('nav button').bottom,getComputedStyle(document.querySelector('nav')).paddingBottom,getComputedStyle(document.querySelector('#v-japa')).paddingTop])})()")); log('     edges ' + r);
+  ok('fonts are bundled', await js("[...document.fonts].filter(f=>f.status==='loaded').length>2"));
+  // a real finger tap at the middle of the mala
+  const p = JSON.parse(await js("(()=>{const b=document.querySelector('#cnt').getBoundingClientRect();return JSON.stringify([(b.left+b.width/2)*devicePixelRatio,(b.top+b.height/2)*devicePixelRatio])})()")); adb(`input tap ${Math.round(p[0])} ${Math.round(p[1])}`); await wait(2500); ok('a real tap counts once', await text('#n-today') === '113', await text('#n-today'));
+  await stop(); await open(); ok('count is there after closing the app', await text('#n-today') === '113', await text('#n-today'));
+  for (const v of ['panchang', 'vrat', 'history', 'settings']) { await click(`nav [data-v=${v}]`); await wait(900); pic('04-' + v); }
+  // reminders
+  adb(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); adb(`appops set ${PKG} SCHEDULE_EXACT_ALARM allow`);
+  const [h, m] = adb('date +%H:%M').trim().split(':').map(Number), q = h * 60 + m + 2, at = String(Math.floor(q / 60) % 24).padStart(2, '0') + ':' + String(q % 60).padStart(2, '0');
+  await js(`(()=>{const e=document.querySelector('#rtime');e.value='${at}';e.dispatchEvent(new Event('change'))})()`); await click('#rday'); await wait(2500); ok('daily reminder accepted', /reminded every day/.test(await text('#rmsg')), await text('#rmsg'));
+  await click('#rek'); await wait(4000); ok('Ekadashi reminders accepted', /next 1[0-2] Ekadashis/.test(await text('#rmsg')), await text('#rmsg'));
+  const al = adb('dumpsys alarm').split('\n').filter(l => /RTC|ELAPSED/.test(l) && l.includes(PKG)).length; ok('phone holds the alarms', al >= 10, al);
+  adb('input keyevent KEYCODE_HOME'); let n = ''; for (let i = 0; i < 40; i++) { await wait(5000); n = adb('dumpsys notification --noredact'); if (/Time for japa/.test(n)) break; } ok('reminder arrives while the app is in the background', /Time for japa/.test(n)); adb('cmd statusbar expand-notifications'); await wait(1500); pic('05-reminder'); adb('cmd statusbar collapse');
+  await stop(); await open();
+  // diya, back button
+  await click('#dopen'); await wait(400); pic('06-diya-choose'); await click('#dgo'); await wait(7500); pic('07-diya-lit'); ok('screen stays on for the diya', /KEEP_SCREEN_ON/.test(adb('dumpsys window windows | grep -A25 ' + PKG)), 'no flag');
+  const back = async () => { adb('input keyevent KEYCODE_BACK'); await wait(1200); }; await back(); await back(); ok('back button closes the diya', await js("document.querySelector('#diya').hidden")); await click('nav [data-v=vrat]'); await back(); ok('back button returns to Japa', await js("!document.querySelector('#v-japa').hidden"));
+  // location
+  adb(`pm grant ${PKG} android.permission.ACCESS_COARSE_LOCATION`); for (let i = 0; i < 3; i++) { sh('adb emu geo fix 77.2090 28.6139'); await wait(700); } await click('#splace'); await click('#pl-g'); for (let i = 0; i < 25; i++) { sh('adb emu geo fix 77.2090 28.6139'); await wait(1000); if (await js("document.querySelector('#sheet').hidden")) break; } log('     location result: ' + await text('#splace') + ' / ' + await js("document.querySelector('#pl-gm')?.textContent||''")); ok('location finds Delhi', /Delhi/.test(await text('#splace')), await text('#splace')); await js("document.querySelector('#sx')?.click()");
+  // Android backup and restore
+  await wait(2500); await stop(); adb('bmgr enable true'); adb('settings put secure backup_enable_android_studio_mode 1'); const tr = adb('bmgr transport com.android.localtransport/.LocalTransport'); const bk = adb('bmgr backupnow ' + PKG); log('     ' + bk.trim().split('\n').slice(-2).join(' ')); sh('adb uninstall ' + PKG); sh('adb install -r -g ' + process.argv[2]); await open(); await wait(1500); ok('counts come back from Android backup after reinstalling', await text('#n-today') === '113', await text('#n-today') + ' ' + bk + tr); pic('08-restored');
+  // sharing a copy
+  await click('nav [data-v=settings]'); await click('#nback'); await wait(3500); ok('share sheet opens with the copy', /Chooser|Resolver/i.test(adb('dumpsys activity activities | grep -iE "topResumed|ResumedActivity"')), adb('dumpsys activity activities | grep -iE "topResumed|ResumedActivity"')); pic('09-share'); adb('input keyevent KEYCODE_BACK'); await stop();
+  // the shrunk release build must open too
+  sh('adb uninstall ' + PKG); ok('release build installs', /Success/.test(sh('adb install -r ' + process.argv[3]))); adb(`am start -W -n ${PKG}/.MainActivity`); await wait(9000); pic('10-release'); adb('uiautomator dump /sdcard/u.xml'); const u = adb('cat /sdcard/u.xml'); ok('release build shows the app', /Which mantra|Hare Krishna/.test(u), u.slice(0, 300)); ok('release build still running', adb('pidof ' + PKG).trim());
+  const fatal = sh('adb logcat -d').split('\n').filter(l => /FATAL EXCEPTION|Process: com\.japasadhana/.test(l)); ok('no crashes', !fatal.some(l => l.includes(PKG)), fatal.join(' '));
+} catch (e) { bad++; log('FAIL stopped: ' + e.message.slice(0, 3000)); pic('error'); }
+writeFileSync(OUT + '/logcat.txt', sh('adb logcat -d -t 1500')); log(bad ? bad + ' FAILED' : 'ALL PASSED'); process.exit(bad ? 1 : 0);
