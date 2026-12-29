@@ -17,7 +17,7 @@ try {
   await stop(); await open(); ok('count is there after closing the app', await text('#n-today') === '113', await text('#n-today'));
   for (const v of ['panchang', 'vrat', 'history', 'settings']) { await click(`nav [data-v=${v}]`); await wait(900); pic('04-' + v); }
   // reminders. Today's is skipped once the sankalp is done, so check that first, then leave the mala unfinished
-  const MSG = /Ready to connect to the divine|Time for your japa|Your mala is waiting|A quiet moment for you|Begin with the divine name|Come, sit for a while|Pause and remember/;
+  const MSG = /NotificationRecord\(0x\w+: pkg=com\.japasadhana\.mala [^\n]*?id=1\d{3} /;
   await js("for(let i=0;i<10;i++)document.querySelector('#undo').click()");
   adb(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); adb(`appops set ${PKG} SCHEDULE_EXACT_ALARM allow`);
   const [h, m] = adb('date +%H:%M').trim().split(':').map(Number), q = h * 60 + m + 2, at = String(Math.floor(q / 60) % 24).padStart(2, '0') + ':' + String(q % 60).padStart(2, '0');
@@ -25,7 +25,7 @@ try {
   ok('daily reminder accepted', await isOn('#rday', '#nday') && /today, /.test(await text('#nday')), await text('#nday'));
   ok('evening check accepted', await isOn('#reve', '#neve'), await text('#neve')); ok('Ekadashi reminders accepted', await isOn('#rek', '#nek'), await text('#nek')); log('     phone check: ' + await text('#rchk'));
   const al = adb('dumpsys alarm').split('\n').filter(l => /RTC|ELAPSED/.test(l) && l.includes(PKG)).length; ok('phone holds the alarms', al >= 100, al);
-  adb('input keyevent KEYCODE_HOME'); let n = ''; for (let i = 0; i < 40; i++) { await wait(5000); n = adb('dumpsys notification --noredact'); if (MSG.test(n)) break; } ok('reminder arrives while the app is in the background', MSG.test(n)); ok('reminder comes on the conch channel, with its sound', /channel=japa-conch/.test(n) && /mId='japa-conch'[\s\S]{0,700}raw\/conch/.test(n), n.split('\n').filter(l => /japa-conch/.test(l)).join(' ')); adb('cmd statusbar expand-notifications'); await wait(1500); pic('05-reminder'); adb('cmd statusbar collapse');
+  adb('input keyevent KEYCODE_HOME'); let n = ''; for (let i = 0; i < 40; i++) { await wait(5000); n = adb('dumpsys notification --noredact'); if (MSG.test(n)) break; } ok('reminder arrives while the app is in the background', MSG.test(n)); ok('reminder comes on the conch channel, with its sound', /channel=japa-conch/.test(n) && /mId='japa-conch-2'[\s\S]{0,700}raw\/conch/.test(n), n.split('\n').filter(l => /japa-conch/.test(l)).join(' ')); adb('cmd statusbar expand-notifications'); await wait(1500); pic('05-reminder'); adb('cmd statusbar collapse');
   await stop(); await open(); await js("for(let i=0;i<10;i++)document.querySelector('#tap').click()"); await wait(2500);
   // diya, back button
   await click('#more'); await click('#dopen'); await wait(400); pic('06-diya-choose'); await click('#dgo'); await wait(7500); pic('07-diya-lit'); ok('screen stays on for the diya', /KEEP_SCREEN_ON/.test(adb('dumpsys window windows | grep -A25 ' + PKG)), 'no flag');

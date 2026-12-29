@@ -1,13 +1,13 @@
 APP NAME
-Japa Mala: Mantra & Panchang
+Japa Mala: Naam Jap (नाम जप)
 
 SHORT DESCRIPTION
-108-bead mantra counter with panchang, Rahu Kaal, Ekadashi and diya breathing.
+Naam Jap counter: 108-bead mala for mantra chanting, with panchang and Ekadashi.
 
 FULL DESCRIPTION
-Keep your daily japa with a calm 108-bead mala, and see the panchang for your own city.
+Keep your daily Naam Jap (नाम जप) with a calm 108-bead mala, and see the panchang for your own city.
 
-COUNT YOUR JAPA
+COUNT YOUR NAAM JAP
 • Tap to move bead by bead, with a bell when each mala is complete
 • Hands-free: teach the app your voice, put the phone down and chant
 • Chant several mantras in order as one set with one growing total, or keep each with its own count
@@ -43,7 +43,7 @@ EKADASHI, VRAT AND FESTIVALS
 
 MADE FOR DEVOTION
 • 27 original wallpapers of temples and sacred places, or your own photo
-• Daily japa reminder on the days you choose, an evening check that stays quiet once you have chanted, and Ekadashi and festival reminders
+• One daily Naam Jap reminder on the days you choose, an optional second one if you haven't finished, and Ekadashi and festival reminders
 • Home screen widget with today's count, tithi and the next Ekadashi or festival
 • Automatic backup to a place you choose, such as your own Google Drive
 • Rudraksha, tulsi, crystal, sandalwood and lotus seed beads

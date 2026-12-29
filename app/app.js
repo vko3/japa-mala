@@ -6,7 +6,7 @@ function letters() { const e = document.createElement('i'); e.style.cssText = 'p
 letters(); addEventListener('resize', letters);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const nf = n => Number(n).toLocaleString('en-IN');
-const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const dkey = d => { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }, today = () => dkey(new Date());
 const hindi = () => HINDI.on, LOC = () => hindi() ? 'hi-IN-u-nu-latn' : 'en-AU', T = HINDI.T;
 // 5:30 am, or सुबह 5:30
 const clock = (d, tz) => { const [h, m] = d.toLocaleTimeString('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit' }).split(':'), n = +h % 24, t = (n % 12 || 12) + ':' + m; return (hindi() ? (n < 4 ? 'रात' : n < 12 ? 'सुबह' : n < 16 ? 'दोपहर' : n < 20 ? 'शाम' : 'रात') + ' ' + t : t + (n < 12 ? ' am' : ' pm')).replace(/ /g, '\u00a0'); };
@@ -301,22 +301,27 @@ function skyArc(d, deg, now) {
   <path d="M34 156A146 132 0 0 1 326 156" stroke-width="1.5" opacity=".75"/><path d="M${a}A146 132 0 0 1 ${b}" stroke="var(--ac)" stroke-width="5"/><path d="M8 156H352" stroke-width="1.5"/><path d="M96 166H264M130 174H230M158 182H202" opacity=".4"/></g>
   <g clip-path="url(#skyc)"><g transform="translate(${x} ${y})"><circle r="10" fill="#ffd98c"/><path d="${rays}" stroke="#ffd98c" stroke-width="1.8" stroke-linecap="round"/></g></g>${moonSvg(deg).replace('<svg ', '<svg x="132" y="50" width="96" height="96" ')}</svg>`;
 }
+const folds = new Set(), fold = (id, t) => `<details class="pf" data-f="${id}"${folds.has(id) ? ' open' : ''}><summary>${t}</summary>`; // the main things stay in view, the rest opens with a tap
 function renderPanchang() {
   const c = city(), now = Date.now(), k = pkey || cityNow(), isT = k === cityNow();
   $('pdate').textContent = (isT ? 'Today, ' : '') + D0(k).toLocaleDateString(LOC(), { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: hindi() ? 'long' : 'short', year: 'numeric' }); $('pplace').textContent = c.name; $('pinput').value = k;
   const d = P.day(k, c); if (!d) { $('pbody').innerHTML = '<p>The sun doesn\'t both rise and set here on this date, so a panchang can\'t be worked out.</p>'; return; }
   const ti = isT ? d.tithi.find(x => now < x.end) || d.tithi[0] : d.tithi[0], deg = P.F.tithi(isT ? now : d.rise);
-  const L = d.set - d.rise, y = t => ((t - d.rise) / L * 100).toFixed(2) + '%', h = x => ((x.end - x.start) / L * 100).toFixed(2) + '%';
+  const rk = isT && now >= d.rahu.start && now < d.rahu.end, L = d.set - d.rise, y = t => ((t - d.rise) / L * 100).toFixed(2) + '%', h = x => ((x.end - x.start) / L * 100).toFixed(2) + '%';
   const blk = (n, x, cl = '') => `<i class="${cl}" style="top:${y(x.start)};height:${h(x)}"><b>${n}</b><span>${range(x)}</span></i>`;
   const ln = (l, extra) => l.map(x => `<div>${esc(x.name)} <small>until ${tf(x.end, k)}</small></div>`).join('') + (extra || '');
+  const now1 = l => [(isT && l.find(x => now < x.end)) || l[0]]; // the one running now; the full list is folded below
   const Q = { Amrit: ['#b7dd8a', 'best'], Shubh: ['#b7dd8a', 'good'], Labh: ['#b7dd8a', 'gain'], Char: ['#f1d489', 'fine for travel'], Rog: ['#e86a52', 'avoid'], Kaal: ['#e86a52', 'avoid'], Udveg: ['#e86a52', 'avoid'] };
   $('pbody').innerHTML = `${skyArc(d, deg, isT ? now : 0)}<div class="skyt"><span>Sunrise<b>${tf(d.rise)}</b></span><span>Sunset<b>${tf(d.set)}</b></span></div><div id="hero"><p class="t">${ti.hi}</p><p><b>${ti.paksha} ${ti.name}</b> until ${tf(ti.end, k)}</p><p class="dim sm">${mname(d.month)}, Vikram Samvat ${d.vikram}, Shaka ${d.shaka}</p></div>
-  <h2 class="rk">Rahu Kaal ${range(d.rahu)}</h2><div class="hd"><span></span><span>Avoid new work</span><span>Good time</span></div>
+  <div class="rk ${rk ? 'on' : ''}"><span>Rahu Kaal<small>${rk ? 'Now. ' : ''}Avoid starting new work</small></span><b>${range(d.rahu)}</b></div>
+  <dl class="pk"><div><dt>Nakshatra</dt><dd>${ln(now1(d.nakshatra))}</dd></div><div><dt>Yoga</dt><dd>${ln(now1(d.yoga))}</dd></div><div><dt>Karana</dt><dd>${ln(now1(d.karana))}</dd></div><div><dt>Abhijit</dt><dd>${d.abhijit ? range(d.abhijit, k) : 'Not used on Wednesdays'}</dd></div><div><dt>Yamaganda</dt><dd>${range(d.yama)}</dd></div><div><dt>Gulika Kaal</dt><dd>${range(d.gulika)}</dd></div></dl>
+  ${fold('day', 'The day at a glance')}<div class="hd"><span></span><span>Avoid new work</span><span>Good time</span></div>
   <div class="tl"><div class="ax"><span style="top:0;transform:none">${tf(d.rise)}</span><span style="top:25%">${tf(d.rise + L / 4)}</span><span style="top:50%">${tf(d.rise + L / 2)}</span><span style="top:75%">${tf(d.rise + L * .75)}</span><span style="top:100%;transform:translateY(-100%)">${tf(d.set)}</span></div>
   <div class="bad">${blk('Rahu Kaal', d.rahu, 'r')}${blk('Yamaganda', d.yama)}${blk('Gulika Kaal', d.gulika)}</div><div class="good">${d.abhijit ? blk('Abhijit', d.abhijit).replace(range(d.abhijit), tf(d.abhijit.start)) : ''}${blk('Vijaya', d.vijaya).replace(range(d.vijaya), tf(d.vijaya.start))}</div>${isT && now > d.rise && now < d.set ? `<i id="nowline" style="top:${y(now)};left:54px" title="Now"></i>` : ''}</div>
-  <h2>Muhurat</h2><dl><div><dt>Brahma</dt><dd>${range(d.brahma, k)}</dd></div><div><dt>Abhijit</dt><dd>${d.abhijit ? range(d.abhijit, k) : 'Not used on Wednesdays'}</dd></div><div><dt>Vijaya</dt><dd>${range(d.vijaya, k)}</dd></div><div><dt>Nishita</dt><dd>${range(d.nishita, k)}<br><small>midnight Shiva puja</small></dd></div>${d.bhadra.length ? `<div><dt>Bhadra</dt><dd>${d.bhadra.map(x => range(x, k)).join('<br>')}<br><small>avoid auspicious starts</small></dd></div>` : ''}</dl>
-  <h2>Panchang</h2><dl><div><dt>Tithi</dt><dd>${ln(d.tithi.map(x => ({ ...x, name: x.paksha + ' ' + x.name })))}</dd></div><div><dt>Nakshatra</dt><dd>${ln(d.nakshatra)}</dd></div><div><dt>Yoga</dt><dd>${ln(d.yoga)}</dd></div><div><dt>Karana</dt><dd>${ln(d.karana)}</dd></div><div><dt>${hindi() ? 'सूर्य' : 'Sun'}</dt><dd>${tf(d.rise)} to ${tf(d.set)}<br><small>in ${d.sunSign}</small></dd></div><div><dt>Moon</dt><dd>Rises ${d.moonrise ? tf(d.moonrise) : 'not today'}, sets ${d.moonset ? tf(d.moonset) : 'not today'}<br><small>in ${d.moonSign}</small></dd></div></dl>
-  <h2>Choghadiya</h2><div class="seg"><button data-ch="0" aria-pressed="${!chNight}">Day</button><button data-ch="1" aria-pressed="${chNight}">Night</button></div>${d.chog.filter(x => x.night === chNight).map(x => `<div class="ch ${isT && now >= x.start && now < x.end ? 'on' : ''}" style="--q:${Q[x.name][0]}"><span>${x.name} <span class="dim sm">${Q[x.name][1]}</span></span><span>${range(x)}</span></div>`).join('')}`;
+  </details>${fold('muh', 'More muhurat')}<dl><div><dt>Brahma</dt><dd>${range(d.brahma, k)}</dd></div><div><dt>Vijaya</dt><dd>${range(d.vijaya, k)}</dd></div><div><dt>Nishita</dt><dd>${range(d.nishita, k)}<br><small>midnight Shiva puja</small></dd></div>${d.bhadra.length ? `<div><dt>Bhadra</dt><dd>${d.bhadra.map(x => range(x, k)).join('<br>')}<br><small>avoid auspicious starts</small></dd></div>` : ''}</dl>
+  </details>${fold('sky', 'All timings, sun and moon')}<dl><div><dt>Tithi</dt><dd>${ln(d.tithi.map(x => ({ ...x, name: x.paksha + ' ' + x.name })))}</dd></div><div><dt>Nakshatra</dt><dd>${ln(d.nakshatra)}</dd></div><div><dt>Yoga</dt><dd>${ln(d.yoga)}</dd></div><div><dt>Karana</dt><dd>${ln(d.karana)}</dd></div><div><dt>${hindi() ? 'सूर्य' : 'Sun'}</dt><dd>${tf(d.rise)} to ${tf(d.set)}<br><small>in ${d.sunSign}</small></dd></div><div><dt>Moon</dt><dd>Rises ${d.moonrise ? tf(d.moonrise) : 'not today'}, sets ${d.moonset ? tf(d.moonset) : 'not today'}<br><small>in ${d.moonSign}</small></dd></div></dl>
+  </details>${fold('cho', 'Choghadiya')}<div class="seg"><button data-ch="0" aria-pressed="${!chNight}">Day</button><button data-ch="1" aria-pressed="${chNight}">Night</button></div>${d.chog.filter(x => x.night === chNight).map(x => `<div class="ch ${isT && now >= x.start && now < x.end ? 'on' : ''}" style="--q:${Q[x.name][0]}"><span>${x.name} <span class="dim sm">${Q[x.name][1]}</span></span><span>${range(x)}</span></div>`).join('')}</details>`;
+  $('pbody').querySelectorAll('details').forEach(e => e.ontoggle = () => { e.open ? folds.add(e.dataset.f) : folds.delete(e.dataset.f); });
   $('pbody').querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { chNight = b.dataset.ch === '1'; renderPanchang(); });
 }
 const step = n => { pkey = P.addDays(pkey || cityNow(), n); if (pkey === cityNow()) pkey = null; renderPanchang(); };
@@ -652,15 +657,27 @@ function savedNote(id) {
   toast(!on ? 'Saved, but this reminder is off. Turn on its switch.' : id !== 'days' && planned(today()) && !(eve && doneToday()) && h === n.getHours() && mi === n.getMinutes() ? 'Saved. It rings now.' : 'Saved. ' + nextRing(t, eve).text);
 }
 // what on this phone could keep a reminder quiet, each with a button to the right setting
+// what really happened: when the newest reminder still on the phone's screen came, and how late it was
+function lastCame(l) {
+  const o = S.meta.set, n = (l || []).filter(x => x.id >= 1000 && x.id <= 3000).sort((a, b) => b.at - a.at)[0]; let r = null; try { r = JSON.parse(localStorage.getItem('japa.last')); } catch (e) {}
+  if (n && n.at !== r?.at) {
+    const d = new Date(n.at), t = (n.id < 2000 ? o.rtime || '06:00' : o.etime || '20:00').split(':').map(Number), due = n.id === 3000 ? +localStorage.getItem('japa.testat') : new Date(d.getFullYear(), d.getMonth(), d.getDate(), t[0], t[1]).getTime(), late = Math.floor((n.at - due) / 6e4);
+    r = { at: n.at, late: due && late >= 0 && late < 180 ? late : -1 }; try { localStorage.setItem('japa.last', JSON.stringify(r)); } catch (e) {}
+  }
+  $('rlast').textContent = !r ? '' : 'Last reminder came: ' + (dkey(new Date(r.at)) === today() ? 'today' : dshort(dkey(new Date(r.at)))) + ', ' + clock(new Date(r.at)) + (r.late < 0 ? '' : r.late < 1 ? ', on time' : ', ' + r.late + (r.late === 1 ? ' minute late' : ' minutes late'));
+}
 async function renderGuard() {
-  if (!NATIVE || !$('rchk')) return; let g; try { g = await NATIVE.guard(); } catch (e) { return; } guarded = g; renderNext();
+  if (!NATIVE || !$('rchk')) return; let g; try { g = await NATIVE.guard(); } catch (e) { return; } guarded = g; renderNext(); lastCame(g.came);
   const seen = localStorage.getItem('japa.batt'), l = [
     !g.notify && ['notify', 'Notifications are off for this app.'], g.notify && !g.channel && ['channel', 'The reminder notification is off or silent.'], !g.alarm && ['alarm', LATE],
-    g.quiet && ['sound', 'The phone is on silent or vibrate, or its notification volume is zero, so reminders come without sound.'], g.dnd && ['sound', 'Do Not Disturb is on.'], g.strict && !g.free && !seen && ['app', 'This phone may stop reminders to save battery. Tap Fix, open Battery usage, then allow background activity. Allow auto launch too, if you see it.'] ].filter(Boolean);
+    g.quiet && ['sound', 'The phone is on silent or vibrate, or its notification volume is zero, so reminders come without sound.'], g.dnd && ['sound', 'Do Not Disturb is on.'], g.bt && ['sound', 'A Bluetooth device is connected, so the sound may play there and not on the phone.'], g.strict && !g.free && !seen && ['app', 'This phone may stop reminders to save battery. Tap Fix, open Battery usage, then allow background activity. Allow auto launch too, if you see it.'] ].filter(Boolean);
   const h = l.map(x => `<div class="chk"><span>${x[1]}</span><button class="b" data-fix="${x[0]}">Fix</button></div>`).join('') || '<p class="sm dim msg">Notifications, sound and alarms are allowed on this phone.</p>'; if ($('rchk').dataset.h !== h) { $('rchk').dataset.h = h; $('rchk').innerHTML = h; }
 }
 const openFix = w => { if (w === 'app') try { localStorage.setItem('japa.batt', '1'); } catch (e) {} return NATIVE?.fix(w).catch(() => {}); };
 $('rchk').onclick = e => { const b = e.target.closest('[data-fix]'); if (b) openFix(b.dataset.fix); }; $('rbat').onclick = () => openFix('app');
+$('rplay').onclick = async () => {
+  if (!NATIVE) return; let r; try { r = await NATIVE.play(); } catch (e) { r = {}; } $('rtm').textContent = !r.sound ? 'The reminder has no sound on this phone. Check it in the list below.' : r.quiet ? 'The phone is on silent or vibrate, so you hear nothing. Turn the ringer on.' : !r.volume ? 'The notification volume is zero. Press a volume key and turn it up.' : `Played at notification volume ${r.volume} of ${r.max}. If it was too soft, turn that volume up.`; renderGuard();
+};
 $('rtest').onclick = e => NATIVE?.test(API, e.currentTarget);
 const rrule = () => rdays() === '1111111' ? 'FREQ=DAILY' : 'FREQ=WEEKLY;BYDAY=' + ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'].filter((_, i) => rdays()[i] === '1').join(',');
 const CALTXT = ['Ready to connect to the divine?', 'Spend a few moments in bliss.'];

@@ -34,26 +34,31 @@
   const allowed = async ask => { let p = await Notify.checkPermissions(); if (p.display !== 'granted' && ask) p = await Notify.requestPermissions(); return p.display === 'granted'; };
   // Android fixes a channel's sound when it is made, so the conch and the phone's own sound each have a channel
   const channel = async () => {
-    const conch = !!window.CONCH && api.S.meta.set.nsound !== 'phone', id = conch ? 'japa-conch' : 'japa';
-    await Notify.createChannel({ id, name: tr(conch ? 'Reminders with conch' : 'Reminders with your phone\'s sound'), importance: 4, visibility: 1, ...(conch ? { sound: 'conch.mp3' } : {}) }); return id;
+    const conch = !!window.CONCH && api.S.meta.set.nsound !== 'phone', id = conch ? 'japa-conch-2' : 'japa-2';
+    if (!channel.tidy) { channel.tidy = true; for (const old of ['japa-conch', 'japa']) await Notify.deleteChannel({ id: old }).catch(() => {}); } // made without vibration, and a channel can't be changed later
+   
+    await Notify.createChannel({ id, name: tr(conch ? 'Reminders with conch' : 'Reminders with your phone\'s sound'), importance: 4, visibility: 1, vibration: true, ...(conch ? { sound: 'conch.mp3' } : {}) }); return id;
   };
   const drop = ids => Notify.cancel({ notifications: ids.map(id => ({ id })) });
   const ekIds = Array.from({ length: EKN }, (_, i) => EK + i);
   // Each day gets its own alarm, so messages vary and a day that is already done can be skipped. Two months are set at a time, and opening the app renews them.
   const AHEAD = 60, MORN = 1000, EVE = 2000, ids = b => [...(b === MORN ? [DAILY] : []), ...Array.from({ length: AHEAD }, (_, i) => b + i)];
-  const MORNING = [
+  // short and warm, never blaming. The first line changes with the time of day the person picked
+  const DAY = [
     ['Ready to connect to the divine?', 'Spend a few moments in bliss.'],
-    ['Time for your japa', 'Sit comfortably, take a slow breath and begin.'],
-    ['Your mala is waiting', 'One bead at a time.'],
-    ['A quiet moment for you', 'Leave everything else for a few minutes and chant.'],
-    ['Begin with the divine name', 'Even one mala is a good start.'],
-    ['Come, sit for a while', 'Your mantra is here whenever you are ready.'],
-    ['Pause and remember', 'A few minutes of japa, just for you and the divine.'] ];
+    ['Time for Naam Jap', 'Sit comfortably, take a slow breath and begin.'],
+    ['The world can wait', 'Five quiet minutes for Naam Jap.'],
+    ['Come, sit for a while', 'One bead is enough to begin.'],
+    ['Pause. Breathe. Chant.', 'A few minutes of Naam Jap, just for you and the divine.'],
+    ['Your Naam Jap is waiting', 'Your mantra is here whenever you are ready.'] ];
+  const DAWN = ['Begin the day with the Name', 'A few minutes of Naam Jap before the day begins.'], DUSK = ['Let the day go', 'Sit for a while and take the Name.'], NOON = ['Take the Name', 'A few quiet minutes in the middle of the day.'];
+  const morning = t => { const h = +t.split(':')[0]; return [...DAY, h < 11 ? DAWN : h < 17 ? NOON : DUSK]; };
+  // the second reminder, only when the day's sankalp is not complete
   const EVENING = [
-    ['Have you done your daily chant today?', 'There is still time for a mala.'],
-    ['Have you done your daily chant today?', 'A few quiet minutes before the day ends.'],
-    ['End the day with the divine', 'Even one mala is enough tonight.'],
-    ['Have you done your daily chant today?', 'Sit for a moment and begin with one bead.'] ];
+    ['Still time for Naam Jap', 'A few beads are enough today.'],
+    ['Your Naam Jap is waiting', 'Pick up where you left off.'],
+    ['End the day in peace', 'Sit for a few minutes and take the Name.'],
+    ['Have you done your Naam Jap today?', 'There is still time for a mala.'] ];
   // soon: the person has just set this time or pressed the button. If it is the current minute, it rings straight away instead of tomorrow
   let soon = {};
   async function setDays(base, time, list, ask) {
@@ -70,7 +75,7 @@
   let exact = false; const canExact = async () => { try { exact = (await Notify.checkExactNotificationSetting()).exact_alarm === 'granted'; } catch (e) {} return exact; };
   // new alarms first (setting one replaces the old one with its number), then the leftovers go, so there is never a moment without an alarm
   const put = async (out, all) => { if (out.length) await Notify.schedule({ notifications: out }); const kept = new Set(out.map(n => n.id)), rest = all.filter(i => !kept.has(i)); if (rest.length) await drop(rest); };
-  const setDaily = ask => setDays(MORN, api.S.meta.set.rtime || '06:00', MORNING, ask), setEvening = ask => setDays(EVE, api.S.meta.set.etime || '20:00', EVENING, ask);
+  const setDaily = ask => setDays(MORN, api.S.meta.set.rtime || '06:00', morning(api.S.meta.set.rtime || '06:00'), ask), setEvening = ask => setDays(EVE, api.S.meta.set.etime || '20:00', EVENING, ask);
   async function setEkadashi() {
     const channelId = await channel(), out = [];
     for (const v of api.upcoming('ekadashi').slice(0, EKN)) {
@@ -157,6 +162,7 @@
     addWidget: async () => (await Mala.pin()).asked,
     timeSet(id) { soon = id === 'rtime' ? { [MORN]: true } : id === 'etime' ? { [EVE]: true } : {}; refresh(); const s = api.S.meta.set; if (id !== 'nsound' && (s.nDaily || s.nEve)) canExact().then(y => { if (!y) api.askAlarm(true); }); },
     info: () => Mala.info(),
+    play: async () => Mala.play({ channel: await channel() }),
     guard: async () => Mala.guard({ channel: await channel() }),
     fix: async what => Mala.fix({ what, channel: await channel() }),
     // one real reminder a minute from now, on the same channel and kind of alarm as the daily one
@@ -165,7 +171,7 @@
       try {
         if (!await allowed(true)) say('Notifications are off for this app. Turn them on in your phone\'s settings, then try again.');
         else if (!await canExact()) { say('Allow alarms first, then send the test again.'); a.askAlarm(); }
-        else { const at = new Date(Date.now() + 60e3); await drop([TEST]); await Notify.schedule({ notifications: [{ id: TEST, channelId: await channel(), title: tr('Test reminder'), body: tr('It works. Your reminders will come like this.'), schedule: { at, allowWhileIdle: true }, isExactNotification: true }] }); try { localStorage.setItem('japa.test', at.getTime()); } catch (e) {} setTimeout(tested, 65e3); const g = await NATIVE.guard().catch(() => ({})); say(g.quiet ? 'Lock your phone now. The test comes in 1 minute, without sound, because the phone is on silent or vibrate.' : 'Lock your phone now. The test comes in 1 minute.'); }
+        else { const at = new Date(Date.now() + 60e3); await drop([TEST]); await Notify.schedule({ notifications: [{ id: TEST, channelId: await channel(), title: tr('Test reminder'), body: tr('It works. Your reminders will come like this.'), schedule: { at, allowWhileIdle: true }, isExactNotification: true }] }); try { localStorage.setItem('japa.test', at.getTime()); localStorage.setItem('japa.testat', at.getTime()); } catch (e) {} setTimeout(tested, 65e3); const g = await NATIVE.guard().catch(() => ({})); say(g.quiet ? 'Lock your phone now. The test comes in 1 minute, without sound, because the phone is on silent or vibrate.' : 'Lock your phone now. The test comes in 1 minute.'); }
       } catch (e) { say('That reminder couldn\'t be set. Check that notifications are allowed for this app in your phone\'s settings.'); }
       btn.disabled = false; a.renderGuard();
     },

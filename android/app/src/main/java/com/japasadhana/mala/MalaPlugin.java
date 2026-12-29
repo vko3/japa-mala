@@ -11,13 +11,19 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
+import android.media.AudioAttributes;
+import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
+import android.service.notification.StatusBarNotification;
 import androidx.activity.result.ActivityResult;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -213,8 +219,18 @@ public class MalaPlugin extends Plugin {
         AudioManager a = c.getSystemService(AudioManager.class);
         int filter = n.getCurrentInterruptionFilter();
         boolean strict = (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase(Locale.ROOT).matches(".*(" + STRICT + ").*");
+        boolean bt = false;
+        for (AudioDeviceInfo d : a.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+            int t = d.getType();
+            // BLE headset and speaker are 26 and 27, named only in newer versions of Android
+            if (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == 26 || t == 27) bt = true;
+        }
+        JSArray came = new JSArray();
+        for (StatusBarNotification s : n.getActiveNotifications()) came.put(new JSObject().put("id", s.getId()).put("at", s.getPostTime()));
         call.resolve(
             new JSObject()
+                .put("bt", bt)
+                .put("came", came)
                 .put("notify", n.areNotificationsEnabled())
                 .put("channel", ch == null || (ch.getImportance() >= NotificationManager.IMPORTANCE_DEFAULT && ch.getSound() != null))
                 .put("alarm", Build.VERSION.SDK_INT < Build.VERSION_CODES.S || c.getSystemService(AlarmManager.class).canScheduleExactAlarms())
@@ -222,6 +238,30 @@ public class MalaPlugin extends Plugin {
                 .put("dnd", filter != NotificationManager.INTERRUPTION_FILTER_ALL && filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN)
                 .put("free", c.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(c.getPackageName()))
                 .put("strict", strict)
+        );
+    }
+
+    private Ringtone ringing;
+
+    /** Plays the reminder's own sound the way the phone plays it for a notification, so the same volume and the same speaker count. */
+    @PluginMethod
+    public void play(PluginCall call) {
+        Context c = getContext();
+        AudioManager a = c.getSystemService(AudioManager.class);
+        NotificationChannel ch = c.getSystemService(NotificationManager.class).getNotificationChannel(call.getString("channel", ""));
+        Uri sound = ch == null ? null : ch.getSound();
+        if (ringing != null) ringing.stop();
+        ringing = sound == null ? null : RingtoneManager.getRingtone(c, sound);
+        if (ringing != null) {
+            ringing.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            ringing.play();
+        }
+        call.resolve(
+            new JSObject()
+                .put("sound", ringing != null)
+                .put("quiet", a.getRingerMode() != AudioManager.RINGER_MODE_NORMAL)
+                .put("volume", a.getStreamVolume(AudioManager.STREAM_NOTIFICATION))
+                .put("max", a.getStreamMaxVolume(AudioManager.STREAM_NOTIFICATION))
         );
     }
 

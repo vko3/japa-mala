@@ -6,11 +6,11 @@ concurrency: { group: person, cancel-in-progress: true }
 jobs:
   person:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    strategy: { fail-fast: false, matrix: { part: [days, phone] } }
+    timeout-minutes: 100
+    strategy: { fail-fast: false, matrix: { part: [days, phone, ring1, ring2] } }
     steps:
       - uses: actions/checkout@v4
-      - run: git fetch -q --depth 1 origin builds && git show FETCH_HEAD:japa-mala-test.apk > /tmp/app.apk && git log -1 --format=%s FETCH_HEAD
+      - run: git fetch -q --depth 1 origin builds && git show FETCH_HEAD:japa-mala-test.apk > /tmp/app.apk && git log -1 --format=%s FETCH_HEAD && git fetch -q --depth 1 origin old-1-2-test-3-build && git show FETCH_HEAD:japa-mala-test.apk > /tmp/old.apk
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - name: Allow the virtual phone to run fast
@@ -28,7 +28,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: node test/person.mjs /tmp/app.apk
+          script: node test/person.mjs /tmp/app.apk /tmp/old.apk
       - name: Keep the results on a branch
         run: |
           cd person && git init -q -b results && git add -A && git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Person test ${{ matrix.part }} ${GITHUB_SHA::7}"

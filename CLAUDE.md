@@ -30,7 +30,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | build-www.py | Joins app/ and native.js for Android |
 | store/ | Icon, banner, screenshots, listing text, privacy policy |
 | Play Store guide.html | Upload steps |
-| test/ | Tests. phone.mjs runs on a virtual phone in every GitHub build. person.mjs uses the finished app like a person over several days (workflow person.yml, started by hand, results on branches person-days and person-phone) |
+| test/ | Tests. phone.mjs runs on a virtual phone in every GitHub build. person.mjs uses the finished app like a person over several days (workflow person.yml, started by hand, results on branches person-days, person-phone, person-ring1 and person-ring2. The ring ones write down how late every reminder came) |
 
 ## Making a change
 1. Edit the files in app/. The web version and Android share them, so change both together.
@@ -58,7 +58,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 ## Screen
 - Portrait only on Android. The main screen must fit without scrolling from 320x515 up, in both languages. Short screens shrink the mala.
 - The owner wants this screen calm: only the mantra (once, in one language), the mala, malas today and lifetime, Undo, Voice and a menu (Diya, Reset). Do not add things to it. Panchang on home is off unless turned on in Settings (`homep`).
-- Panchang opens with one thin gold line from sunrise to sunset (`skyArc`): the sun where it is now, Rahu Kaal marked, the real moon. The owner found zodiac wheels and busy scenes too heavy, so keep it this simple.
+- Panchang: Rahu Kaal in a soft box, the five main things as they are now, the rest folded. It opens with one thin gold line from sunrise to sunset (`skyArc`): the sun where it is now, Rahu Kaal marked, the real moon. The owner found zodiac wheels and busy scenes too heavy, so keep it this simple.
 - Tapping the mantra shows the other language and the meaning. The arrow under it opens the lists. Long mantras show their full words in place of the name, except on short phones.
 - After 5 finger or voice counts everything but the mala, count and mantra fades (class `calm`). A tap beside the mala, a minute's pause or a finished sankalp brings it back, and that tap never presses a button.
 - Letters follow the phone's own letter size up to 1.5 times (MainActivity.onResume). `letters()` in app.js then sets the class `big`.
@@ -73,13 +73,13 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 - Malas from real beads are added in History, not on the main screen.
 - Android sets one alarm per day for 60 days (ids 1000 up for the daily reminder, 2000 up for the evening check) and renews them when the app opens. Once any sankalp for the day is complete, today's evening check is dropped. The daily reminder always rings.
 - Reminders in Settings are switches (green on, grey off) with the state in words under each: `renderNext()` says when it rings next and, in amber, why not today. Every change saves by itself and says "Saved" with the next time. There is no Save button.
-- There is one daily reminder. "Remind me again if I haven't finished" (`nEve`, `etime`) sits under it, off for new people, and only shows once the daily one is on. Turning the daily one off turns both off. The messages are the lists MORNING and EVENING in native.js, with Hindi in hindi.js.
+- There is one daily reminder. "Remind me again if I haven't finished" (`nEve`, `etime`) sits under it, off for new people, and only shows once the daily one is on. Turning the daily one off turns both off. The messages are the lists DAY and EVENING in native.js, with Hindi in hindi.js. The owner's word for the practice is Naam Jap (नाम जप); mala is the 108. Never blame anyone for a missed day.
 - A time set, or a switch turned on, within the current minute rings after 2 seconds (`soon` in native.js). Before, it moved to tomorrow without a word.
-- "Send a test in 1 minute" uses alarm id 3000 and says afterwards if it arrived. The list under it comes from `guard` in MalaPlugin (notifications, channel, exact alarms, silent, Do Not Disturb, battery) and Fix opens the right phone page.
+- "Send a test in 1 minute" uses alarm id 3000 and says afterwards if it arrived. The list under it comes from `guard` in MalaPlugin (notifications, channel, exact alarms, silent, Do Not Disturb, battery) and Fix opens the right phone page. "Play the reminder sound" plays it at the notification volume, not the media volume, and says how loud. `lastCame()` says when the last one came and how late.
 - Android gives new installs no permission for exact alarms ("Alarms & reminders"), and then a reminder can come up to an hour late. The app says so in amber, asks with `askAlarm()`, and sets every alarm again as exact when the person comes back (`exact` is part of `keyOf`). USE_EXACT_ALARM is not an option: Google Play keeps it for alarm and calendar apps.
 - New alarms are set before leftover ones are removed (`put`), so there is never a moment without an alarm.
 - Oppo (ColorOS): Settings, Apps, App management, Japa Mala, Battery usage, Allow background activity. Older ones also have Auto launch.
-- Reminders play the shankh recording the owner chose (channel `japa-conch`, res/raw/conch.mp3 and the same file in app/conch.js), or the phone's own sound (channel `japa`). Android never changes the sound of a channel that exists, so a new sound needs a new channel id.
+- Reminders play the shankh recording the owner chose (channel `japa-conch-2`, res/raw/conch.mp3 and the same file in app/conch.js), or the phone's own sound (channel `japa-2`). The first ones, without the 2, had no vibration and are deleted on opening. Android never changes the sound of a channel that exists, so a new sound needs a new channel id.
 - The recording is tagged "SOUNDWAVE PRODUCTION KOTA ... Free Use" and comes from https://youtu.be/7JLJPuSDuVM. Permission is unconfirmed: no licence was found. The owner was told and chose to use it on 29 Dec 2026. It is credited under About. If the maker objects, empty CONCH and the app falls back to the phone's sound.
 - Days in a row count any chanting in any mantra. Days left out of the reminders never break the run.
 - Maa Durga, Chamunda and Kali mantras use the three eyes (Durga is called Tryambake, the three-eyed). All symbols are original drawings. Do not use photos of deities from the web, because of copyright on the Play Store.
@@ -122,6 +122,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | 29 Dec 2026 | Virtual phone twice said the app was not responding while opening | App and Android's own Home screen both waited for the virtual phone's graphics, no app code involved. Watch for it on a real phone |
 | 29 Dec 2026 | Reminder did not go off (owner, Oppo): today had no tick, then a time set in the same minute | It had moved to the next day without saying so. Fixed, see the reminder checks in person.mjs. At 10:17 pm both reminders arrived on the Oppo |
 | 29 Dec 2026 | Reminder set for 10:25 pm had not come at 10:26 (owner, Oppo) | Most likely the missing Alarms & reminders permission. Allowing it later did not change alarms already set, which was a bug. Fixed, not yet confirmed on the Oppo |
+| 29 Dec 2026 | Reminders for 10:40 pm came at about 10:42 without sound (owner, Oppo, Bluetooth connected, ringer on) | Cause not known yet. New category with vibration, a button that plays the sound at the notification volume, notes for silent, vibrate and Bluetooth |
 | 29 Dec 2026 | Reminder buttons looked the same on and off (owner, Oppo) | Fixed, now switches |
 
 When a bug is found, add a row here with the phone model, what was tapped and what happened.
