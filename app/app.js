@@ -292,6 +292,15 @@ function moonSvg(deg) { // lit fraction from sun-moon angle; south of the equato
   const outer = w ? 1 : 0, inner = w ? (k > 0 ? 0 : 1) : (k > 0 ? 1 : 0);
   return `<svg viewBox="-54 -54 108 108" role="img" aria-label="Moon phase"><g transform="${f}"><circle r="${r}" fill="rgba(255,255,255,.13)"/><path d="M0 ${-r}A${r} ${r} 0 0 ${outer} 0 ${r}A${rx} ${r} 0 0 ${inner} 0 ${-r}Z" fill="#f4eeda"/><g fill="#8b8a7c" opacity=".28"><circle cx="-14" cy="-16" r="10"/><circle cx="12" cy="-4" r="7"/><circle cx="-6" cy="18" r="8"/><circle cx="20" cy="20" r="5"/></g></g></svg>`;
 }
+// one thin gold line from sunrise to sunset, with the sun where it is now, Rahu Kaal marked on it, and today's real moon
+function skyArc(d, deg, now) {
+  const at = t => { const a = Math.PI * (1 - (t - d.rise) / (d.set - d.rise)); return [180 + 146 * Math.cos(a), 156 - 132 * Math.sin(a)].map(n => n.toFixed(1)); };
+  const day = now > d.rise && now < d.set, [x, y] = at(day ? now : d.rise), [a, b] = [at(d.rahu.start), at(d.rahu.end)];
+  const rays = Array.from({ length: 12 }, (_, i) => { const r = i * Math.PI / 6, p = n => (n * Math.cos(r)).toFixed(1) + ' ' + (n * Math.sin(r)).toFixed(1); return `M${p(15)}L${p(20)}`; }).join('');
+  return `<svg id="sky" viewBox="0 0 360 184" aria-hidden="true"><defs><clipPath id="skyc"><path d="M0 -40H360V156H0Z"/></clipPath></defs><g fill="none" stroke="#e9c27a" stroke-linecap="round">
+  <path d="M34 156A146 132 0 0 1 326 156" stroke-width="1.5" opacity=".75"/><path d="M${a}A146 132 0 0 1 ${b}" stroke="var(--ac)" stroke-width="5"/><path d="M8 156H352" stroke-width="1.5"/><path d="M96 166H264M130 174H230M158 182H202" opacity=".4"/></g>
+  <g clip-path="url(#skyc)"><g transform="translate(${x} ${y})"><circle r="10" fill="#ffd98c"/><path d="${rays}" stroke="#ffd98c" stroke-width="1.8" stroke-linecap="round"/></g></g>${moonSvg(deg).replace('<svg ', '<svg x="132" y="50" width="96" height="96" ')}</svg>`;
+}
 function renderPanchang() {
   const c = city(), now = Date.now(), k = pkey || cityNow(), isT = k === cityNow();
   $('pdate').textContent = (isT ? 'Today, ' : '') + D0(k).toLocaleDateString(LOC(), { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: hindi() ? 'long' : 'short', year: 'numeric' }); $('pplace').textContent = c.name; $('pinput').value = k;
@@ -301,8 +310,8 @@ function renderPanchang() {
   const blk = (n, x, cl = '') => `<i class="${cl}" style="top:${y(x.start)};height:${h(x)}"><b>${n}</b><span>${range(x)}</span></i>`;
   const ln = (l, extra) => l.map(x => `<div>${esc(x.name)} <small>until ${tf(x.end, k)}</small></div>`).join('') + (extra || '');
   const Q = { Amrit: ['#b7dd8a', 'best'], Shubh: ['#b7dd8a', 'good'], Labh: ['#b7dd8a', 'gain'], Char: ['#f1d489', 'fine for travel'], Rog: ['#e86a52', 'avoid'], Kaal: ['#e86a52', 'avoid'], Udveg: ['#e86a52', 'avoid'] };
-  $('pbody').innerHTML = `<div id="hero">${moonSvg(deg)}<div><p class="t">${ti.hi}</p><p><b>${ti.paksha} ${ti.name}</b> until ${tf(ti.end, k)}</p><p class="dim sm">${mname(d.month)}, Vikram Samvat ${d.vikram}, Shaka ${d.shaka}</p></div></div>
-  <h2>Rahu Kaal ${range(d.rahu)}</h2><div class="hd"><span></span><span>Avoid new work</span><span>Good time</span></div>
+  $('pbody').innerHTML = `${skyArc(d, deg, isT ? now : 0)}<div class="skyt"><span>Sunrise<b>${tf(d.rise)}</b></span><span>Sunset<b>${tf(d.set)}</b></span></div><div id="hero"><p class="t">${ti.hi}</p><p><b>${ti.paksha} ${ti.name}</b> until ${tf(ti.end, k)}</p><p class="dim sm">${mname(d.month)}, Vikram Samvat ${d.vikram}, Shaka ${d.shaka}</p></div>
+  <h2 class="rk">Rahu Kaal ${range(d.rahu)}</h2><div class="hd"><span></span><span>Avoid new work</span><span>Good time</span></div>
   <div class="tl"><div class="ax"><span style="top:0;transform:none">${tf(d.rise)}</span><span style="top:25%">${tf(d.rise + L / 4)}</span><span style="top:50%">${tf(d.rise + L / 2)}</span><span style="top:75%">${tf(d.rise + L * .75)}</span><span style="top:100%;transform:translateY(-100%)">${tf(d.set)}</span></div>
   <div class="bad">${blk('Rahu Kaal', d.rahu, 'r')}${blk('Yamaganda', d.yama)}${blk('Gulika Kaal', d.gulika)}</div><div class="good">${d.abhijit ? blk('Abhijit', d.abhijit).replace(range(d.abhijit), tf(d.abhijit.start)) : ''}${blk('Vijaya', d.vijaya).replace(range(d.vijaya), tf(d.vijaya.start))}</div>${isT && now > d.rise && now < d.set ? `<i id="nowline" style="top:${y(now)};left:54px" title="Now"></i>` : ''}</div>
   <h2>Muhurat</h2><dl><div><dt>Brahma</dt><dd>${range(d.brahma, k)}</dd></div><div><dt>Abhijit</dt><dd>${d.abhijit ? range(d.abhijit, k) : 'Not used on Wednesdays'}</dd></div><div><dt>Vijaya</dt><dd>${range(d.vijaya, k)}</dd></div><div><dt>Nishita</dt><dd>${range(d.nishita, k)}<br><small>midnight Shiva puja</small></dd></div>${d.bhadra.length ? `<div><dt>Bhadra</dt><dd>${d.bhadra.map(x => range(x, k)).join('<br>')}<br><small>avoid auspicious starts</small></dd></div>` : ''}</dl>
