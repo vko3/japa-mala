@@ -1,0 +1,81 @@
+     new install 1: open in 10.9 s, asked to wait 0 times so far
+     new install 2: open in 10.6 s, asked to wait 0 times so far
+     am start said: Starting: Intent { cmp=com.japasadhana.mala/.MainActivity } Status: ok LaunchState: COLD Activity: com.japasadhana.mala/.MainActivity TotalTime: 2648 WaitTime: 2725 Complete 
+     12-29 19:14:56.258  1046  1334 D ImsResolver: maybeAddedImsService, packageName: com.japasadhana.mala
+     12-29 19:14:56.314   833   833 D PersistedStoragePackageUninstalledReceiver: Received android.intent.action.PACKAGE_FULLY_REMOVED for com.japasadhana.mala for u0
+     12-29 19:14:56.315   833   833 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: com.japasadhana.mala, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+     12-29 19:14:56.387  5702  5702 I WebViewFactory: Loading com.google.android.webview version 113.0.5672.136 (code 567263637)
+     12-29 19:14:56.439  5702  5738 I cr_VariationsUtils: Failed reading seed file "/data/user/0/com.japasadhana.mala/app_webview/variations_seed_new"
+     12-29 19:14:56.439  5702  5738 I cr_VariationsUtils: Failed reading seed file "/data/user/0/com.japasadhana.mala/app_webview/variations_seed"
+     12-29 19:14:56.512   519   553 I am_proc_start: [0,5745,99002,com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0,,{com.japasadhana.mala/org.chromium.content.app.SandboxedProcessService0:0}]
+     12-29 19:14:56.512   519   553 I ActivityManager: Start proc 5745:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i2 for  {com.japasadhana.mala/org.chromium.content.app.SandboxedProcessService0:0}
+     12-29 19:14:56.609   519   785 D ConnectivityService: requestNetwork for uid/pid:10194/5702 activeRequest: null callbackRequest: 153 [NetworkRequest [ REQUEST id=154, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10194 RequestorUid: 1019
+     12-29 19:14:56.615   519   756 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=154, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10194 RequestorUid: 10194 RequestorPkg: com.japasadhana.mala UnderlyingNetworks: Null] ]
+     12-29 19:14:56.616   519   756 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=154, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10194 RequestorUid: 10194 RequestorPkg: com.japasadhana.mala UnderlyingNetworks: Nul
+     12-29 19:14:56.616   519   756 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=154, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10194 RequestorUid: 10194 RequestorPkg: com.japasadhana.mala UnderlyingNetworks: Null]
+     12-29 19:14:56.620   519   756 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=154, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10194 RequestorUid: 10194 RequestorPkg: com.japasadhana.mala UnderlyingNetworks:
+     12-29 19:14:56.680  1463  5254 E UninstallPackageIntentO: Package still installed com.japasadhana.mala
+     12-29 19:14:56.688  1463  5250 I BlockstoreStorage: Clearing all the Blockstore Data for package com.japasadhana.mala [CONTEXT service_id=258 ]
+     12-29 19:14:56.696  1420  5577 I ProximityAuth: [RecentAppsMediator] Package removed: (user=UserHandle{0}) com.japasadhana.mala
+     12-29 19:14:56.704  1463  5628 W SQLiteLog: (28) double-quoted string literal: "com.japasadhana.mala"
+     12-29 19:14:56.734  1463  5270 I Icing   : doRemovePackageData com.japasadhana.mala
+     12-29 19:14:56.793   519   785 I sysui_multi_action: [757,856,758,1,806,com.japasadhana.mala,857,default,858,3]
+     12-29 19:14:56.874  1463  5254 I BlockstoreStorage: Clearing Blockstore Data for package com.japasadhana.mala [CONTEXT service_id=258 ]
+     12-29 19:14:56.887  5702  5702 I wm_on_create_called: [226146215,com.japasadhana.mala.MainActivity,performCreate,691]
+     12-29 19:14:56.894  5702  5702 I wm_on_start_called: [226146215,com.japasadhana.mala.MainActivity,handleStartActivity,4]
+     12-29 19:14:56.902  5702  5702 I wm_on_resume_called: [226146215,com.japasadhana.mala.MainActivity,RESUME_ACTIVITY,1]
+     12-29 19:14:56.913  1420  5572 I ProximityAuth: [RecentAppsMediator] Package added: (user=UserHandle{0}) com.japasadhana.mala
+     12-29 19:14:56.956  5702  5702 I wm_on_top_resumed_gained_called: [226146215,com.japasadhana.mala.MainActivity,topStateChangedWhenResumed]
+     12-29 19:14:57.009   519  2289 D CoreBackPreview: Window{2025097 u0 com.japasadhana.mala/com.japasadhana.mala.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b9c9055, mPriority=0, mIsAni
+     12-29 19:14:57.010   519   544 I input_focus: [Focus request 2025097 com.japasadhana.mala/com.japasadhana.mala.MainActivity,reason=UpdateInputWindows]
+     12-29 19:14:57.316  5702  5743 I dvm_lock_sample: [com.japasadhana.mala,0,ThreadPoolForeg,126,MimeMap.java,469,java.lang.Object libcore.content.type.MimeMap$MemoizingSupplier.get(),-,475,java.lang.Object libcore.content.type.MimeMap$MemoizingSupplier.get(),25]
+     12-29 19:14:57.840   519   540 W ziparchive: Unable to open '/data/app/~~OuPy61jpr2YTsFd57m-YVw==/com.japasadhana.mala-vca0B5fvG3s4YKMc9BkiSw==/base.dm': No such file or directory
+     12-29 19:14:57.840   519   540 I sysui_multi_action: [319,641,321,187,322,2648,325,104,757,761,758,7,759,1,806,com.japasadhana.mala,871,com.japasadhana.mala.MainActivity,904,com.android.shell,905,0,945,487,1320,12,1321,1]
+     12-29 19:14:57.841   519   540 I wm_activity_launch_time: [0,226146215,com.japasadhana.mala/.MainActivity,2648]
+     12-29 19:14:57.841   519   540 I ActivityTaskManager: Displayed com.japasadhana.mala/.MainActivity for user 0: +2s648ms
+     12-29 19:14:57.853   519   624 I input_focus: [Focus entering 2025097 com.japasadhana.mala/com.japasadhana.mala.MainActivity (server),reason=Window became focusable. Previous reason: NOT_VISIBLE]
+     12-29 19:14:57.922   519  2259 D CoreBackPreview: Window{e02f486 u0 Splash Screen com.japasadhana.mala}: Setting back callback null
+     12-29 19:14:57.922   519  2155 W InputManager-JNI: Input channel object 'e02f486 Splash Screen com.japasadhana.mala (client)' was disposed without first being removed with the input manager!
+     12-29 19:14:58.137   519  2284 I ImeTracker: com.japasadhana.mala:77df50f0: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+     12-29 19:14:58.137   519  2284 I ImeTracker: com.japasadhana.mala:77df50f0: onCancelled at PHASE_SERVER_SHOULD_HIDE
+     12-29 19:14:58.179  1527  1527 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x12000000 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=
+     12-29 19:15:01.426   519   997 I am_proc_died: [0,1463,com.google.android.gms,0,3]
+     12-29 19:15:01.459   519   997 I am_proc_died: [0,1420,com.google.android.gms.persistent,0,3]
+     12-29 19:15:01.460   519   997 I ActivityManager: Killing 5702:com.japasadhana.mala/u0a194 (adj 0): depends on provider com.google.android.gms/.fonts.provider.FontsProvider in dying proc com.google.android.gms.persistent (adj -10000)
+     12-29 19:15:01.460   519   997 I am_kill : [0,5702,com.japasadhana.mala,0,depends on provider com.google.android.gms/.fonts.provider.FontsProvider in dying proc com.google.android.gms.persistent (adj -10000)]
+     12-29 19:15:01.485   519  2117 I ImeTracker: com.japasadhana.mala:713d787: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
+     12-29 19:15:01.485   519  2117 I ImeTracker: com.japasadhana.mala:713d787: onCancelled at PHASE_SERVER_SHOULD_HIDE
+     12-29 19:15:01.485   519  2291 I WindowManager: WIN DEATH: Window{2025097 u0 com.japasadhana.mala/com.japasadhana.mala.MainActivity}
+     12-29 19:15:01.485   519  2291 W InputManager-JNI: Input channel object '2025097 com.japasadhana.mala/com.japasadhana.mala.MainActivity (client)' was disposed without first being removed with the input manager!
+     12-29 19:15:01.491   519   763 D ConnectivityService: releasing NetworkRequest [ REQUEST id=154, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10194 RequestorUid: 10194 RequestorPkg: com.japasadhana.mala UnderlyingNetworks: Null] ] (rele
+     12-29 19:15:01.505   519  2280 I am_proc_died: [0,5745,com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0,0,3]
+     12-29 19:15:01.505   519  2280 W ActivityManager: Scheduling restart of crashed service com.japasadhana.mala/org.chromium.content.app.SandboxedProcessService0:0 in 260935ms for connection
+     12-29 19:15:01.505   519  2280 I am_schedule_service_restart: [0,com.japasadhana.mala/org.chromium.content.app.SandboxedProcessService0:0,260935]
+     12-29 19:15:01.514   519  2289 I am_proc_died: [0,5702,com.japasadhana.mala,0,2]
+     12-29 19:15:01.514   519  2289 W ActivityTaskManager: Force removing ActivityRecord{d7ab7a7 u0 com.japasadhana.mala/.MainActivity t10}: app died, no saved state
+     12-29 19:15:01.514   519  2289 I wm_finish_activity: [0,226146215,10,com.japasadhana.mala/.MainActivity,proc died without state saved]
+     12-29 19:15:01.515   519  2289 I wm_task_removed: [10,10,0,removeChild, last child = ActivityRecord{d7ab7a7 u0 com.japasadhana.mala/.MainActivity t-1 f}} in Task{3066a84 #10 type=standard A=10194:com.japasadhana.mala}]
+     12-29 19:15:01.516   832   865 V WindowManagerShell: Transition requested: android.os.BinderProxy@32c4eb5 TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=10 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.japa
+     12-29 19:15:01.619   519   540 V WindowManager: Sent Transition #14 createdAt=12-29 19:15:01.514 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=10 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.j
+     12-29 19:15:02.971   519  2291 I am_proc_died: [0,4246,com.google.android.gms.ui,0,10]
+     12-29 19:18:30.872   519   519 I sysui_multi_action: [757,907,758,4,806,com.japasadhana.mala,871,,908,com.google.android.gms,1454,1,1456,428150058]
+     12-29 19:18:30.872   519   519 I sysui_multi_action: [757,919,758,4,806,com.japasadhana.mala,871,,908,com.google.android.gms,1455,1,1456,428150058]
+     12-29 19:22:15.207   519  2249 I am_proc_died: [0,1556,com.google.android.apps.wellbeing,700,15]
+FAIL stopped: Error: app did not open: --------- beginning of system
+12-29 19:23:36.733   519  2282 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-29 19:23:36.733   519  2282 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+--------- beginning of main
+12-29 19:23:36.733  1621  1641 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-29 19:23:36.734   519   519 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-29 19:23:36.734  6913  6913 D AndroidRuntime: Shutting down VM
+12-29 19:23:36.735  1621  1730 I AiAiEcho: Predicting[0]: 
+12-29 19:23:36.736  1772  2349 I A       : NGA enabled in interactor.
+12-29 19:23:36.736  1772  2349 I A       : Nga state changed to NgaStateDetails{state=ENABLED, isSpecialExperience=false}
+12-29 19:23:36.739  1621  1730 I AiAiEcho: EchoTargets: 
+12-29 19:23:36.739  1621  1730 I AiAiEcho: Filtered by AiAi flag check: 
+12-29 19:23:36.739  1645  4663 I A       : Initializing all components
+12-29 19:23:36.739  1621  1730 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-29 19:23:36.739  1645  4663 I A       : APA or Classic session decision: SessionDecision(sessionVariance=CLASSIC, platformVariance=CLASSIC, justification=CURRENT_PLATFORM_VARIANCE).
+12-29 19:23:36.739  1645  4663 I A       : [Memory] eligibility: StashEl
+PASS no crashes
+1 FAILED
