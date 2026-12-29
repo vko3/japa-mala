@@ -34,7 +34,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 
 ## Making a change
 1. Edit the files in app/. The web version and Android share them, so change both together.
-2. Republish the web artifact with the changed files.
+2. Run `python3 build-preview.py` and republish the web artifact from preview-out/. It is app/ plus preview/preview.js, which shows the phone's Settings page there (the owner compares the two). Never put preview.js in the phone app.
 3. Push to `main`. GitHub builds and tests it in about 10 minutes and puts the files on `builds`.
 4. Raise `versionCode` in android/app/build.gradle for every new Play Store upload.
 5. Sign `japa-mala-unsigned.aab` with the upload key (jarsigner, SHA-256, alias `japa`). The owner holds the key in japa-mala-signing-key-KEEP-SAFE.zip. It must never go in this repository.
@@ -127,5 +127,6 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | 29 Dec 2026 | Virtual phone: with background use not allowed no reminder came, and the app still said all was well | Android holds back every alarm of such an app. The app now says so in amber with a Fix button (`held` in guard). Not known if this is what happened on the Oppo |
 | 29 Dec 2026 | Reminder buttons looked the same on and off (owner, Oppo) | Fixed, now switches |
 | 30 Dec 2026 | Virtual phone, Android 14: the app closed by itself within seconds of opening, when Google Play services restarted | Not our app: test/bare, an app that is nothing but one page, is closed the same way, by the WebView from May 2023 on that virtual phone. Android 15 and 16 with newer WebViews keep both open. No count is lost. The app also no longer asks Play services for an emoji font it never used (AndroidManifest.xml). Test: part `start` in person.mjs |
+| 30 Dec 2026 | Test 4 on the owner's Oppo, Bluetooth on: the 1-minute test (9:11 am) and the daily reminder (9:15 am) came, without sound. The app's own checks said all allowed | Open. Not yet known if the Oppo's own sound switch for "Reminders with conch" is off |
 
 When a bug is found, add a row here with the phone model, what was tapped and what happened.

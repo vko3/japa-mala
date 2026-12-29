@@ -6,3 +6,4 @@ android/keystore.properties
 .DS_Store
 axe/
 !android/app/test-only.keystore
+preview-out/
