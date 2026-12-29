@@ -1,0 +1,28 @@
+PASS opens after installing, 1
+PASS the first mantra answers the first tap, 1
+PASS opens after installing, 2
+PASS the first mantra answers the first tap, 2
+PASS opens after installing, 3
+PASS the first mantra answers the first tap, 3
+PASS opens after installing, 4
+PASS the first mantra answers the first tap, 4
+PASS opens after installing, 5
+PASS the first mantra answers the first tap, 5
+PASS opens after installing, 6
+PASS the first mantra answers the first tap, 6
+PASS opens after installing, 7
+PASS the first mantra answers the first tap, 7
+PASS opens after installing, 8
+PASS the first mantra answers the first tap, 8
+PASS opens after installing, 9
+PASS the first mantra answers the first tap, 9
+PASS opens after installing, 10
+PASS the first mantra answers the first tap, 10
+     test 3 stayed open when Play services restarted: false
+     test 3 stayed open when Play services restarted: false
+     test 3 stayed open when Play services restarted: false
+FAIL stays open when Play services restarts, 1 -> 8803 8597
+FAIL stays open when Play services restarts, 2 -> 9150 8968
+FAIL stays open when Play services restarts, 3 -> 9490 9274
+PASS no crashes
+3 FAILED
