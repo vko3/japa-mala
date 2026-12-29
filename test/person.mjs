@@ -19,7 +19,7 @@ const calm = async () => { adb('settings put global hide_error_dialogs 0'); awai
 
 async function days() {
   adb('settings put global hide_error_dialogs 0'); sh('adb root'); await wait(4000); sh('adb wait-for-device'); await calm(); clock('123020002026.00'); adb('settings put system time_12_24 12');
-  await fresh(); await open(); pic('a1-new-user');
+  await fresh(); await open(); for (let i = 0; i < 3 && await tapText(/^wait$/i, 1); i++) { log('     the phone\'s own Home screen was not responding; pressed Wait'); await wait(4000); } pic('a1-new-user');
   ok('new user: nothing on the counters', await nums() === '0 | 0 | 0 of 1', await nums());
   ok('new user: the first question fits the screen', !(await js(WIDE)), await js(WIDE));
   // seven mantras as one list, a total of 560 malas, all with real taps
@@ -111,7 +111,7 @@ async function long() { // hours locked and untouched, on the phone's own clock
 
 async function wild() { // thousands of random touches, swipes, keys and turns by Android's own tester
   await calm(); await ready(); await tap('nav [data-v=japa]');
-  for (const seed of [11, 22, 33, 44, 55, 66]) { shut(); const o = adb(`monkey -p ${PKG} -s ${seed} --throttle 40 --pct-syskeys 0 --pct-anyevent 0 --pct-appswitch 3 --ignore-security-exceptions --ignore-timeouts 6000 2>&1 | tail -4`); ok('6,000 random touches, round ' + seed, /finished/i.test(o) && !/crash|aborted/i.test(o), o); await unlock(); adb('settings put system user_rotation 0'); await stop(); await open(); const d = await js("(()=>{const a=['#n-today','#n-life'].map(q=>+document.querySelector(q).textContent.replace(/,/g,''));return a.every(x=>Number.isFinite(x)&&x>=0)&&a[1]>=0?a.join(' '):''})()"); ok('opens with real numbers', !!d, await nums()); log('     today and lifetime: ' + d); }
+  for (const seed of [11, 22, 33, 44, 55, 66]) { shut(); const o = adb(`monkey -p ${PKG} -s ${seed} --throttle 40 --pct-syskeys 0 --pct-anyevent 0 --pct-flip 0 --pct-appswitch 3 --ignore-security-exceptions --ignore-timeouts 6000 2>&1 | grep -iE 'crash|aborted|injected:|finished'`); ok('6,000 random touches, round ' + seed, /Events injected: 6000/.test(o) && !/crash|aborted/i.test(o), o); await unlock(); adb('settings put system user_rotation 0'); await stop(); await open(); const d = await js("(()=>{const a=['#n-today','#n-life'].map(q=>+document.querySelector(q).textContent.replace(/,/g,''));return a.every(x=>Number.isFinite(x)&&x>=0)&&a[1]>=0?a.join(' '):''})()"); ok('opens with real numbers', !!d, await nums()); log('     today and lifetime: ' + d); }
   await js("document.querySelector('#sx')?.click()"); await click('nav [data-v=japa]'); const was = +(await T('#n-life')).replace(/,/g, ''); await quick(5); await wait(1500); ok('and still counts 5', +(await T('#n-life')).replace(/,/g, '') === was + 5, was + ' ' + await nums());
 }
 
