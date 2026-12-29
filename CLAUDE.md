@@ -58,8 +58,9 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 
 ## Screen
 - Portrait only on Android. The main screen must fit without scrolling from 320x515 up, in both languages. Short screens shrink the mala.
-- The owner wants this screen calm: only the mantra (once, in one language), the mala, malas today and lifetime, Undo, Voice and a menu (Diya, Reset). Do not add things to it. Panchang on home is off unless turned on in Settings (`homep`).
+- The owner wants this screen calm: only the mantra (once, in one language), the mala, malas today and lifetime, Undo, Voice, Dhyan and a menu (Dhyan, Reset). Dhyan (ध्यान) is the owner's name for the breathing with the diya; it was put on this screen on 30 Dec 2026 so people find it. Do not add things to it. Panchang on home is off unless turned on in Settings (`homep`).
 - Panchang: Rahu Kaal in a soft box, the five main things as they are now, the rest folded. It opens with one thin gold line from sunrise to sunset (`skyArc`): the sun where it is now, Rahu Kaal marked, the real moon. The owner found zodiac wheels and busy scenes too heavy, so keep it this simple.
+- Vrat page: the owner wants text with one small drawing in the top card only (`vsym`: chakra, trishul, diya or the moon of that night).
 - Panchang page: when a big festival is within 30 days (Maha Shivaratri 40, and it goes first), one card invites to a sankalp of its mantra until that day (`festCard`, list `BIG`). Never a notification. "Not now" puts it away for that festival. See test/festival-sankalp.py.
 - Tapping the mantra shows the other language and the meaning. The arrow under it opens the lists. Long mantras show their full words in place of the name, except on short phones.
 - After 5 finger or voice counts everything but the mala, count and mantra fades (class `calm`). A tap beside the mala, a minute's pause or a finished sankalp brings it back, and that tap never presses a button.
@@ -127,6 +128,6 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | 29 Dec 2026 | Virtual phone: with background use not allowed no reminder came, and the app still said all was well | Android holds back every alarm of such an app. The app now says so in amber with a Fix button (`held` in guard). Not known if this is what happened on the Oppo |
 | 29 Dec 2026 | Reminder buttons looked the same on and off (owner, Oppo) | Fixed, now switches |
 | 30 Dec 2026 | Virtual phone, Android 14: the app closed by itself within seconds of opening, when Google Play services restarted | Not our app: test/bare, an app that is nothing but one page, is closed the same way, by the WebView from May 2023 on that virtual phone. Android 15 and 16 with newer WebViews keep both open. No count is lost. The app also no longer asks Play services for an emoji font it never used (AndroidManifest.xml). Test: part `start` in person.mjs |
-| 30 Dec 2026 | Test 4 on the owner's Oppo, Bluetooth on: the 1-minute test (9:11 am) and the daily reminder (9:15 am) came, without sound. The app's own checks said all allowed | Open. Not yet known if the Oppo's own sound switch for "Reminders with conch" is off |
+| 30 Dec 2026 | Test 4 on the owner's Oppo, Bluetooth on: the 1-minute test (9:11 am) and the daily reminder (9:15 am) came, without sound. The app's own checks said all allowed | Found: ColorOS had "Set as silent" on for the app and both reminder categories, and the app could not see it. It now tells Oppo, realme and OnePlus owners (`oppo`, `muted` in guard) and asks "Did you hear it?" after the test (`heard()`). Sound after turning it off not yet confirmed |
 
 When a bug is found, add a row here with the phone model, what was tapped and what happened.

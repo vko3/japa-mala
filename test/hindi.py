@@ -35,7 +35,7 @@ with sync_playwright() as p:
     for k in ('daily','hk','anu','own'):g.click('#sank');g.click(f'#sk-p [data-n={k}]');look('sankalp '+k);g.click('#sx')
     g.click('#sank');g.click('#sk-d [data-n="40"]');look('sankalp 40');g.click('#sk-s');look('japa 40')
     g.click('#mset');g.click('#ss-o');look('lists');g.click('[data-e]');look('edit set');g.click('#sx');g.click('#mname:visible,#mtext:visible');look('about mantra');g.click('#am-c');g.click('#ss-o');g.click('.mn >> nth=2');look('one');g.click('#sk-s');g.click('#mset');g.click('#sbox [data-e] >> nth=1');look('edit mantra');g.click('#em-d');look('remove');g.click('#sx')
-    g.click('#more');g.click('#dopen');look('diya')
+    g.click('#dhome');look('diya')
     for k in ('calm','even','box'):g.click(f'#dpat [data-n={k}]');look('diya '+k)
     g.click('#ddr [data-n="0"]');look('diya quiet');g.click('#dgo');g.wait_for_timeout(200);look('diya lit');g.wait_for_timeout(3300);look('breathe');g.wait_for_timeout(4300);look('breathe2');g.click('#dx');look('out');g.click('#dx')
     for v in ('panchang','vrat','history','settings'):g.click(f'nav [data-v={v}]');g.wait_for_timeout(200);js("document.querySelectorAll('details').forEach(d=>d.open=true)");look(v)
