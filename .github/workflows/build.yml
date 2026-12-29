@@ -25,7 +25,7 @@ jobs:
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $BT/aapt2 dump badging out/japa-mala-test.apk | grep -E "^package|sdkVersion|targetSdk|uses-permission" | tee out/details.txt
           $BT/zipalign -p -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/rel.apk
-          $BT/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android --out /tmp/release-check.apk /tmp/rel.apk
+          $BT/apksigner sign --ks android/app/test-only.keystore --ks-pass pass:android --out /tmp/release-check.apk /tmp/rel.apk
       - name: Allow the virtual phone to run fast
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
