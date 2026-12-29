@@ -21,7 +21,7 @@
     ['radha', 'Radha Ashtami', 'Birth of Shri Radha', 5, 7, 'noon2', 0, 'राधे राधे'],
     ['navratri', 'Sharad Navratri begins', 'Nine nights of Maa Durga', 6, 0, 'sunrise', 0, 'ॐ दुं दुर्गायै नमः'],
     ['ashtami', 'Durga Ashtami', 'Eighth day of Navratri', 6, 7, 'sunrise', 0, 'या देवी सर्वभूतेषु'],
-    ['dussehra', 'Dussehra', 'Vijayadashami', 6, 9, 'after', 0, 'जय श्री राम'],
+    ['dussehra', 'Dussehra', 'Vijayadashami. Some keep another day', 6, 9, 'after', 0, 'जय श्री राम'],
     ['karwa', 'Karwa Chauth', 'Fast until the moon rises', 6, 18, 'dusk', 0, 'ॐ नमः पार्वती पतये हर हर महादेव'],
     ['dhanteras', 'Dhanteras', 'First day of Diwali', 6, 27, 'dusk', 0, 'ॐ श्रीं महालक्ष्म्यै नमः'],
     ['diwali', 'Diwali', 'Lakshmi puja', 6, 29, 'dusk', 0, 'ॐ श्रीं महालक्ष्म्यै नमः'],

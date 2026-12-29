@@ -141,7 +141,14 @@
       if (hit.length === 1 && dwEnd < sun(addDays(smarta, 1), c).rise) smarta = addDays(smarta, -1);
       vaish = hit.length > 1 ? last : start <= sun(last, c).rise - 96 * 60e3 ? last : addDays(last, 1);
     }
-    const m = lunarMonth((start + end) / 2), sh = idx === 10;
+    const sh = idx === 10;
+    // Mahadvadashi: Vaishnavas fast on Dwadashi instead when Dwadashi, or the Purnima or Amavasya after it, is there at two sunrises, or in the bright half when Shravana is
+    if (hit.length === 1 && vaish === hit[0]) {
+      const k = addDays(vaish, 1), r = sun(k, c).rise, n = sun(addDays(k, 1), c).rise, nk = ms => Math.floor(mod(F.nak(ms), 360) * 27 / 360);
+      const pe = reach('tithi', (idx + 5) * 12 % 360, end + 4 * D), ps = reach('tithi', (idx + 4) * 12 % 360, end + 3 * D), two = (() => { let q = 0; for (let i = 0; i < 4; i++) { const s = sun(addDays(localKey(ps, c.tz), i), c); if (s && s.rise >= ps && s.rise < pe) q++; } return q > 1; })();
+      if (r >= end && r < dwEnd && (n < dwEnd || two || (sh && nk(r) === 21 && nk(n) === 21))) vaish = k;
+    }
+    const m = lunarMonth((start + end) / 2);
     const name = m.adhik ? (sh ? 'Padmini' : 'Parama') : (sh ? EK_SHUKLA : EK_KRISHNA)[m.pm];
     // Parana: after sunrise and after Hari Vasara (first quarter of Dwadashi), before Dwadashi ends.
     // General calendars: first fifth of the day; if Hari Vasara runs past that, the fourth fifth (midday is avoided). Vaishnava: first third.
@@ -175,7 +182,8 @@
     for (const i of [10, 25]) { const w = win(i), e = ekadashi(w[0], w[1], c); if (e) out.push(e); }
     for (const i of [12, 27]) { const w = win(i), k = byWindow(w[0], w[1], c, pradoshWin(c)); add('shiva', DAYN[new Date(k + 'T00:00:00Z').getUTCDay()] + ' Pradosh', k, w); }
     { const w = win(28), k = byWindow(w[0], w[1], c, nishitaWin(c)), m = lunarMonth(w[0] + H); add('shiva', m.am === 10 && !m.adhik ? 'Maha Shivaratri' : 'Masik Shivaratri', k, w); }
-    { const w = win(14); add('moon', 'Purnima', udaya(w[0], w[1], c), w); }
+    // The fast is on the evening the full moon rises: the day before, if Purnima begins there by the end of midday
+    { const w = win(14), k = udaya(w[0], w[1], c), p = addDays(k, -1), s = sun(p, c); add('moon', 'Purnima', k, w); if (s && w[0] <= s.rise + (s.set - s.rise) * .6) out[out.length - 1].vrat = p; }
     { const w = win(29); add('moon', 'Amavasya', udaya(w[0], w[1], c), w); }
     return { items: out, next: nm + 31 * D };
   }

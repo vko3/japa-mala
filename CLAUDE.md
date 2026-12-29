@@ -43,6 +43,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 - Ekadashi default is Smarta, what most households in India keep. Vaishnava dates are an option only.
 - Ekadashi on two sunrises: the second day, if Dwadashi also reaches the following sunrise. If Dwadashi would be lost, the day before.
 - Breaking the fast (general): first fifth of the day after Hari Vasara, else the fourth fifth. Vaishnava: first third.
+- Vaishnava dates include the Mahadvadashis (Vyanjuli, Pakshavardhini, Shravana in the bright half). Purnima shows its fast on the day before when Purnima begins there by the end of midday. test/vrat-dates.js checks 201 published dates for 2027 (Delhi, Sydney, Vrindavan, Lancaster).
 - Checked against Swiss Ephemeris (within 13 seconds on 150 random dates) and a published 2027 list for Delhi (all 25 dates).
 - Do not use the name "Drik Panchang" in the app or listing. It is another company's trademark.
 
