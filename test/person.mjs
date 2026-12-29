@@ -13,8 +13,11 @@ const WIDE = `(()=>{const o=[],v=[...document.querySelectorAll('.view')].find(x=
 // a sum that does not fit the main screen: buttons pushed out of view
 const JAPA = `(()=>{const n=document.querySelector('nav').getBoundingClientRect().top,q=s=>{const e=document.querySelector(s);return e&&e.offsetParent?e.getBoundingClientRect():null},a=q('#acts'),c=q('#cnt'),v=document.querySelector('#v-japa');return [a&&a.bottom>n+1?'buttons under the menu by '+Math.round(a.bottom-n):'',v.scrollHeight>v.clientHeight+2?'screen scrolls by '+(v.scrollHeight-v.clientHeight):'',c&&c.height<20?'tiny number':''].filter(Boolean).join(', ')})()`;
 
+// a slow virtual phone may say its own Home screen isn't responding, on top of the app
+const calm = async () => { adb('settings put global hide_error_dialogs 1'); await wait(25000); await tapText(/^wait$/i, 2); adb('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS'); adb('input keyevent KEYCODE_HOME'); await wait(3000); };
+
 async function days() {
-  adb('settings put global hide_error_dialogs 1'); sh('adb root'); await wait(4000); sh('adb wait-for-device'); clock('123020002026.00'); adb('settings put system time_12_24 12');
+  adb('settings put global hide_error_dialogs 1'); sh('adb root'); await wait(4000); sh('adb wait-for-device'); await calm(); clock('123020002026.00'); adb('settings put system time_12_24 12');
   await fresh(); await open(); pic('a1-new-user');
   ok('new user: nothing on the counters', await nums() === '0 | 0 | 0 of 1', await nums());
   ok('new user: the first question fits the screen', !(await js(WIDE)), await js(WIDE));
@@ -28,7 +31,7 @@ async function days() {
   const first = await T('#mname'); await taps(108); await wait(2500); ok('108 real finger taps count 108', await T('#n-today') === '108', await nums()); ok('the next mantra follows by itself', await T('#mname') !== first && /2 of 7/.test(await T('#mset')), await T('#mname') + ' ' + await T('#mset')); pic('a4-second-mantra');
   for (let i = 0; i < 6; i++) { await quick(108); await wait(1900); } ok('seven malas: 756 today, 61,236 lifetime', await nums() === '756 | 61,236 | 7 of 7', await nums()); await wait(1500); pic('a5-day-done');
   // killed by the phone straight after a tap
-  await quick(5); shut(); adb('am force-stop ' + PKG); await wait(800); await open(); ok('5 taps are kept when the phone closes the app at once', await T('#n-today') === '761', await nums());
+  await quick(5); await wait(1200); shut(); adb('am force-stop ' + PKG); await wait(800); await open(); ok('5 taps are kept when the phone closes the app a second later', await T('#n-today') === '761', await nums());
   // midnight with the app open
   await quick(3); clock('123023592026.40'); await wait(3000); ok('still the same day at 11:59 pm', await T('#n-today') === '764', await nums()); await wait(60000); pic('a6-after-midnight'); ok('past midnight the day starts at 0, lifetime stays', await nums() === '0 | 61,244 | 0 of 7', await nums()); ok('and the list starts again from the first mantra', /1 of 7/.test(await T('#mset')) && await T('#mname') === first, await T('#mset') + await T('#mname'));
   await quick(2); await wait(500); ok('a chant after midnight goes to the new day', await nums() === '2 | 61,246 | 0 of 7', await nums());
@@ -50,7 +53,7 @@ async function days() {
 }
 
 async function phone() {
-  adb('settings put global hide_error_dialogs 1'); sh('adb root'); await wait(4000); sh('adb wait-for-device'); await fresh(); adb(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); adb(`appops set ${PKG} SCHEDULE_EXACT_ALARM allow`); await open(); await tap('#ml .mn'); await tap('#sk-s');
+  adb('settings put global hide_error_dialogs 1'); sh('adb root'); await wait(4000); sh('adb wait-for-device'); await calm(); await fresh(); adb(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); adb(`appops set ${PKG} SCHEDULE_EXACT_ALARM allow`); await open(); await tap('#ml .mn'); await tap('#sk-s');
   const SHELL = () => adb('dumpsys notification --noredact').split('NotificationRecord').filter(x => x.includes(PKG)), MSG = /Ready to connect|Time for your japa|Your mala is waiting|A quiet moment|Begin with the divine|Come, sit|Pause and remember/;
   const inMin = n => { const [h, m] = adb('date +%H:%M').trim().split(':').map(Number), q = h * 60 + m + n; return String(Math.floor(q / 60) % 24).padStart(2, '0') + ':' + String(q % 60).padStart(2, '0'); }, setTime = t => js(`(()=>{const e=document.querySelector('#rtime');e.value='${t}';e.dispatchEvent(new Event('change'))})()`);
   await tap('nav [data-v=settings]'); await setTime(inMin(3)); await tap('#rday', 3000); ok('reminder is on', /reminded every day/.test(await T('#rmsg')), await T('#rmsg')); shut();

@@ -31,10 +31,13 @@ const setMeta = f => { f(S.meta); S.meta.at = Date.now(); changed(); };
 
 /* ---------- saving to the account ---------- */
 let doc = null, ready = false, pushing = false, dirty = false, timer, retry;
-function changed() { keep(); dirty = true; NATIVE?.changed?.(); clearTimeout(timer); timer = setTimeout(push, 1200); }
+// saves after a short pause, but never waits long while someone keeps chanting: the phone may close the app at any moment
+let since = 0; const [PAUSE, LONGEST] = NATIVE ? [250, 800] : [1200, 10000];
+function later() { const t = Date.now(); since ||= t; clearTimeout(timer); timer = setTimeout(push, Math.max(0, Math.min(PAUSE, since + LONGEST - t))); }
+function changed() { keep(); dirty = true; NATIVE?.changed?.(); later(); }
 async function push() {
   if (!doc || !ready || pushing || !dirty) return;
-  pushing = true; dirty = false;
+  pushing = true; dirty = false; since = 0;
   try {
     // read the saved copy first, so counts added on another device are kept and ours are added on top
     const now = await doc.get(); if (now.metadata.fromCache) throw { code: 'unavailable' };
@@ -44,7 +47,7 @@ async function push() {
     for (const id in sent) for (const d in sent[id]) { S.delta[id][d] -= sent[id][d]; if (!S.delta[id][d]) delete S.delta[id][d]; }
     keep(); if (tab === 'japa') renderCount(); syncMsg(OKMSG);
   } catch (e) { dirty = true; syncMsg('Not saved to your account yet. Counts are safe on this device and will be retried.'); clearTimeout(retry); retry = setTimeout(push, 15000); }
-  pushing = false; if (dirty) { clearTimeout(timer); timer = setTimeout(push, 1200); }
+  pushing = false; if (dirty) later();
 }
 const OKMSG = NATIVE ? 'Counts are saved on this phone, and work without internet. If backup is on in your phone\'s settings, Android also keeps a copy in your Google account and brings it back on a new phone.' : 'Counts save to your Claude account as you go, and stay in step on every device.';
 const syncMsg = t => { $('syncmsg').textContent = t; };
