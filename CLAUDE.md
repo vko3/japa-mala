@@ -7,7 +7,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 
 - Web version (private Claude artifact): https://claude.ai/artifact/8GVgojpP1QWph3x4HgfCUc
 - Code: github.com/vko3/japa-mala, branch `main`. Finished files and phone test results: branch `builds`.
-- Android ID: com.japasadhana.mala (permanent after the first Play Store upload). Version 1.1.1, versionCode 3. Targets Android 17, needs Android 8 or later.
+- Android ID: com.japasadhana.mala (permanent after the first Play Store upload). Version 1.2.0, versionCode 4 (1.1.1 is kept on branch `old-1-1-1-build` to test updating). Targets Android 17, needs Android 8 or later.
 - Status: built, signed and passing on a virtual phone. Not uploaded to Google Play yet.
 
 ## Where things are
@@ -19,6 +19,11 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | app/mantras.js | 40 mantras: Hindi, English letters, meaning |
 | app/symbols.js | Drawn symbols for the centre of the mala, and which mantra gets which |
 | app/conch.js | The shankh reminder sound, as base64 |
+| app/hindi.js | Hindi menus: one line per text, `English = Hindi`. New text in the app needs a line here |
+| app/festivals.js | 27 festival days, checked by test/festivals.js |
+| app/voice.js, mic.js | Counting by voice, all on the device |
+| app/beads.js | Drawn beads: rudraksha, tulsi, crystal, sandalwood, lotus seed |
+| android/.../MalaPlugin.java, MalaWidget.java | Backup file kept up to date, Home screen widget |
 | app/cities.js | City list with coordinates and time zones |
 | app/wallpapers.js, temples.js, temples2.js | Drawn wallpapers |
 | native.js | Android only: storage, reminders, location, sharing, back button |
@@ -41,6 +46,14 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 - Checked against Swiss Ephemeris (within 13 seconds on 150 random dates) and a published 2027 list for Delhi (all 25 dates).
 - Do not use the name "Drik Panchang" in the app or listing. It is another company's trademark.
 
+## Lists, voice, Hindi (1.2)
+- An entry of `S.meta.mantras` is one mantra, or a set: `items` chanted in order (n malas each), with one total for all of them. The next mantra follows by itself after each mala.
+- The owner chants a personal set of mantras. Do not put that set in the public mantra list, screenshots or videos.
+- Voice: the person chants a mantra 4 times to teach it. Patterns are matched on the device, nothing is recorded. With computer-made Hindi voices: about 97% right in quiet, 95% in noise, and a different mantra chanted in noise is often counted. Not yet measured on real voices.
+- Backup on Android: the person picks a place once on Android's own save screen (Google Drive is one of them), then the app rewrites that one file when it is left. The place is stored in prefs `MalaLocal`, which Android's backup leaves out.
+- Festival dates follow the common Smarta calendars. Published lists differ by a day for Govardhan 2026, Ram Navami 2026 and Janmashtami 2027.
+- Contact address for the app, policy and listing: japamala108.app@gmail.com. Never use the owner's own address.
+
 ## Counting and reminders
 - A count is one finger touching the mala (up to a little outside the beads) and lifting. Swipes, second fingers, taps beside the mala and a bounce within 100 ms do not count. With the screen dimmed, anywhere counts, for chanting with eyes closed.
 - Malas from real beads are added in History, not on the main screen.
@@ -60,10 +73,13 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 ## Still to do
 - [ ] Try it on a real Oppo: sound, vibration, reminders with Oppo's battery limits
 - [ ] test/android-layer.py "fonts bundled" fails in a newer Chrome, before and after 1.1. The fonts are in the app, so the check needs a look
-- [ ] Hindi menus (suggested, waiting for a yes)
+- [ ] Voice counting on a real phone with a real voice
+- [ ] Backup to a real Google Drive from the app
+- [ ] A fluent reader to check app/hindi.js
+- [ ] New store screenshots for 1.2
 - [ ] A pandit to check the mantra list
 - [ ] Google Drive and Calendar buttons in the web version, tried with a real account
-- [ ] Privacy policy: add name and email, put it on a public page
+- [ ] Privacy policy: add name, put it on a public page
 - [ ] Play Console: internal test, then 12 testers for 14 days if the account is personal and newer than 13 November 2023
 
 ## Bug log
