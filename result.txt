@@ -1,0 +1,10 @@
+     now 13:55, set for 15:30 and 17:15, alarms 120,120
+     deep sleep: IDLE
+     after an hour and a half locked: on time
+PASS after an hour and a half locked
+     after more than three hours locked: on time
+PASS after more than three hours locked
+     app says: Last reminder came: today, 5:15 pm, on time
+PASS and it still counts
+PASS no crashes
+ALL PASSED
