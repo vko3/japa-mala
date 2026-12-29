@@ -1,5 +1,6 @@
 package com.japasadhana.mala;
 
+import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
@@ -14,12 +15,15 @@ import android.util.Base64;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 /** Today's count, sankalp, tithi and next Ekadashi or festival on the Home screen. Tapping it opens the app; it never counts by itself. */
 public class MalaWidget extends AppWidgetProvider {
+
+    private static final String NEW_DAY = "com.japasadhana.mala.NEW_DAY";
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
@@ -35,7 +39,7 @@ public class MalaWidget extends AppWidgetProvider {
     public void onReceive(Context c, Intent i) {
         super.onReceive(c, i);
         String a = i.getAction();
-        if (Intent.ACTION_TIME_CHANGED.equals(a) || Intent.ACTION_TIMEZONE_CHANGED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) refresh(c);
+        if (Intent.ACTION_TIME_CHANGED.equals(a) || Intent.ACTION_TIMEZONE_CHANGED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a) || NEW_DAY.equals(a)) refresh(c);
     }
 
     static void refresh(Context c) {
@@ -55,6 +59,10 @@ public class MalaWidget extends AppWidgetProvider {
             // the layout's own words stay: open the app
         }
         m.updateAppWidget(id, v);
+        // draws itself again within ten minutes after midnight, or when the phone next wakes up
+        long midnight = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() + 1000;
+        PendingIntent p = PendingIntent.getBroadcast(c, 1, new Intent(c, MalaWidget.class).setAction(NEW_DAY), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        c.getSystemService(AlarmManager.class).setWindow(AlarmManager.RTC, midnight, 600000, p);
     }
 
     private static void fill(RemoteViews v, JSONObject o, boolean wide) throws JSONException {

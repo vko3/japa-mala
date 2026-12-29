@@ -1,12 +1,12 @@
 // Uses the real app on a virtual phone the way a person would, over days. PART=days or PART=phone. phone.mjs checks each feature by itself; this looks at whole journeys.
-import { PKG, state, sh, adb, wait, log, ok, pic, js, click, text, open, stop, tapText, tap, taps, type, unlock, shut } from './lib.mjs';
+import { hangs, PKG, state, sh, adb, wait, log, ok, pic, js, click, text, open, stop, tapText, tap, taps, type, unlock, shut } from './lib.mjs';
 import { OUT } from './lib.mjs';
 import { writeFileSync } from 'node:fs';
 const APK = process.argv[2], PART = process.env.PART || 'days';
 const fresh = async () => { shut(); sh('adb uninstall ' + PKG); sh('adb install -r ' + APK); };
 const T = s => text(s).then(x => (x || '').trim()), nums = async () => [await T('#n-today'), await T('#n-life'), await T('#n-goal')].join(' | ');
 const quick = n => js(`(async()=>{for(let i=0;i<${n};i++)document.querySelector('#tap').click()})()`);
-const clock = d => { adb('settings put global auto_time 0'); adb(`date ${d} >/dev/null`); adb('am broadcast -a android.intent.action.TIME_SET >/dev/null'); }; // MMDDhhmmYYYY.ss
+const clock = d => { adb('settings put global auto_time 0'); adb(`date ${d}`); adb('am broadcast -a android.intent.action.TIME_SET >/dev/null'); }; // MMDDhhmmYYYY.ss
 const uiText = () => { adb('uiautomator dump /sdcard/ui.xml'); return [...adb('cat /sdcard/ui.xml').matchAll(/ text="([^"]+)"/g)].map(m => m[1]); };
 // anything cut off at the side, or text wider than its box
 const WIDE = `(()=>{const o=[],v=[...document.querySelectorAll('.view')].find(x=>!x.hidden),r=document.querySelector('#sheet').hidden?(document.querySelector('#diya').hidden?v:document.querySelector('#diya')):document.querySelector('#sbox');for(const e of [r,...r.querySelectorAll('*')]){if(!e.offsetParent||e.closest('svg')||e.closest('#malas')||e.closest('.vh'))continue;const b=e.getBoundingClientRect();if(!b.width)continue;if(b.right>innerWidth+1||b.left<-1)o.push('off screen: '+(e.id||e.className||e.tagName)+' '+e.textContent.trim().slice(0,30));else if(e.scrollWidth>e.clientWidth+2&&e.clientWidth&&getComputedStyle(e).display!=='inline'&&!/INPUT|SELECT|TEXTAREA/.test(e.tagName)&&getComputedStyle(e).textOverflow!=='ellipsis')o.push('too wide: '+(e.id||e.className||e.tagName)+' '+e.textContent.trim().slice(0,30))}const nb=[...document.querySelectorAll('nav button')];if(nb.some(b=>b.scrollWidth>b.clientWidth+2))o.push('menu words overlap');if(v.id==='v-japa'&&r===v){let y=0;for(const e of v.children){if(!e.offsetParent)continue;const b=e.getBoundingClientRect();if(b.top<y-8)o.push('overlap at '+e.id);y=b.bottom}for(const e of [document.querySelector('#mname')])if(e.scrollHeight>e.clientHeight+4)o.push('name cut')}return o.slice(0,6).join(' ; ')})()`;
@@ -14,10 +14,10 @@ const WIDE = `(()=>{const o=[],v=[...document.querySelectorAll('.view')].find(x=
 const JAPA = `(()=>{const n=document.querySelector('nav').getBoundingClientRect().top,q=s=>{const e=document.querySelector(s);return e&&e.offsetParent?e.getBoundingClientRect():null},a=q('#acts'),c=q('#cnt'),v=document.querySelector('#v-japa');return [a&&a.bottom>n+1?'buttons under the menu by '+Math.round(a.bottom-n):'',v.scrollHeight>v.clientHeight+2?'screen scrolls by '+(v.scrollHeight-v.clientHeight):'',c&&c.height<20?'tiny number':''].filter(Boolean).join(', ')})()`;
 
 // a slow virtual phone may say its own Home screen isn't responding, on top of the app
-const calm = async () => { adb('settings put global hide_error_dialogs 1'); await wait(25000); await tapText(/^wait$/i, 2); adb('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS'); adb('input keyevent KEYCODE_HOME'); await wait(3000); };
+const calm = async () => { adb('settings put global hide_error_dialogs 0'); await wait(25000); await tapText(/^wait$/i, 2); adb('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS'); adb('input keyevent KEYCODE_HOME'); await wait(3000); };
 
 async function days() {
-  adb('settings put global hide_error_dialogs 1'); sh('adb root'); await wait(4000); sh('adb wait-for-device'); await calm(); clock('123020002026.00'); adb('settings put system time_12_24 12');
+  adb('settings put global hide_error_dialogs 0'); sh('adb root'); await wait(4000); sh('adb wait-for-device'); await calm(); clock('123020002026.00'); adb('settings put system time_12_24 12');
   await fresh(); await open(); pic('a1-new-user');
   ok('new user: nothing on the counters', await nums() === '0 | 0 | 0 of 1', await nums());
   ok('new user: the first question fits the screen', !(await js(WIDE)), await js(WIDE));
@@ -37,8 +37,9 @@ async function days() {
   await quick(2); await wait(500); ok('a chant after midnight goes to the new day', await nums() === '2 | 61,246 | 0 of 7', await nums());
   // widget through the next days, app closed
   await tap('nav [data-v=settings]'); await tap('#wadd', 2500); const put = await tapText(/add to home|add automatically|^add$/i); await wait(2500); adb('input keyevent KEYCODE_HOME'); await wait(3500); let w = uiText(); ok('widget shows 2 chants', put && w.includes('2') && w.some(x => /0 of 7/.test(x)), w.join(' | ')); pic('a7-widget');
-  await open(); await tap('nav [data-v=japa]'); await quick(106); await wait(2500); adb('input keyevent KEYCODE_HOME'); await wait(3500); w = uiText(); ok('widget follows the count: 108, 1 of 7', w.includes('108') && w.some(x => /1 of 7/.test(x)), w.join(' | ')); await stop();
-  clock('010107002027.00'); await wait(4000); adb('input keyevent KEYCODE_HOME'); await wait(1500); w = uiText(); ok('widget is back to 0 on a new day with the app closed', w.includes('0') && !w.includes('108'), w.join(' | ')); pic('a8-widget-new-day');
+  await open(); await tap('nav [data-v=japa]'); await quick(106); await wait(2500); adb('input keyevent KEYCODE_HOME'); await wait(3500); w = uiText(); ok('widget follows the count: 108, 1 of 7', w.includes('108') && w.some(x => /1 of 7/.test(x)), w.join(' | ')); shut(); adb('am kill ' + PKG);
+  // a real midnight on the Home screen, app closed: no clock change after it, only the widget's own alarm
+  clock('123123592026.30'); await wait(5000); w = uiText(); ok('widget still shows 108 just before midnight', w.includes('108'), w.join(' | ')); let mins = 0; for (const t0 = Date.now(); Date.now() - t0 < 720000; ) { await wait(20000); w = uiText(); mins = Math.round((Date.now() - t0) / 60000); if (w.includes('0')) break; } log('     widget changed after about ' + mins + ' min, app running: ' + !!adb('pidof ' + PKG).trim()); ok('widget goes back to 0 by itself after midnight', w.includes('0') && !w.includes('108'), w.join(' | ')); pic('a8-widget-new-day');
   for (const [d, n] of [['010108002027.00', 756], ['010208002027.00', 756], ['010308002027.00', 756]]) { clock(d); await wait(1500); await open(); ok('opens at 0 on ' + d.slice(2, 4) + '/' + d.slice(0, 2), await T('#n-today') === '0', await nums()); for (let i = 0; i < 7; i++) { await quick(108); await wait(1800); } ok('that day ends at 756', (await nums()).startsWith('756 | ') && (await nums()).endsWith('7 of 7'), await nums()); await stop(); }
   await open(); const L = 60480 + 764 + 108 + 756 * 3, F = L.toLocaleString('en-IN'); ok('lifetime after five days is ' + F, await T('#n-life') === F, await nums()); await tap('nav [data-v=history]'); ok('history: 5 days in a row', /5 days in a row/.test(await T('#hbody')), (await T('#hbody')).slice(0, 200)); ok('history fits the screen', !(await js(WIDE)), await js(WIDE)); pic('a9-history');
   // a second list on its own
@@ -53,7 +54,8 @@ async function days() {
 }
 
 async function phone() {
-  adb('settings put global hide_error_dialogs 1'); sh('adb root'); await wait(4000); sh('adb wait-for-device'); await calm(); await fresh(); adb(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); adb(`appops set ${PKG} SCHEDULE_EXACT_ALARM allow`); await open(); await tap('#ml .mn'); await tap('#sk-s');
+  adb('settings put global hide_error_dialogs 0'); sh('adb root'); await wait(4000); sh('adb wait-for-device'); await calm(); for (let i = 1; i <= 5; i++) { await fresh(); const t = Date.now(); await open(); log(`     new install ${i}: open in ${((Date.now() - t) / 1000).toFixed(1)} s, asked to wait ${hangs()} times so far`); }
+  adb('settings put global hide_error_dialogs 0'); sh('adb root'); await wait(4000); sh('adb wait-for-device'); await fresh(); adb(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); adb(`appops set ${PKG} SCHEDULE_EXACT_ALARM allow`); await open(); await tap('#ml .mn'); await tap('#sk-s');
   const SHELL = () => adb('dumpsys notification --noredact').split('NotificationRecord').filter(x => x.includes(PKG)), MSG = /Ready to connect|Time for your japa|Your mala is waiting|A quiet moment|Begin with the divine|Come, sit|Pause and remember/;
   const inMin = n => { const [h, m] = adb('date +%H:%M').trim().split(':').map(Number), q = h * 60 + m + n; return String(Math.floor(q / 60) % 24).padStart(2, '0') + ':' + String(q % 60).padStart(2, '0'); }, setTime = t => js(`(()=>{const e=document.querySelector('#rtime');e.value='${t}';e.dispatchEvent(new Event('change'))})()`);
   await tap('nav [data-v=settings]'); await setTime(inMin(3)); await tap('#rday', 3000); ok('reminder is on', /reminded every day/.test(await T('#rmsg')), await T('#rmsg')); shut();
@@ -77,4 +79,5 @@ async function phone() {
 }
 try { await (PART === 'days' ? days() : phone()); } catch (e) { state.bad++; log('FAIL stopped: ' + e.stack.slice(0, 1500)); pic('error'); }
 const fatal = sh('adb logcat -d').split('\n').filter(l => /FATAL EXCEPTION|ANR in com\.japa|Process: com\.japasadhana/.test(l)); ok('no crashes', !fatal.some(l => l.includes(PKG)), fatal.join(' '));
+writeFileSync(OUT + '/not-responding.txt', sh('adb shell "cat /data/anr/* 2>/dev/null" | head -c 900000'));
 writeFileSync(OUT + '/logcat.txt', sh('adb logcat -d -t 1500')); log(state.bad ? state.bad + ' FAILED' : 'ALL PASSED'); process.exit(state.bad ? 1 : 0);
