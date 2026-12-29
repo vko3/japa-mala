@@ -21,7 +21,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | app/conch.js | The shankh reminder sound, as base64 |
 | app/hindi.js | Hindi menus: one line per text, `English = Hindi`. New text in the app needs a line here |
 | app/festivals.js | 27 festival days, checked by test/festivals.js |
-| app/bell.js, tools/bell.py | The temple bell reminder sound, and the script that makes it from plain tones (our own, no licence needed) |
+| app/bell.js, tools/bell.py | The temple bell reminder sound, and the script that makes it from tools/temple-bell.mp3: one ring of a real temple bell in Kothi, Himachal Pradesh, by ganiket, https://freesound.org/s/466652/, CC0, so free to use without credit |
 | app/voice.js, mic.js | Counting by voice, all on the device |
 | app/beads.js | Drawn beads: rudraksha, tulsi, crystal, sandalwood, lotus seed |
 | android/.../MalaPlugin.java, MalaWidget.java | Backup file kept up to date, Home screen widget |
@@ -64,7 +64,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 - Panchang: Rahu Kaal in a soft box, the five main things as they are now, the rest folded. It opens with one thin gold line from sunrise to sunset (`skyArc`): the sun where it is now, Rahu Kaal marked, the real moon. The owner found zodiac wheels and busy scenes too heavy, so keep it this simple.
 - Vrat page: the owner wants text with one small drawing in the top card only (`vsym`: chakra, trishul, diya or the moon of that night).
 - The top card there also shows the tithi, when to break the fast, how many people keep it (`HOW`, always "many", never a rule) and whose date it is. A tap on any date opens that day's sunrise, sunset, tithi, nakshatra and yoga for the chosen city (`vday`). The subtitle is in the owner's words.
-- Beads must look different from each other even at 0, before any are chanted (owner, 30 Dec 2026): own colour and own shape for each. The temple bell is one soft ring, so that nobody is startled.
+- Beads must look different from each other even at 0, before any are chanted (owner, 30 Dec 2026): own colour and own shape for each. The temple bell is one soft ring, so that nobody is startled. It is a real Indian temple bell: the owner said a bell made from plain tones sounded like a church bell, and Hindus would mind.
 - Panchang page: when a big festival is within 30 days (Maha Shivaratri 40, and it goes first), one card invites to a sankalp of its mantra until that day (`festCard`, list `BIG`). Never a notification. "Not now" puts it away for that festival. See test/festival-sankalp.py.
 - Tapping the mantra shows the other language and the meaning. The arrow under it opens the lists. Long mantras show their full words in place of the name, except on short phones.
 - When a mala is finished the guru bead glows softly until the next chant (`glow`, class `done`), the owner's idea.
