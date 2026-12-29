@@ -121,7 +121,7 @@
   }
   const showWidget = ms => { clearTimeout(wt); wt = setTimeout(() => widget().catch(() => {}), ms); };
   const labels = () => { const s = api.S.meta.set; document.getElementById('rday').textContent = s.nDaily ? 'Turn off daily reminder' : 'Turn on daily reminder'; document.getElementById('reve').textContent = s.nEve ? 'Turn off evening check' : 'Turn on evening check'; document.getElementById('rek').textContent = s.nEk ? 'Turn off Ekadashi reminders' : 'Turn on Ekadashi reminders'; document.getElementById('rfe').textContent = s.nFe ? 'Turn off festival reminders' : 'Turn on festival reminders'; };
-  const press = async (btn, f) => { btn.disabled = true; try { await f(); } catch (e) { api.msg('That reminder couldn\'t be set. Check that notifications are allowed for this app in your phone\'s settings.'); } btn.disabled = false; labels(); };
+  const press = async (btn, f) => { btn.disabled = true; api.msg('One moment'); try { await f(); } catch (e) { api.msg('That reminder couldn\'t be set. Check that notifications are allowed for this app in your phone\'s settings.'); } btn.disabled = false; labels(); };
 
   // reminder changes run one after another, so an update and a press never set the same alarm twice
   const inTurn = f => { const r = chain.then(f); chain = r.catch(() => {}); return r; };

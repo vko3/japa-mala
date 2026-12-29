@@ -56,6 +56,7 @@ Start a round again, or clear a count. = माला फिर से शुर
 Tap beside the mala to bring everything back = सब कुछ वापस लाने के लिए माला के बाहर छुएँ
 Show panchang on home = पहली स्क्रीन पर पंचांग दिखाएँ
 today, # malas = आज, $1 माला
+One moment = एक क्षण
 Diya = दीया
 Reset = शून्य करें
 Change mantra = मंत्र बदलें
