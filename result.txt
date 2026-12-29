@@ -1,0 +1,20 @@
+FAIL stopped: Error: app did not open: --------- beginning of system
+12-29 15:41:36.097   519  2790 W WindowMagnificationMgr: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-29 15:41:36.097   519  2790 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+--------- beginning of main
+12-29 15:41:36.097  1604  1680 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-29 15:41:36.098   519   519 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-29 15:41:36.099  6531  6531 D AndroidRuntime: Shutting down VM
+12-29 15:41:36.099  1764  2315 I A       : NGA enabled in interactor.
+12-29 15:41:36.099  1764  2315 I A       : Nga state changed to NgaStateDetails{state=ENABLED, isSpecialExperience=false}
+12-29 15:41:36.101  1682  6316 I A       : Initializing all components
+12-29 15:41:36.102  1604  1776 I AiAiEcho: Predicting[0]: 
+12-29 15:41:36.102  1604  1776 I AiAiEcho: EchoTargets: 
+12-29 15:41:36.102  1604  1776 I AiAiEcho: Filtered by AiAi flag check: 
+12-29 15:41:36.102  1604  1776 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata: 
+12-29 15:41:36.102  1604  1776 I AiAiEcho: Predicting[0]: 
+12-29 15:41:36.102  1604  1776 I AiAiEcho: EchoTargets: 
+12-29 15:41:36.102  1604  1776 I AiAiEcho: Filtered by AiAi flag check: 
+12-29 15:41:36.102  1604  1776 I AiAiEcho: Ranked targets strategy: 
+PASS no crashes
+1 FAILED
