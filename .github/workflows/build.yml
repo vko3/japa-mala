@@ -8,6 +8,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: The version people have now, to test updating from it
+        run: git fetch -q --depth 1 origin old-1-1-1-build && git show FETCH_HEAD:japa-mala-test.apk > /tmp/old.apk
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - uses: actions/setup-java@v4
@@ -40,7 +42,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: adb install -r out/japa-mala-test.apk && node test/phone.mjs out/japa-mala-test.apk /tmp/release-check.apk
+          script: adb install -r out/japa-mala-test.apk && node test/phone.mjs out/japa-mala-test.apk /tmp/release-check.apk /tmp/old.apk
       - name: Put the files on the builds branch
         run: |
           cp -r phone-test out/ 2>/dev/null || true
