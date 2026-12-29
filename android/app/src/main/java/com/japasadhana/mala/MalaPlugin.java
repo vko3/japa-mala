@@ -1,6 +1,7 @@
 package com.japasadhana.mala;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.AlarmManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -238,6 +239,8 @@ public class MalaPlugin extends Plugin {
                 .put("dnd", filter != NotificationManager.INTERRUPTION_FILTER_ALL && filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN)
                 .put("free", c.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(c.getPackageName()))
                 .put("strict", strict)
+                // the person or the phone has stopped this app in the background: then Android holds back every alarm
+                .put("held", Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && c.getSystemService(ActivityManager.class).isBackgroundRestricted())
         );
     }
 

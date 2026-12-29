@@ -30,7 +30,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | build-www.py | Joins app/ and native.js for Android |
 | store/ | Icon, banner, screenshots, listing text, privacy policy |
 | Play Store guide.html | Upload steps |
-| test/ | Tests. phone.mjs runs on a virtual phone in every GitHub build. person.mjs uses the finished app like a person over several days (workflow person.yml, started by hand, results on branches person-days, person-phone, person-ring1 and person-ring2. The ring ones write down how late every reminder came) |
+| test/ | Tests. phone.mjs runs on a virtual phone in every GitHub build. person.mjs uses the finished app like a person over several days (workflow person.yml, started by hand, results on branches person-days, person-phone, person-ring1 and person-ring2. The ring ones write down how late every reminder came). Workflow night.yml: hours locked, random touches, Android 11, 13 and 16, results on night-... branches |
 
 ## Making a change
 1. Edit the files in app/. The web version and Android share them, so change both together.
@@ -125,6 +125,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | 29 Dec 2026 | Reminder did not go off (owner, Oppo): today had no tick, then a time set in the same minute | It had moved to the next day without saying so. Fixed, see the reminder checks in person.mjs. At 10:17 pm both reminders arrived on the Oppo |
 | 29 Dec 2026 | Reminder set for 10:25 pm had not come at 10:26 (owner, Oppo) | Most likely the missing Alarms & reminders permission. Allowing it later did not change alarms already set, which was a bug. Fixed, not yet confirmed on the Oppo |
 | 29 Dec 2026 | Reminders for 10:40 pm came at about 10:42 without sound (owner, Oppo, Bluetooth connected, ringer on) | Cause not known yet. New category with vibration, a button that plays the sound at the notification volume, notes for silent, vibrate and Bluetooth |
+| 29 Dec 2026 | Virtual phone: with background use not allowed no reminder came, and the app still said all was well | Android holds back every alarm of such an app. The app now says so in amber with a Fix button (`held` in guard). Not known if this is what happened on the Oppo |
 | 29 Dec 2026 | Reminder buttons looked the same on and off (owner, Oppo) | Fixed, now switches |
 
 When a bug is found, add a row here with the phone model, what was tapped and what happened.

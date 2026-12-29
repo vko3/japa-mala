@@ -662,6 +662,7 @@ function nextRing(t, eve) {
 }
 // under each switch: on or off, when it rings next, and in amber what stands in the way
 let guarded = null;
+const HELD = 'The phone stops this app in the background, so reminders may not come.';
 const LATE = 'Alarms are not allowed, so it can come up to an hour late.';
 let alarmAsked = false; // once per opening when a time is changed, always when a switch is turned on
 function askAlarm(quiet) {
@@ -670,7 +671,7 @@ function askAlarm(quiet) {
   $('xal').onclick = () => { closeSheet(); openFix('alarm'); };
 }
 function renderNext() {
-  if (!NATIVE) return; const o = S.meta.set, sp = (c, t) => `<span class="${c}">${t}</span> `, no = guarded && !guarded.notify ? sp('warn', 'Notifications are off for this app.') : '', late = guarded && guarded.notify && !guarded.alarm ? sp('warn', LATE) : '';
+  if (!NATIVE) return; const o = S.meta.set, sp = (c, t) => `<span class="${c}">${t}</span> `, no = guarded && !guarded.notify ? sp('warn', 'Notifications are off for this app.') : '', late = guarded && guarded.notify && guarded.held ? sp('warn', HELD) : guarded && guarded.notify && !guarded.alarm ? sp('warn', LATE) : '';
   const say = (id, on, f) => { const e = $(id), h = !on ? 'Off' : sp('on', 'On.') + (no || f()); if (e && e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } }, ring = (t, eve) => () => { const n = nextRing(t, eve); return (n.why ? sp('warn', n.why) : '') + sp('to', n.text) + (eve && o.nDaily ? "" : late); };
   say('nday', o.nDaily, ring(o.rtime || '06:00')); say('neve', o.nEve, () => (o.nDaily && (o.etime || '20:00') <= (o.rtime || '06:00') ? sp('warn', 'This is not later than the daily reminder.') : '') + ring(o.etime || '20:00', true)()); $('again').hidden = !o.nDaily && !o.nEve; $('agt').hidden = !o.nEve; say('nek', o.nEk, () => 'At about 8 pm the evening before each Ekadashi.'); say('nfe', o.nFe, () => 'At about 6 pm the evening before each festival.');
 }
@@ -692,8 +693,8 @@ function lastCame(l) {
 async function renderGuard() {
   if (!NATIVE || !$('rchk')) return; let g; try { g = await NATIVE.guard(); } catch (e) { return; } guarded = g; renderNext(); lastCame(g.came);
   const seen = localStorage.getItem('japa.batt'), l = [
-    !g.notify && ['notify', 'Notifications are off for this app.'], g.notify && !g.channel && ['channel', 'The reminder notification is off or silent.'], !g.alarm && ['alarm', LATE],
-    g.quiet && ['sound', 'The phone is on silent or vibrate, or its notification volume is zero, so reminders come without sound.'], g.dnd && ['sound', 'Do Not Disturb is on.'], g.bt && ['sound', 'A Bluetooth device is connected, so the sound may play there and not on the phone.'], g.strict && !g.free && !seen && ['app', 'This phone may stop reminders to save battery. Tap Fix, open Battery usage, then allow background activity. Allow auto launch too, if you see it.'] ].filter(Boolean);
+    !g.notify && ['notify', 'Notifications are off for this app.'], g.notify && !g.channel && ['channel', 'The reminder notification is off or silent.'], g.held && ['app', HELD + ' Tap Fix, open the battery page, then allow background use.'], !g.alarm && ['alarm', LATE],
+    g.quiet && ['sound', 'The phone is on silent or vibrate, or its notification volume is zero, so reminders come without sound.'], g.dnd && ['sound', 'Do Not Disturb is on.'], g.bt && ['sound', 'A Bluetooth device is connected, so the sound may play there and not on the phone.'], g.strict && !g.free && !g.held && !seen && ['app', 'This phone may stop reminders to save battery. Tap Fix, open Battery usage, then allow background activity. Allow auto launch too, if you see it.'] ].filter(Boolean);
   const h = l.map(x => `<div class="chk"><span>${x[1]}</span><button class="b" data-fix="${x[0]}">Fix</button></div>`).join('') || '<p class="sm dim msg">Notifications, sound and alarms are allowed on this phone.</p>'; if ($('rchk').dataset.h !== h) { $('rchk').dataset.h = h; $('rchk').innerHTML = h; }
 }
 const openFix = w => { if (w === 'app') try { localStorage.setItem('japa.batt', '1'); } catch (e) {} return NATIVE?.fix(w).catch(() => {}); };
