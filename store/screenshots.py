@@ -21,7 +21,7 @@ with sync_playwright() as p:
   at('2027-06-10','09:30');go('panchang');g.evaluate('scrollTo(0,120)');shot('Today’s panchang\nfor your own city');at('2027-02-04');go('panchang')
   g.locator('#fcard').scroll_into_view_if_needed();g.evaluate("document.querySelector('#fcard').scrollIntoView({block:'center'})");shot('A sankalp until\nthe big festivals')
   go('vrat');shot('Ekadashi dates and\nwhen to break the fast')
-  go('japa');g.click('#more');g.click('#dopen');g.wait_for_timeout(300);g.click('#dgo');g.wait_for_timeout(5000);shot('A few calm minutes\nby the diya');g.goto(g.url);g.wait_for_timeout(500)
+  go('japa');g.click('#dhome');g.wait_for_timeout(300);g.click('#dgo');g.wait_for_timeout(5000);shot('A few minutes of dhyan\nby the diya');g.goto(g.url);g.wait_for_timeout(500)
   go('history');shot('See the days\nyou kept')
   go('settings');g.evaluate("document.querySelector('#walls').scrollIntoView({block:'start'});scrollBy(0,-90)");shot('27 temple and\nnature wallpapers')
   g.select_option('#ui','hi');go('japa');shot('पूरा ऐप हिन्दी में\nThe whole app in Hindi')
