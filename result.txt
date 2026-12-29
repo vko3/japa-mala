@@ -1,0 +1,71 @@
+PASS new user: nothing on the counters
+PASS new user: the first question fits the screen
+     could not find where the page starts
+FAIL list page opens -> 
+FAIL can find #es-a -> 
+     could not find where the page starts
+FAIL can find #es-a -> 
+FAIL can find #es-a -> 
+     not in the library: गायत्री मंत्र
+FAIL can find #es-a -> 
+     not in the library: श्री राम जय राम जय जय राम
+FAIL nothing covers #sx -> 
+FAIL can find #es-a -> 
+     not in the library: ॐ नमो भगवते वासुदेवाय
+FAIL nothing covers #sx -> 
+FAIL can find #es-a -> 
+FAIL can find #mq -> 
+FAIL search finds Ganesh -> 0
+FAIL can find #es-a -> 
+FAIL can find #sbox summary -> 
+FAIL can find #own-n -> 
+FAIL can find #own-s -> 
+FAIL seven mantras are in the list -> 0
+FAIL can find #es-c-u [data-n="108"] -> 
+FAIL can find #es-c -> 
+FAIL 560 malas reads as 60,480 -> 
+FAIL can find #es-g [data-g="0"] -> 
+FAIL can find #es-s -> 
+FAIL main screen starts at 60,480 -> 2 | 2 | 0 of 1
+PASS main screen fits
+FAIL 108 real finger taps count 108 -> 110 | 110 | 1 of 1
+FAIL the rest of the screen faded while chanting -> 
+FAIL a tap beside the mala brings it back -> 109 | 109 | 1 of 1
+FAIL the next mantra follows by itself -> हरे कृष्ण महामंत्र 
+FAIL seven malas: 756 today, 61,236 lifetime -> 757 | 757 | 7 of 1
+FAIL 5 taps are kept when the phone closes the app a second later -> 762 | 762 | 7 of 1
+FAIL still the same day at 11:59 pm -> 765 | 765 | 7 of 1
+FAIL past midnight the day starts at 0, lifetime stays -> 0 | 765 | 0 of 1
+FAIL and the list starts again from the first mantra -> हरे कृष्ण महामंत्र
+FAIL a chant after midnight goes to the new day -> 2 | 767 | 0 of 1
+     Add widget, press 1: window did not come, app says "", in front: mCurrentFocus=Window{9819f76 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+  mCurrentFocus=Window{de8f6d2 u0 com.japasadhana.mala/com.japasadhana.mala.MainActivity}, last request 0
+     Add widget, press 2: window came, app says "", in front: mCurrentFocus=Window{9819f76 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+  mCurrentFocus=Window{e1f3bf8 u0 com.google.android.apps.nexuslauncher/com.android.launcher3.dragndrop.AddItemActivity}, last request 0
+FAIL widget shows 2 chants -> हरे कृष्ण महामंत्र | 2 | 0 of 1 malas | Krishna Ashtami | Saphala Ekadashi, 3 Jan | Phone | Messages | Chrome | Gmail
+FAIL widget follows the count: 108, 1 of 7 -> हरे कृष्ण महामंत्र | 108 | 1 of 1 malas | Krishna Ashtami | Saphala Ekadashi, 3 Jan | Phone | Messages | Chrome | Gmail
+PASS widget still shows 108 just before midnight
+     widget changed after about 2 min, app running: true
+PASS widget goes back to 0 by itself after midnight
+PASS opens at 0 on 01/01
+FAIL that day ends at 756 -> 756 | 1,629 | 7 of 1
+PASS opens at 0 on 02/01
+FAIL that day ends at 756 -> 756 | 2,385 | 7 of 1
+PASS opens at 0 on 03/01
+FAIL that day ends at 756 -> 756 | 3,141 | 7 of 1
+FAIL lifetime after five days is 63,620 -> 756 | 3,141 | 7 of 1
+PASS history: 5 days in a row
+PASS history fits the screen
+FAIL can find #ss-o -> 
+PASS second list starts at 0
+PASS 12 taps go to it
+FAIL the seven are untouched after switching back -> 756 | 3,141 | 7 of 1
+PASS undo takes one off the second list only
+PASS backup is on
+PASS after reinstalling it is a new app
+PASS restore brings back the second list with its 15
+FAIL and the seven with 63,620 -> 15 | 15 | 0 of 1 and 756 | 3,141 | 7 of 1
+PASS the days come back too
+PASS backup keeps going to the same file after restoring
+PASS no crashes
+41 FAILED
