@@ -1,0 +1,18 @@
+FAIL stopped: Error: app did not open: --------- beginning of main
+12-29 13:44:00.002   705   705 D KeyguardClockSwitch: Updating clock: 144
+12-29 13:45:00.001   705   705 D KeyguardClockSwitch: Updating clock: 145
+12-29 13:45:20.773  6429  6429 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-29 13:45:20.774  6429  6429 I AndroidRuntime: Using default boot image
+12-29 13:45:20.774  6429  6429 I AndroidRuntime: Leaving lock profiling enabled
+12-29 13:45:20.775  6429  6429 I app_process: Core platform API reporting enabled, enforcing=false
+12-29 13:45:20.813  6429  6429 D app_process: Time zone APEX ICU file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-29 13:45:20.814  6429  6429 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt66l.dat
+12-29 13:45:20.817  6429  6429 W app_process: Unexpected CPU variant for X86 using defaults: x86_64
+12-29 13:45:20.817  6429  6429 I app_process: The ClassLoaderContext is a special shared library.
+12-29 13:45:20.817  6429  6429 I app_process: The ClassLoaderContext is a special shared library.
+12-29 13:45:20.824  6429  6429 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-29 13:45:20.826  6429  6429 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-29 13:45:20.831  6429  6443 V UiAutomation: Init UiAutomation@4b5f007[id=6, flags=0]
+12-29 13:45:21.839  6429  6429 W AccessibilityNodeInfo
+PASS no crashes
+1 FAILED
