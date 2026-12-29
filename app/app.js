@@ -14,7 +14,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- state: saved counts (base) + changes not yet saved (delta) ---------- */
 const guess = () => { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; return CITIES.find(c => c.tz === tz) || CITIES.find(c => c.tz.split('/')[0] === tz.split('/')[0]) || CITIES[0]; };
-const DEF = { at: 0, cur: 'm1', mantras: [{ id: 'm1', name: 'ॐ नमः शिवाय', goal: 1, target: 125000, carry: 0 }], set: { wall: 'kailash', sound: 'both', vib: '1', trad: 'smarta', mstyle: 'pm', lang: 'both', autob: '0', off: {}, dmin: '10', dpat: 'calm', ddr: '1', rtime: '06:00', rdays: '1111111', etime: '20:30', nsound: 'conch', beads: 'auto', ui: '', city: null, lastBackup: 0, reminded: {} } };
+const DEF = { at: 0, cur: 'm1', mantras: [{ id: 'm1', name: 'ॐ नमः शिवाय', goal: 1, target: 125000, carry: 0 }], set: { wall: 'kailash', sound: 'both', vib: '1', trad: 'smarta', mstyle: 'pm', lang: 'hi', autob: '0', off: {}, dmin: '10', dpat: 'calm', ddr: '1', rtime: '06:00', rdays: '1111111', etime: '20:30', nsound: 'conch', beads: 'auto', ui: '', city: null, lastBackup: 0, reminded: {} } };
 let S = { base: {}, delta: {}, meta: clone(DEF) };
 try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.meta) S = { base: x.base || {}, delta: x.delta || {}, meta: { ...clone(DEF), ...x.meta, set: { ...DEF.set, ...x.meta.set } } }; } catch (e) {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -110,22 +110,16 @@ const act = (m = cur()) => !m.items ? m : m.items.find(x => x.id === hold) || (c
 const setMalas = m => live(m).reduce((a, x) => a + x.n, 0), malasDone = m => m.items ? live(m).reduce((a, x) => a + rounds(x), 0) : Math.floor(get(m.id, today()) / BEADS);
 const want = m => need(m) * (m.items ? setMalas(m) : 1); // malas a day
 const pos = m => { const p = (get(m.id, today()) - offs(m)) % BEADS; return p < 0 ? p + BEADS : p; };
-const short = n => n.length > 22 ? n.slice(0, 21) + '…' : n;
 const need = m => m.goal > 0 ? m.goal : 0;
 const symOf = m => SYMBOLS.list[m.sym] ? m.sym : SYMBOLS.guess(m.name, [m.text, m.en, m.we].filter(Boolean).join(' '));
 function renderSym() { const k = symOf(act()); if ($('sym').dataset.k !== k) { $('sym').dataset.k = k; const a = SYMBOLS.at(k); $('sym').innerHTML = SYMBOLS.art(k); $('sym').setAttribute('transform', a.t); $('sym').setAttribute('opacity', a.o); $('cnt').setAttribute('y', a.y); $('cnt').style.fontSize = a.z + 'px'; $('cntu').setAttribute('y', a.y + 29); } }
-// the row on top: only lists that have been chanted, the most regular first (days chanted in the last 30). A list on its own needs no row
+// lists are shown with the most regular first (days chanted in the last 30)
 const regular = m => { let n = 0; for (let i = 0; i < 30; i++) if (got(m, P.addDays(today(), -i))) n++; return n; };
-function renderMalas() {
-  const all = S.meta.mantras, seen = all.filter(m => m.id === cur().id || life(m)).map(m => [regular(m), m]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
-  const h = (seen.length < 2 ? [] : seen).map(m => `<button data-id="${esc(m.id)}" aria-pressed="${m.id === cur().id}"><span class="hi">${esc(short(nameOf(m)))}</span>${need(m) && malasDone(m) >= want(m) ? '<span aria-label="Done today">✓</span>' : ''}</button>`).join('') + `<button id="addm">${seen.length < all.length ? 'All lists' : 'Add mantra'}</button>`;
-  if ($('malas').dataset.h === h) return; $('malas').dataset.h = h; $('malas').innerHTML = h;
-  $('malas').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { unhold(); if (b.dataset.id === cur().id) return cur().items ? showSet() : pickMantra(); setMeta(x => x.cur = b.dataset.id); renderAll(); }); $('addm').onclick = () => pickMantra(); { const w = $('malas'), c = w.querySelector('[aria-pressed=true]'); if (c) w.scrollLeft = c.offsetLeft - w.offsetLeft - (w.clientWidth - c.offsetWidth) / 2; }
-}
+const byHabit = () => S.meta.mantras.map(m => [regular(m), m]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
 let shown = '';
 function renderName() { // the mantra being chanted, and in a set where it sits
-  const m = cur(), a = act(m), w = wordsHtml(a); $('mname').innerHTML = `<span data-notr>${esc(nameOf(a))}</span><svg viewBox="0 0 14 14"><path d="M2 4l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
-  $('mtext').innerHTML = w; $('mtext').hidden = !w; $('mset').hidden = !m.items; if (m.items) $('mset').innerHTML = `<span data-notr>${esc(m.name)}</span>${live(m).map(x => `<i class="${x.id === a.id ? 'on' : rounds(x) >= x.n * Math.max(1, need(m)) ? 'ok' : ''}"></i>`).join('')}<span>${live(m).indexOf(a) + 1} of ${live(m).length}</span>`;
+  const m = cur(), a = act(m), w = fullWords(a); $('mname').innerHTML = `<span data-notr>${esc(nameOf(a))}</span>`;
+  $('mtext').innerHTML = `<span data-notr>${esc(w)}</span>`; $('mtext').hidden = !w; $('mtext').classList.toggle('e', lang() === 'en'); $('v-japa').classList.toggle('full', !!w); $('mset').innerHTML = (!m.items ? '' : `<span data-notr>${esc(m.name)}</span>${live(m).map(x => `<i class="${x.id === a.id ? 'on' : rounds(x) >= x.n * Math.max(1, need(m)) ? 'ok' : ''}"></i>`).join('')}<span>${live(m).indexOf(a) + 1} of ${live(m).length}</span>`) + '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 4l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   renderSym(); shown = a.id + rounds(a); renderBeads(a); if (ear && !hold && ear.a !== a.id) ear.aim?.();
 }
 function renderCount() {
@@ -134,16 +128,27 @@ function renderCount() {
   drawBeads(b);
   $('cnt').textContent = b; $('cntu').textContent = b === BEADS ? 'mala complete' : 'of 108';
   $('n-today').textContent = nf(t);
-  $('n-goal').textContent = n ? malas + ' of ' + n : malas; $('n-gl').textContent = (n ? 'malas' : 'malas, all day') + (k ? ', day ' + k + ' of ' + m.sk.days : ' today').replace(n ? '' : ' today', ''); renderMalas(); const L = life(m); $('n-life').textContent = nf(L); $('n-lm').textContent = L >= BEADS ? nf(Math.floor(L / BEADS)) + ' × 108' : '';
+  $('n-goal').textContent = n ? malas + ' of ' + n : malas; $('n-gl').textContent = (n ? 'malas' : 'malas, all day') + (k ? ', day ' + k + ' of ' + m.sk.days : ' today').replace(n ? '' : ' today', ''); $('n-life').textContent = nf(life(m));
 }
 // a finished mala shows full for a moment. In a set the next mantra then takes its place
 function unhold() { clearTimeout(fullT); const moved = hold; full = 0; hold = null; if (moved) renderName(); }
 function count(byVoice) { // by voice there is no bead tick, because the microphone would hear it
   if (ear) ear.last = Date.now(); unhold(); const m = cur(), a = act(m), before = malasDone(m); add(a.id, today(), 1); trail.push(a.id); if (trail.length > 500) trail.shift(); const r = malasDone(m), done = pos(a) === 0;
   if (done) { full = 1; if (m.items) { hold = a.id; if (chosen?.id === a.id) chosen = null; if (ear) voiceTurn(m); } fullT = setTimeout(() => { const was = hold; unhold(); renderCount(); if (was) { const x = act(m); if (x.id !== was && r !== want(m)) toast(nameOf(x)); } }, 1500); } renderCount();
-  if (need(m) && r > before && r === want(m)) { const n = streak(); toast('Today\'s sankalp is complete' + (n > 1 ? '. ' + n + ' days in a row' : '')); }
+  if (need(m) && r > before && r === want(m)) { const n = streak(); calm(false); toast('Today\'s sankalp is complete' + (n > 1 ? '. ' + n + ' days in a row' : '')); }
   if (done) { sound(true); buzz([90, 60, 160]); } else { if (!byVoice && !ear) sound(false); buzz(14); }
 }
+/* while chanting: after a few beads everything but the mala, its count and the mantra fades. A tap beside the mala, a minute without a chant,
+   or a completed sankalp brings it back. Only for fingers and voice, so a screen reader or keyboard never loses a button */
+let beadsNow = 0, calmT;
+function calm(on) {
+  clearTimeout(calmT); if (!on) { beadsNow = 0; $('app').classList.remove('calm'); return; }
+  calmT = setTimeout(() => calm(false), 60e3); if (++beadsNow < 5 || $('app').classList.contains('calm')) return;
+  $('app').classList.add('calm'); if (!S.meta.set.calmed) { setMeta(m => m.set.calmed = '1'); toast('Tap beside the mala to bring everything back'); }
+}
+addEventListener('pointerdown', e => { if ($('app').classList.contains('calm') && !onMala(e) && !e.target.closest('#ear,#toast')) { calm(false); eat = e.timeStamp; } }, true);
+// that tap only brings the screen back. It must not press the button that appears under the finger
+let eat = -1e9; addEventListener('click', e => { if (e.detail && e.timeStamp - eat < 700) { e.stopPropagation(); e.preventDefault(); } eat = -1e9; }, true);
 /* A count is one finger touching the mala and lifting again. Not counted: taps away from the mala, swipes, a second finger that lands
    while one is down, and a bounce straight after a count. With the screen dimmed, anywhere in the dimmed area counts, for chanting with eyes closed. */
 const REACH = 176, SLIP = 24, BOUNCE = 100; // reach is in drawing units: the beads sit at 158
@@ -153,18 +158,22 @@ function onMala(e) {
   const t = $('mala').getScreenCTM(); return !!t && Math.hypot((e.clientX - t.e) / t.a - 180, (e.clientY - t.f) / t.d - 172) <= REACH;
 }
 $('tap').addEventListener('pointerdown', e => { if (e.button || press || e.timeStamp - lastTap < BOUNCE || !onMala(e)) return; press = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
-addEventListener('pointerup', e => { if (press?.id !== e.pointerId) return; const p = press; press = null; if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > SLIP) return; lastTap = e.timeStamp; count(); });
+addEventListener('pointerup', e => { if (press?.id !== e.pointerId) return; const p = press; press = null; if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > SLIP) return; lastTap = e.timeStamp; calm(true); count(); });
 addEventListener('pointercancel', e => { if (press?.id === e.pointerId) press = null; }); addEventListener('blur', () => { press = null; });
 $('tap').addEventListener('click', e => { if (!e.detail) count(); }); // screen readers press without a finger position
 $('tap').addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('sheet').hidden) closeSheet(); else if (!$('diya').hidden) $('dx').click(); } if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && (e.target === $('tap') || e.target === document.body) && tab === 'japa' && $('sheet').hidden && $('diya').hidden) { e.preventDefault(); count(); } });
+addEventListener('keydown', e => { if (e.key === 'Tab') calm(false); if (e.key === 'Escape') { if (!$('sheet').hidden) closeSheet(); else if (!$('diya').hidden) $('dx').click(); } if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && (e.target === $('tap') || e.target === document.body) && tab === 'japa' && $('sheet').hidden && $('diya').hidden) { e.preventDefault(); count(); } });
 $('undo').onclick = () => { unhold(); const m = cur(), l = ids(m); let i; while (trail.length && !i) { const x = trail.pop(); if (l.includes(x) && get(x, today())) i = x; } i ||= get(act(m).id, today()) ? act(m).id : l.findLast(x => get(x, today())); if (i) add(i, today(), -1); if (m.items) { chosen = null; renderName(); } renderCount(); };
 /* reset: every choice can be undone from the message that follows */
 function undoable(text, f) {
   const m = cur(), had = Object.fromEntries(ids(m).map(i => [i, Object.fromEntries(daysOf(i).map(d => [d, get(i, d)]))])), carry = m.carry, off = clone(S.meta.set.off || {}); unhold(); f(m); closeSheet(); renderAll();
   toast(text, () => { for (const i in had) for (const d of new Set([...Object.keys(had[i]), ...daysOf(i)])) { const n = (had[i][d] || 0) - get(i, d); if (n) add(i, d, n); } setMeta(x => { const q = x.mantras.find(z => z.id === m.id); if (q) q.carry = carry; x.set.off = off; }); renderAll(); });
 }
-$('reset').onclick = () => {
+$('more').onclick = () => {
+  sheet(`<h2>More</h2><div class="opt"><button id="dopen"><b>Diya</b><br><span class="sm dim">Calm breathing with a flame, before you chant.</span></button></div><div class="opt"><button id="reset"><b>Reset</b><br><span class="sm dim">Start a round again, or clear a count.</span></button></div>`);
+  $('dopen').onclick = () => { closeSheet(); openDiya(); }; $('reset').onclick = resetSheet;
+};
+function resetSheet() {
   unhold(); const m = cur(), a = act(m), t = got(m, today()), p = pos(a), clear = x => { if (x.set.off) for (const i of ids(m)) delete x.set.off[i]; };
   sheet(`<h2>Reset</h2><p class="sm dim hi">${esc(nameOf(m))}</p>
   <div class="opt"><button id="r0"><b>Beads back to 0</b><br><span class="sm dim">Start a new round. Today's ${nf(t)} stays counted.</span></button></div>
@@ -266,7 +275,7 @@ function endDiya(done) {
   if (dio) { const min = done ? Math.round(dio.len / 60) : Math.floor((Date.now() - dio.t0) / 60000); dio = null; if (min) add('_diya', today(), min); stopDrone(); try { lock?.release(); } catch (e) {} lock = null; if (done) dbell(); if (min) toast(min + (min === 1 ? ' minute' : ' minutes') + ' of breathing saved'); }
   $('diya').classList.remove('lit'); $('dtip').textContent = ''; $('dwave').hidden = true; for (const i of ['dset', 'dsub', 'dchant', 'dgo']) $(i).hidden = false; $('dx').textContent = 'Close'; $('dsay').textContent = done ? 'ॐ शान्तिः' : ''; dset();
 }
-$('dopen').onclick = openDiya; $('dgo').onclick = light; $('dx').onclick = () => { if (dio) endDiya(false); else $('diya').hidden = true; };
+$('dgo').onclick = light; $('dx').onclick = () => { if (dio) endDiya(false); else $('diya').hidden = true; };
 $('dchant').onclick = () => { $('diya').hidden = true; focus(true); };
 
 /* ---------- panchang view ---------- */
@@ -305,8 +314,8 @@ const step = n => { pkey = P.addDays(pkey || cityNow(), n); if (pkey === cityNow
 $('pprev').onclick = () => step(-1); $('pnext').onclick = () => step(1); $('pdate').onclick = () => { pkey = null; renderPanchang(); };
 $('pinput').onchange = e => { if (e.target.value) { pkey = e.target.value === cityNow() ? null : e.target.value; renderPanchang(); } };
 
-function tick() { // strip on the japa screen
-  if (tab === 'japa') renderCount();
+function tick() { // strip on the japa screen, for those who turned it on
+  if (tab === 'japa') renderCount(); $('strip').hidden = S.meta.set.homep !== '1'; if ($('strip').hidden) return;
   try {
     const c = city(), now = Date.now(); let k = cityNow(), d = P.day(k, c); if (!d) return;
     const ti = d.tithi.find(x => now < x.end) || d.tithi[0], r = d.rahu, on = now >= r.start && now < r.end; let nx = d;
@@ -357,7 +366,7 @@ function renderHistory() {
   const wk = last.slice(-7).filter(x => got(m, x)), avg = wk.length ? wk.reduce((a, x) => a + got(m, x), 0) / wk.length : 0, left = Math.max(0, (m.target || 0) - L);
   const best = ds.reduce((a, x) => Math.max(a, got(m, x)), 0);
   $('hname').innerHTML = `<span data-notr>${esc(nameOf(m))}</span>`;
-  $('hbody').innerHTML = `<div class="two"><div><b>${nf(L)}</b><span>lifetime, ${nf(Math.floor(L / BEADS))} malas</span></div><div><b>${nf(ds.length)}</b><span>${ds.length === 1 ? 'day' : 'days'} chanted here</span></div><div><b>${nf(Math.round(avg))}</b><span>average per day this week</span></div><div><b>${nf(best)}</b><span>best day here</span></div></div>
+  $('hbody').innerHTML = `<div class="two"><div style="grid-column:1/-1"><b>${nf(got(m, t))}</b><span>today, ${nf(Math.floor(got(m, t) / BEADS))} malas</span></div><div><b>${nf(L)}</b><span>lifetime, ${nf(Math.floor(L / BEADS))} malas</span></div><div><b>${nf(ds.length)}</b><span>${ds.length === 1 ? 'day' : 'days'} chanted here</span></div><div><b>${nf(Math.round(avg))}</b><span>average per day this week</span></div><div><b>${nf(best)}</b><span>best day here</span></div></div>
   <h2>Your habit</h2><p>${run > 1 ? `${run} days in a row` : c.has(t) ? 'You chanted today' : 'Today is a good day to begin'}</p><div id="week">${week.map(([n, k]) => `<div class="${c.has(k) ? 'y' : ''}${k === t ? ' t' : ''}"><i>${c.has(k) ? '<svg viewBox="0 0 18 18"><path d="M4 9.500l3.500 3.500L14 5.500" fill="none" stroke="currentColor" stroke-width="2.600"/></svg>' : ''}</i>${n}<span class="vh">${c.has(k) ? ', chanted' : k > t ? '' : ', not chanted'}</span></div>`).join('')}</div><p class="sm dim">Counts all your mantras.${rdays() === '1111111' ? '' : ' Days you left out of your reminders never break the run.'}</p><div class="seg" style="margin-bottom:20px"><button id="hreal">Add malas from real beads</button><button id="htot">Add a total from another app</button><button id="hrem">Set a reminder</button></div>
   ${skCard(m)}${acrossHtml(m)}${m.target ? `<h2>Lifetime goal of ${nf(m.target)}</h2><div class="prog"><i style="width:${Math.min(100, L / m.target * 100).toFixed(1)}%"></i></div>` : '<h2>Lifetime goal</h2>'}<p class="sm">${!m.target ? 'No limit. Your count just keeps growing.' : left ? nf(left) + ' to go' + (avg ? '. At this pace you finish around ' + D0(P.addDays(t, Math.min(36500, Math.ceil(left / avg)))).toLocaleDateString(LOC(), { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }) + '.' : '.') : 'Complete.'} <button class="b" id="hedit" style="margin-top:10px">Change goal</button></p>
   <h2 style="margin-top:22px">Last 14 days</h2><div id="bars">${last.map(x => `<div class="${x === t ? 't' : ''}" title="${dshort(x)}: ${got(m, x)}"><i style="height:${(got(m, x) / mx * 84).toFixed(1)}%"></i>${+x.slice(8)}</div>`).join('')}</div>
@@ -371,15 +380,17 @@ let back;
 function sheet(html) { if ($('sheet').hidden) back = document.activeElement; $('sbox').innerHTML = html + '<div style="margin-top:16px"><button class="b" id="sx">Close</button></div>'; $('sheet').hidden = false; $('sx').onclick = closeSheet; $('sbox').scrollTop = 0; }
 function closeSheet() { if ($('sheet').hidden) return; if (mic && !ear) closeMic(); $('sheet').hidden = true; try { back?.focus({ preventScroll: true }); } catch (e) {} }
 $('sheet').onclick = e => { if (e.target === $('sheet')) closeSheet(); };
-const LIB = Object.fromEntries(MANTRAS.map(x => [x.hi, x])), lang = () => S.meta.set.lang || 'both';
+const LIB = Object.fromEntries(MANTRAS.map(x => [x.hi, x])), lang = () => S.meta.set.lang === 'en' ? 'en' : 'hi';
 const nameOf = m => lang() === 'en' ? (m.en || LIB[m.name]?.en || m.name) : m.name;
 const words = m => m.text || LIB[m.name]?.w || '';
-// what to show under the title: Hindi words, English letters, or both
-function wordsHtml(m) {
-  const l = LIB[m.name], h = words(m), own = m.text && (!l || m.text !== l.w), e = m.we || (own ? '' : l?.we) || (lang() === 'both' ? m.en || l?.en || '' : ''), L = lang();
-  return (L !== 'en' || !e ? esc(h) : '') + (L !== 'hi' && e ? `<span class="e">${esc(e)}</span>` : '');
+// the full words of a long mantra, in the chosen language
+const fullWords = (m, l = lang()) => { const b = LIB[m.name], own = m.text && (!b || m.text !== b.w), e = m.we || (own ? '' : b?.we) || ''; return l === 'en' ? e || (m.en || b?.en ? '' : words(m)) : words(m); };
+// tapping the mantra: the other language and the meaning
+function aboutMantra() {
+  unhold(); const m = act(), b = LIB[m.name], en = m.en || b?.en || '', we = fullWords(m, 'en'), w = words(m), hi = `<h2 class="hi" style="font-weight:400;font-size:24px" data-notr>${esc(m.name)}</h2>${w ? `<p class="hi" style="white-space:pre-line;font-size:18px" data-notr>${esc(w)}</p>` : ''}`, e = en || we !== w ? `<p style="font-weight:600;margin-top:10px" data-notr>${esc(en)}</p>${we && we !== w ? `<p style="white-space:pre-line" data-notr>${esc(we)}</p>` : ''}` : '';
+  sheet(`${lang() === 'en' ? e + hi : hi + e}${b?.m ? `<p class="dim" style="margin-top:12px">${b.m}</p>` : ''}<div class="seg" style="margin-top:16px"><button id="am-c">Change mantra</button></div>`); $('am-c').onclick = () => cur().items ? showSet() : pickMantra();
 }
-$('mname').onclick = () => cur().items ? showSet() : pickMantra(); $('mset').onclick = () => showSet(); $('smantra').onclick = () => pickMantra();
+$('mname').onclick = $('mtext').onclick = aboutMantra; $('mset').onclick = () => showSet(); $('smantra').onclick = () => pickMantra();
 let asked = false;
 function welcome() { // someone new, with nothing saved: ask which mantra they chant
   if (asked || S.meta.at || Object.values(allDays()).some(o => Object.keys(o).length)) return; asked = true; pickMantra(true);
@@ -396,7 +407,7 @@ const MG = [['top', 'Popular'], ['shiva', 'Shiva'], ['krishna', 'Krishna'], ['vi
 let mg = 'top';
 function pickMantra(first, into) { // into: choosing a mantra for a set, not a list of its own
   const use = v => into ? into(v) : useMantra(v, first);
-  const mine = first || into ? '' : `<h2>${S.meta.mantras.length > 1 ? 'Your lists' : 'Your mantra'}</h2>${S.meta.mantras.map(m => `<div class="opt"><button data-m="${esc(m.id)}" aria-current="${m.id === S.meta.cur}"><span class="hi" data-notr>${esc(nameOf(m))}</span><br><span class="sm dim">${m.items ? live(m).length + ' mantras, ' : ''}${nf(Math.floor(life(m) / BEADS))} malas, ${nf(life(m))} chants</span></button><button class="b" data-e="${esc(m.id)}">Edit</button></div>`).join('')}`;
+  const mine = first || into ? '' : `<h2>${S.meta.mantras.length > 1 ? 'Your lists' : 'Your mantra'}</h2>${byHabit().map(m => `<div class="opt"><button data-m="${esc(m.id)}" aria-current="${m.id === S.meta.cur}"><span class="hi" data-notr>${esc(nameOf(m))}</span><br><span class="sm dim">${m.items ? live(m).length + ' mantras, ' : ''}${nf(Math.floor(life(m) / BEADS))} malas, ${nf(life(m))} chants</span></button><button class="b" data-e="${esc(m.id)}">Edit</button></div>`).join('')}`;
   sheet(`${first ? `<div class="seg" id="wl" data-notr><button data-n="en" aria-pressed="${!hindi()}">English</button><button data-n="hi" aria-pressed="${hindi()}">हिन्दी</button></div>` : ''}${mine}<h2 style="margin-top:${mine ? 18 : 0}px">${first ? 'Which mantra do you chant?' : into ? 'Add a mantra' : 'Start another list'}</h2><p class="sm dim">${first ? 'You can change it any time by tapping its name.' : into ? '' : 'Each list has its own count and sankalp.'}</p>${into ? '' : '<div class="seg"><button id="mk-set">I chant several mantras together</button>' + (first && NATIVE ? '<button id="w-bk">Restore my backup</button>' : '') + '</div>'}
   <details style="margin-top:12px"><summary style="min-height:44px;font-weight:600;cursor:pointer">Add your own mantra</summary><label class="fld"><span>The mantra, in any language</span><textarea class="in hi" id="own-n" maxlength="600" rows="2"></textarea></label><label class="fld"><span>In English letters (optional)</span><textarea class="in" id="own-e" maxlength="600" rows="2"></textarea></label>${symPick('own-y')}<div class="seg"><button id="own-s" style="background:var(--ac);color:var(--acInk);font-weight:600">Use my mantra</button></div></details>
   <label class="fld"><span>Search in Hindi or English</span><input class="in" id="mq" autocomplete="off"></label><div class="seg" id="mg">${MG.map(([k, n]) => `<button data-n="${k}">${n}</button>`).join('')}</div><div id="ml"></div>`);
@@ -408,7 +419,7 @@ function pickMantra(first, into) { // into: choosing a mantra for a set, not a l
     $('ml').innerHTML = l.map(x => `<button class="mn" data-p="${x.hi}"><b data-notr>${x.hi}</b><span style="font-weight:600" data-notr>${x.en}</span>${x.w ? `<span class="hi" style="margin-top:4px">${x.w}</span><span class="sm" data-notr>${x.we}</span>` : ''}<span class="sm dim" style="margin-top:3px">${x.m}</span></button>`).join('') || '<p class="msg">Not in the list. Use Add your own mantra above.</p>';
     $('ml').querySelectorAll('[data-p]').forEach(b => b.onclick = () => use(made(b.dataset.p))); };
   $('mq').oninput = list; $('mg').onclick = e => { const b = e.target.closest('button'); if (b) { mg = b.dataset.n; list(); } }; list();
-  $('sbox').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { unhold(); setMeta(x => x.cur = b.dataset.m); closeSheet(); renderAll(); });
+  pickList();
   $('sbox').querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const m = S.meta.mantras.find(q => q.id === b.dataset.e); m.items ? editSet(m) : editMantra(m); });
   const oy = wireSym('own-y', '', () => [$('own-n').value, $('own-e').value]); $('own-n').oninput = $('own-e').oninput = oy.mark;
   $('own-s').onclick = () => { const n = $('own-n').value.trim() || $('own-e').value.trim(); if (n) use(made(n, $('own-e').value.trim(), oy.get())); else $('own-n').focus(); };
@@ -466,9 +477,11 @@ function oldTotal() { // chants counted elsewhere go into the lifetime number, n
 }
 
 /* ---------- a set of mantras chanted in order ---------- */
+const pickList = () => $('sbox').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { unhold(); setMeta(x => x.cur = b.dataset.m); closeSheet(); renderAll(); });
 function showSet() {
   unhold(); const m = cur(); if (!m.items) return pickMantra(); const a = act(m);
-  sheet(`<h2 data-notr>${esc(m.name)}</h2><p class="sm dim">Tap one to chant it now. The next follows by itself.</p>${live(m).map(x => `<div class="opt"><button data-x="${esc(x.id)}" aria-current="${x.id === a.id}"><span class="hi" data-notr>${esc(nameOf(x))}</span></button><span class="dim">${rounds(x)}/${x.n * Math.max(1, need(m))}</span></div>`).join('')}<div class="seg" style="margin-top:16px"><button id="ss-e">Edit this list</button><button id="ss-o">All lists</button></div>`);
+  sheet(`<h2 data-notr>${esc(m.name)}</h2><p class="sm dim">Tap one to chant it now. The next follows by itself.</p>${live(m).map(x => `<div class="opt"><button data-x="${esc(x.id)}" aria-current="${x.id === a.id}"><span class="hi" data-notr>${esc(nameOf(x))}</span></button><span class="dim">${rounds(x)}/${x.n * Math.max(1, need(m))}</span></div>`).join('')}<div class="seg" style="margin-top:16px"><button id="ss-e">Edit this list</button><button id="ss-o">All lists</button></div>${S.meta.mantras.length > 1 ? `<h2 style="margin-top:14px">Your other lists</h2>${byHabit().filter(x => x.id !== m.id).map(x => `<div class="opt"><button data-m="${esc(x.id)}"><span class="hi" data-notr>${esc(nameOf(x))}</span></button><span class="dim">${nf(life(x))}</span></div>`).join('')}` : ''}`);
+  pickList();
   $('sbox').querySelectorAll('[data-x]').forEach(b => b.onclick = () => { chosen = { d: today(), id: b.dataset.x }; closeSheet(); renderAll(); }); $('ss-e').onclick = () => editSet(m); $('ss-o').onclick = () => pickMantra();
 }
 const newId = (() => { let n = 0; return () => 'm' + Date.now().toString(36) + (n++).toString(36); })();
@@ -525,7 +538,7 @@ $('photo').onchange = e => { const f = e.target.files[0]; e.target.value = ''; i
   i.onerror = () => toast('That picture couldn\'t be opened. Try a JPG or PNG.'); i.src = u; };
 
 /* ---------- backup ---------- */
-const RESTORED = ['beads', 'ui', 'wall', 'sound', 'vib', 'trad', 'mstyle', 'lang', 'dmin', 'dpat', 'ddr', 'rtime', 'rdays', 'etime', 'nsound'], get2 = id => Object.fromEntries(daysOf(id).map(d => [d, get(id, d)]));
+const RESTORED = ['beads', 'homep', 'ui', 'wall', 'sound', 'vib', 'trad', 'mstyle', 'lang', 'dmin', 'dpat', 'ddr', 'rtime', 'rdays', 'etime', 'nsound'], get2 = id => Object.fromEntries(daysOf(id).map(d => [d, get(id, d)]));
 const FILE = 'Japa mala backup', DRIVE = 'Google Drive', CAL = 'Google Calendar';
 const backup = () => JSON.stringify({ app: 'japa-mala', v: 1, saved: new Date().toISOString(), days: allDays(), meta: S.meta }, null, 1);
 const word = q => ({ name: String(q.name).slice(0, 200), ...(typeof q.text === 'string' ? { text: q.text.slice(0, 600) } : {}), ...(typeof q.en === 'string' ? { en: q.en.slice(0, 200) } : {}), ...(typeof q.we === 'string' ? { we: q.we.slice(0, 600) } : {}), ...(SYMBOLS.list[q.sym] ? { sym: q.sym } : {}) });
@@ -697,7 +710,7 @@ function teach(a) {
 const QUIET = 5 * 60e3; // stops by itself after five minutes without a chant, so the microphone is never left on
 async function listen() {
   go('japa'); const m = cur(), me = ear = { id: m.id, last: Date.now(), t: 0 };
-  const aim = () => { const c = cur(); if (!hold) voiceTurn(c); const i = after(), a = lists(c).find(x => x.id === i) || act(c); me.a = a.id; $('earmsg').textContent = taught(a) ? 'Listening. Chant aloud' : 'Voice hasn\'t learned this mantra. Tap for it'; me.v = 0; me.far = Math.max(900, taught(a) && taught(a).mid * 5); me.l = !taught(a) ? { feed() {} } : Voice.listener(taught(a), () => { if (ear !== me) return; me.last = Date.now(); if (me.v > me.far) $('earmsg').textContent = 'Listening. Chant aloud'; me.v = 0; count(true); const x = after(); if (x !== me.a) aim(); }, (db, on) => { if (on && ++me.v === me.far + 1) $('earmsg').textContent = 'I hear you, but it doesn\'t match. Stop, then Teach again'; if (++me.t % 6 === 0) $('ear').style.setProperty('--lv', lvl(db).toFixed(2)); }); };
+  const aim = () => { const c = cur(); if (!hold) voiceTurn(c); const i = after(), a = lists(c).find(x => x.id === i) || act(c); me.a = a.id; $('earmsg').textContent = taught(a) ? 'Listening. Chant aloud' : 'Voice hasn\'t learned this mantra. Tap for it'; me.v = 0; me.far = Math.max(900, taught(a) && taught(a).mid * 5); me.l = !taught(a) ? { feed() {} } : Voice.listener(taught(a), () => { if (ear !== me) return; me.last = Date.now(); if (me.v > me.far) $('earmsg').textContent = 'Listening. Chant aloud'; me.v = 0; calm(true); count(true); const x = after(); if (x !== me.a) aim(); }, (db, on) => { if (on && ++me.v === me.far + 1) $('earmsg').textContent = 'I hear you, but it doesn\'t match. Stop, then Teach again'; if (++me.t % 6 === 0) $('ear').style.setProperty('--lv', lvl(db).toFixed(2)); }); };
   me.aim = aim; aim(); $('ear').hidden = false; $('v-japa').classList.add('ears'); $('earmsg').textContent = 'Starting';
   try { if (!await openMic(x => { if (ear === me) me.l.feed(x); })) return; } catch (e) { stopEar(); toast(micErr(e)); return; }
   aim(); try { me.lock = await navigator.wakeLock?.request('screen'); } catch (e) {}
@@ -705,7 +718,7 @@ async function listen() {
 }
 // which mantra the next chant belongs to, while a finished mala is still showing
 const after = () => { const m = cur(); return m.items && hold ? (chosen?.d === today() && live(m).find(x => x.id === chosen.id) || turn(m)).id : act(m).id; };
-function stopEar(why) { closeMic(); const e = ear; ear = null; $('ear').hidden = true; $('v-japa').classList.remove('ears'); if (!e) return; clearInterval(e.w); if (!$('app').classList.contains('focus')) try { e.lock?.release(); } catch (x) {} else focus(false); if (why) toast(why); }
+function stopEar(why) { closeMic(); if (ear) calm(false); const e = ear; ear = null; $('ear').hidden = true; $('v-japa').classList.remove('ears'); if (!e) return; clearInterval(e.w); if (!$('app').classList.contains('focus')) try { e.lock?.release(); } catch (x) {} else focus(false); if (why) toast(why); }
 $('voice').onclick = () => voiceSheet(); $('earstop').onclick = () => stopEar(); $('eardim').onclick = () => focus(true);
 addEventListener('visibilitychange', () => { if (document.hidden && (ear || mic)) { const was = ear; stopEar(); if (was) setTimeout(() => toast('Voice counting stopped when you left the app'), 0); } });
 
@@ -715,12 +728,13 @@ SEL.forEach(id => $(id).onchange = () => { if (!$(id).value) return; setMeta(m =
 const when = ms => { const k = P.localKey(ms, tzHere()), t = clock(new Date(ms), tzHere()); return (k === today() ? 'today' : k === P.addDays(today(), -1) ? 'yesterday' : dshort(k)) + ', ' + t; };
 function renderBeadPick() { const now = S.meta.set.beads || 'auto', h = `<button data-n="auto" aria-pressed="${now === 'auto'}">${BEADS_.svg(BEADS_.of(symOf(act())))}Match mantra</button>` + Object.entries(BEADS_.list).map(([k, n]) => `<button data-n="${k}" aria-pressed="${now === k}">${BEADS_.svg(k)}${n}</button>`).join('') + `<button data-n="plain" aria-pressed="${now === 'plain'}"><svg viewBox="-34 -13 68 26" aria-hidden="true"><path d="M-34 0H34" stroke="var(--ac)" stroke-width="2"/><g fill="var(--lit)"><circle cx="-22" r="9"/><circle r="9"/><circle cx="22" r="9"/></g></svg>Plain</button>`; if ($('beadpick').dataset.h !== h) { $('beadpick').dataset.h = h; $('beadpick').innerHTML = h; } }
 $('beadpick').onclick = e => { const b = e.target.closest('button'); if (b) { setMeta(m => m.set.beads = b.dataset.n); renderAll(); } };
-function renderSettings() { SEL.forEach(id => { if (document.activeElement !== $(id)) $(id).value = S.meta.set[id]; }); $('rdays').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', rdays()[i] === '1')); $('splace').textContent = 'Place: ' + city().name; $('bksw').setAttribute('aria-checked', bkIs()); $('lastb').textContent = 'Last backup: ' + (S.meta.set.lastBackup ? when(S.meta.set.lastBackup) : 'never'); renderBeadPick(); }
+$('homep').onclick = () => { setMeta(m => m.set.homep = m.set.homep === '1' ? '0' : '1'); renderSettings(); tick(); };
+function renderSettings() { SEL.forEach(id => { if (document.activeElement !== $(id)) $(id).value = id === 'lang' ? lang() : S.meta.set[id]; }); $('homep').setAttribute('aria-checked', S.meta.set.homep === '1'); $('rdays').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', rdays()[i] === '1')); $('splace').textContent = 'Place: ' + city().name; $('bksw').setAttribute('aria-checked', bkIs()); $('lastb').textContent = 'Last backup: ' + (S.meta.set.lastBackup ? when(S.meta.set.lastBackup) : 'never'); renderBeadPick(); }
 
 let tab = 'japa', tt;
 const toast = (t, undo) => { $('toast').textContent = t; if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { $('toast').hidden = true; undo(); }; $('toast').append(b); } $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, undo ? 9000 : 2200); };
 const draw = { japa: renderCount, panchang: renderPanchang, vrat: renderVrat, history: renderHistory, settings: () => { renderSettings(); renderWalls(); } };
-function go(v) { if (ear && v !== 'japa') stopEar(); tab = v; document.querySelectorAll('.view').forEach(e => e.hidden = e.id !== 'v-' + v); document.querySelectorAll('nav button').forEach(b => b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); draw[v](); }
+function go(v) { calm(false); if (ear && v !== 'japa') stopEar(); tab = v; document.querySelectorAll('.view').forEach(e => e.hidden = e.id !== 'v-' + v); document.querySelectorAll('nav button').forEach(b => b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); draw[v](); }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.v));
 // language: what the person chose, else the phone's own
 const uiLang = () => S.meta.set.ui || (/^hi\b/i.test(navigator.language || '') ? 'hi' : 'en');
@@ -729,7 +743,7 @@ $('ui').onchange = () => pickLang($('ui').value);
 function pickLang(v) { setMeta(m => m.set.ui = v); renderAll(); if (tab === 'settings') draw.settings(); tick(); }
 function renderAll() { setLang(); if (hold && !act().items && act().id !== hold) hold = null; applyWall(); renderName(); renderSettings(); if (tab !== 'settings') draw[tab](); }
 // what the Android layer may use
-const API = { S, T, backup, bkDone, bkSet: v => { bkOn = v; renderSettings(); }, act, live, got, want, malasDone, symOf, wall: () => getComputedStyle(document.documentElement), P, upcomingAll: upcoming, setMeta, today, planned, rdays, daysText, doneToday, streak, cur, nameOf, city, upcoming, vdate, parTxt, dshort, addDays: P.addDays, renderSettings, msg: t => { $('rmsg').textContent = t; }, back: () => { if (!$('sheet').hidden) closeSheet(); else if (!$('diya').hidden) $('dx').click(); else if ($('app').classList.contains('focus')) focus(false); else if (tab !== 'japa') go('japa'); else return false; return true; } };
+const API = { S, T, backup, bkDone, bkSet: v => { bkOn = v; renderSettings(); }, act, live, got, want, malasDone, symOf, wall: () => getComputedStyle(document.documentElement), P, upcomingAll: upcoming, setMeta, today, planned, rdays, daysText, doneToday, streak, cur, nameOf, city, upcoming, vdate, parTxt, dshort, addDays: P.addDays, renderSettings, msg: t => { $('rmsg').textContent = t; }, back: () => { if (!$('sheet').hidden) closeSheet(); else if (!$('diya').hidden) $('dx').click(); else if ($('app').classList.contains('focus')) focus(false); else if ($('app').classList.contains('calm')) calm(false); else if (tab !== 'japa') go('japa'); else return false; return true; } };
 $('about').onclick = () => sheet($('about-t').innerHTML); $('privacy').onclick = () => sheet($('privacy-t').innerHTML);
 renderAll(); setTimeout(tick, 30); setInterval(tick, 30000); connect();
 window.claude?.hot?.snapshot?.(() => ({ tab }));

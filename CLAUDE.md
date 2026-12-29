@@ -56,14 +56,17 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 - Contact address for the app, policy and listing: japamala108.app@gmail.com. Never use the owner's own address.
 
 ## Screen
-- Portrait only on Android. The main screen must fit without scrolling from 320x515 up, in both languages. Short screens drop the malas row or shrink the mala.
+- Portrait only on Android. The main screen must fit without scrolling from 320x515 up, in both languages. Short screens shrink the mala.
+- The owner wants this screen calm: only the mantra (once, in one language), the mala, malas today and lifetime, Undo, Voice and a menu (Diya, Reset). Do not add things to it. Panchang on home is off unless turned on in Settings (`homep`).
+- Tapping the mantra shows the other language and the meaning. The arrow under it opens the lists. Long mantras show their full words in place of the name, except on short phones.
+- After 5 finger or voice counts everything but the mala, count and mantra fades (class `calm`). A tap beside the mala, a minute's pause or a finished sankalp brings it back, and that tap never presses a button.
 - Letters follow the phone's own letter size up to 1.5 times (MainActivity.onResume). `letters()` in app.js then sets the class `big`.
 - On Android counts are saved within 0.8 seconds even during nonstop chanting, because the phone can close the app at any time.
 - The widget sets its own alarm for midnight, so it goes back to 0 with the app closed.
 
 ## Counting and reminders
 - The lifetime number a person types is the whole number. `carry` is that number minus what this app counted, so nothing is added twice. Lifetime goal `target` 0 means no limit.
-- The top row shows only mantras that have been chanted, the most regular first (days in the last 30). It is hidden with one list.
+- Lists are shown with the most regular first (days in the last 30).
 - While Voice is listening, a tap on the mala counts too, and keeps the listening on.
 - A count is one finger touching the mala (up to a little outside the beads) and lifting. Swipes, second fingers, taps beside the mala and a bounce within 100 ms do not count. With the screen dimmed, anywhere counts, for chanting with eyes closed.
 - Malas from real beads are added in History, not on the main screen.

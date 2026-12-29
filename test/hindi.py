@@ -30,12 +30,12 @@ with sync_playwright() as p:
     ok('Hindi by itself on a Hindi phone',js("HINDI.on"));look('welcome')
     for k in js("[...document.querySelectorAll('#mg button')].map(b=>b.dataset.n)"):g.click(f'#mg [data-n={k}]');look('mantras')
     g.click('#mk-set');look('set');[(g.click('#es-a'),look('pick'),g.click('.mn >> nth=%d'%i)) for i in (0,1)];g.fill('#es-c','60480');look('set2');g.click('#es-s');g.wait_for_timeout(100);look('japa')
-    g.evaluate(T,108);look('mala done');g.wait_for_timeout(1700);look('next');g.click('#mset');look('showset');g.click('#sx');g.click('#reset');look('reset')
+    g.evaluate(T,108);look('mala done');g.wait_for_timeout(1700);look('next');g.click('#mset');look('showset');g.click('#sx');g.click('#more');look('more');g.click('#reset');look('reset')
     g.click('#r3');look('r3');g.click('#r0');look('undo');g.evaluate(T,120);look('sankalp done')
     for k in ('daily','hk','anu','own'):g.click('#sank');g.click(f'#sk-p [data-n={k}]');look('sankalp '+k);g.click('#sx')
     g.click('#sank');g.click('#sk-d [data-n="40"]');look('sankalp 40');g.click('#sk-s');look('japa 40')
-    g.click('#malas #addm');look('lists');g.click('[data-e]');look('edit set');g.click('#sx');g.click('#addm');g.click('.mn >> nth=2');look('one');g.click('#sk-s');g.click('#addm');g.click('#sbox [data-e] >> nth=1');look('edit mantra');g.click('#em-d');look('remove');g.click('#sx')
-    g.click('#dopen');look('diya')
+    g.click('#mset');g.click('#ss-o');look('lists');g.click('[data-e]');look('edit set');g.click('#sx');g.click('#mname:visible,#mtext:visible');look('about mantra');g.click('#am-c');g.click('#ss-o');g.click('.mn >> nth=2');look('one');g.click('#sk-s');g.click('#mset');g.click('#sbox [data-e] >> nth=1');look('edit mantra');g.click('#em-d');look('remove');g.click('#sx')
+    g.click('#more');g.click('#dopen');look('diya')
     for k in ('calm','even','box'):g.click(f'#dpat [data-n={k}]');look('diya '+k)
     g.click('#ddr [data-n="0"]');look('diya quiet');g.click('#dgo');g.wait_for_timeout(200);look('diya lit');g.wait_for_timeout(3300);look('breathe');g.wait_for_timeout(4300);look('breathe2');g.click('#dx');look('out');g.click('#dx')
     for v in ('panchang','vrat','history','settings'):g.click(f'nav [data-v={v}]');g.wait_for_timeout(200);js("document.querySelectorAll('details').forEach(d=>d.open=true)");look(v)
@@ -58,7 +58,7 @@ with sync_playwright() as p:
       miss.update((x,'notification') for x in js("Object.values(N.sched).flatMap(x=>[x.title,x.body]).filter(x=>/[A-Za-z]{2}/.test(x))"));miss.update((x,'widget') for x in js("(()=>{const w=JSON.parse(N.widget);return [w.name,w.goal,w.goal0,...Object.values(w.tithi),...w.days.flatMap(d=>[d.text,d.today])].filter(x=>/[A-Za-z]{2}/.test(x))})()"))
     else:
       for i in ('rday','rics'):g.click('#'+i);g.wait_for_timeout(300);look(i)
-    g.click('nav [data-v=japa]');g.wait_for_timeout(50);g.click('#malas button >> nth=0');g.click('#voice');look('voice');g.query_selector('#sbox [data-i="0"]') and g.click('#sbox [data-i="0"]');look('teach');g.click('#vt-b');g.wait_for_timeout(300);look('no mic');g.click('#sx')
+    g.click('nav [data-v=japa]');g.wait_for_timeout(50);g.click('#mset');g.click('#sbox [data-m] >> nth=0');g.click('#mset');look('other lists');g.click('#sx');g.click('#voice');look('voice');g.query_selector('#sbox [data-i="0"]') and g.click('#sbox [data-i="0"]');look('teach');g.click('#vt-b');g.wait_for_timeout(300);look('no mic');g.click('#sx')
     # walls in every group, then back to English
     g.click('nav [data-v=settings]');g.select_option('#ui','en');g.wait_for_timeout(150);d=js("[...document.querySelectorAll('nav button')].map(b=>b.textContent.trim()).join()");ok('back to English',d=='Japa,Panchang,Vrat,History,Settings',d);x=[]
     for v in ('japa','panchang','vrat','history','settings'):g.click(f'nav [data-v={v}]');g.wait_for_timeout(150);x+=[v+': '+t for t in js(BACK)]
