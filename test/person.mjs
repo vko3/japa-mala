@@ -111,7 +111,7 @@ async function long() { // hours locked and untouched, on the phone's own clock
 
 async function wild() { // thousands of random touches, swipes, keys and turns by Android's own tester
   await calm(); await ready(); await tap('nav [data-v=japa]');
-  for (const seed of [11, 22, 33, 44, 55, 66]) { shut(); const o = adb(`monkey -p ${PKG} -s ${seed} --throttle 40 --pct-syskeys 0 --pct-anyevent 0 --pct-appswitch 3 --ignore-security-exceptions 6000 2>&1 | tail -4`); ok('6,000 random touches, round ' + seed, /finished/i.test(o) && !/crash|aborted/i.test(o), o); await unlock(); adb('settings put system user_rotation 0'); await stop(); await open(); const d = await js("(()=>{const a=['#n-today','#n-life'].map(q=>+document.querySelector(q).textContent.replace(/,/g,''));return a.every(x=>Number.isFinite(x)&&x>=0)&&a[1]>=0?a.join(' '):''})()"); ok('opens with real numbers', !!d, await nums()); log('     today and lifetime: ' + d); }
+  for (const seed of [11, 22, 33, 44, 55, 66]) { shut(); const o = adb(`monkey -p ${PKG} -s ${seed} --throttle 40 --pct-syskeys 0 --pct-anyevent 0 --pct-appswitch 3 --ignore-security-exceptions --ignore-timeouts 6000 2>&1 | tail -4`); ok('6,000 random touches, round ' + seed, /finished/i.test(o) && !/crash|aborted/i.test(o), o); await unlock(); adb('settings put system user_rotation 0'); await stop(); await open(); const d = await js("(()=>{const a=['#n-today','#n-life'].map(q=>+document.querySelector(q).textContent.replace(/,/g,''));return a.every(x=>Number.isFinite(x)&&x>=0)&&a[1]>=0?a.join(' '):''})()"); ok('opens with real numbers', !!d, await nums()); log('     today and lifetime: ' + d); }
   await js("document.querySelector('#sx')?.click()"); await click('nav [data-v=japa]'); const was = +(await T('#n-life')).replace(/,/g, ''); await quick(5); await wait(1500); ok('and still counts 5', +(await T('#n-life')).replace(/,/g, '') === was + 5, was + ' ' + await nums());
 }
 
@@ -132,6 +132,9 @@ async function phone() {
   await click('#voice'); await wait(500); await click('#vt-b'); await wait(2500); pic('d2-mic-question'); const den = await tapText(/don.t allow/i, 4); await wait(1500); ok('saying no to the microphone gives a clear message', den && /microphone is off/i.test(await T('#vt-m')), den + ' ' + await T('#vt-m')); pic('d3-mic-no');
 }
 try { await ({ days, phone, ring1, ring2, long, wild })[PART](); } catch (e) { state.bad++; log('FAIL stopped: ' + e.stack.slice(0, 1500)); pic('error'); }
-const fatal = sh('adb logcat -d').split('\n').filter(l => /FATAL EXCEPTION|ANR in com\.japa|Process: com\.japasadhana/.test(l)); ok('no crashes', !fatal.some(l => l.includes(PKG)), fatal.join(' '));
+const fatal = sh('adb logcat -d').split('\n').filter(l => /FATAL EXCEPTION|ANR in com\.japa|Process: com\.japasadhana/.test(l)); // "not responding" is told apart by its trace: waiting for the virtual phone's own graphics pipe (qemu_pipe), which no real phone has, is written down and not counted as the app's
+const mine = fatal.filter(l => l.includes(PKG)), anr = mine.filter(l => /ANR in/.test(l)), traces = sh("adb shell 'for f in /data/anr/*; do grep -q \"Cmd line: com.japasadhana.mala\" $f && (grep -q qemu_pipe_read $f && echo pipe || echo app); done'").trim().split('\n').filter(Boolean), pipe = anr.length && traces.length >= anr.length && traces.every(x => x === 'pipe');
+if (anr.length) log(`     not responding ${anr.length} times, waiting for: ${traces.join(', ')}`);
+ok('no crashes', !(pipe ? mine.filter(l => !anr.includes(l)) : mine).length, fatal.join(' '));
 writeFileSync(OUT + '/not-responding.txt', sh('adb shell "cat /data/anr/* 2>/dev/null" | head -c 900000'));
 writeFileSync(OUT + '/logcat.txt', sh('adb logcat -d -t 1500')); log(state.bad ? state.bad + ' FAILED' : 'ALL PASSED'); process.exit(state.bad ? 1 : 0);
