@@ -1,0 +1,66 @@
+# Japa Mala: project notes
+
+Read this first when fixing a bug or adding something. Last updated 29 December 2026.
+
+## What it is
+A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankalp, diya breathing and 27 wallpapers. Free, no ads, no login, no server, so no monthly running cost.
+
+- Web version (private Claude artifact): https://claude.ai/artifact/8GVgojpP1QWph3x4HgfCUc
+- Code: github.com/vko3/japa-mala, branch `main`. Finished files and phone test results: branch `builds`.
+- Android ID: com.japasadhana.mala (permanent after the first Play Store upload). Version 1.0.0, versionCode 1. Targets Android 17, needs Android 8 or later.
+- Status: built, signed and passing on a virtual phone. Not uploaded to Google Play yet.
+
+## Where things are
+| File | What it does |
+|---|---|
+| app/index.html | All screens and styles |
+| app/app.js | Counting, saving, reset, sankalp, diya, settings, backup |
+| app/panchang.js | Tithi, nakshatra, muhurat, Rahu Kaal, Ekadashi and vrat rules |
+| app/mantras.js | 39 mantras: Hindi, English letters, meaning |
+| app/cities.js | City list with coordinates and time zones |
+| app/wallpapers.js, temples.js, temples2.js | Drawn wallpapers |
+| native.js | Android only: storage, reminders, location, sharing, back button |
+| build-www.py | Joins app/ and native.js for Android |
+| store/ | Icon, banner, screenshots, listing text, privacy policy |
+| Play Store guide.html | Upload steps |
+| test/ | Tests. phone.mjs runs on a virtual phone in every GitHub build |
+
+## Making a change
+1. Edit the files in app/. The web version and Android share them, so change both together.
+2. Republish the web artifact with the changed files.
+3. Push to `main`. GitHub builds and tests it in about 10 minutes and puts the files on `builds`.
+4. Raise `versionCode` in android/app/build.gradle for every new Play Store upload.
+5. Sign `japa-mala-unsigned.aab` with the upload key (jarsigner, SHA-256, alias `japa`). The owner holds the key in japa-mala-signing-key-KEEP-SAFE.zip. It must never go in this repository.
+
+## Rules that were checked
+- Ekadashi default is Smarta, what most households in India keep. Vaishnava dates are an option only.
+- Ekadashi on two sunrises: the second day, if Dwadashi also reaches the following sunrise. If Dwadashi would be lost, the day before.
+- Breaking the fast (general): first fifth of the day after Hari Vasara, else the fourth fifth. Vaishnava: first third.
+- Checked against Swiss Ephemeris (within 13 seconds on 150 random dates) and a published 2027 list for Delhi (all 25 dates).
+- Do not use the name "Drik Panchang" in the app or listing. It is another company's trademark.
+
+## Saving
+- Counts are kept as a saved copy plus unsaved changes. The app reads the saved copy again before every save, so two devices do not overwrite each other. Do not remove that step.
+- Restoring a backup keeps the higher count for each day.
+- Android: SharedPreferences, copied by Android's own backup to the person's Google account.
+
+## Still to do
+- [ ] Try it on a real Oppo: sound, vibration, reminders with Oppo's battery limits
+- [ ] Very small phones: a line of text shows under the diya buttons
+- [ ] Hindi menus (suggested, waiting for a yes)
+- [ ] A pandit to check the mantra list
+- [ ] Google Drive and Calendar buttons in the web version, tried with a real account
+- [ ] Privacy policy: add name and email, put it on a public page
+- [ ] Play Console: internal test, then 12 testers for 14 days if the account is personal and newer than 13 November 2023
+
+## Bug log
+| Date | Problem | Status |
+|---|---|---|
+| 29 Dec 2026 | Counts lost when two devices were used and one was offline | Fixed |
+| 29 Dec 2026 | Wrong day when Ekadashi covers two sunrises | Fixed |
+| 29 Dec 2026 | Fast-breaking window used ISKCON's longer time for everyone | Fixed |
+| 29 Dec 2026 | Beads stayed at 108 after a mala | Fixed, returns to 0 |
+| 29 Dec 2026 | Wallpaper gallery too wide on small phones | Fixed |
+| 29 Dec 2026 | Extra mark in the last word of the Maha Mrityunjaya | Fixed |
+
+When a bug is found, add a row here with the phone model, what was tapped and what happened.
