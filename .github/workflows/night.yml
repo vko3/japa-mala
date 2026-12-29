@@ -1,13 +1,12 @@
 name: Overnight test
 # Hours locked and untouched, random touches, and other Android versions. Android 13 and older start with an Android System WebView that is too old here, and the app then says how to update it. Started by hand, up to 5 hours.
-on: { workflow_dispatch: {} }
+on: { push: { branches: [night-test-3] }, workflow_dispatch: {} }
 permissions: { contents: write }
-concurrency: { group: night, cancel-in-progress: true }
 jobs:
   person:
     runs-on: ubuntu-latest
     timeout-minutes: 330
-    strategy: { fail-fast: false, matrix: { include: [{ part: long, api: 35 }, { part: wild, api: 35 }, { part: ring1, api: 34 }, { part: phone, api: 34 }, { part: ring1, api: 36 }, { part: days, api: 36 }] } }
+    strategy: { fail-fast: false, matrix: { include: [{ part: long, api: 35, n: f }, { part: wild, api: 35, n: f }, { part: start, api: 34, n: f1 }, { part: start, api: 34, n: f2 }, { part: start, api: 34, n: f3 }, { part: start, api: 35, n: f }, { part: start, api: 36, n: f }, { part: ring1, api: 34, n: f1 }, { part: ring1, api: 34, n: f2 }, { part: phone, api: 34, n: f }, { part: ring1, api: 36, n: f }, { part: days, api: 36, n: f }, { part: days, api: 35, n: f }, { part: phone, api: 35, n: f }, { part: ring1, api: 35, n: f }, { part: ring2, api: 35, n: f }] } }
     steps:
       - uses: actions/checkout@v4
       - run: git fetch -q --depth 1 origin builds && git show FETCH_HEAD:japa-mala-test.apk > /tmp/app.apk && git log -1 --format=%s FETCH_HEAD && git fetch -q --depth 1 origin old-1-2-test-3-build && git show FETCH_HEAD:japa-mala-test.apk > /tmp/old.apk
@@ -32,6 +31,6 @@ jobs:
       - name: Keep the results on a branch
         run: |
           cd person && git init -q -b results && git add -A && git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Person test ${{ matrix.part }} ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" results:night-${{ matrix.part }}-${{ matrix.api }}
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" results:night-${{ matrix.part }}-${{ matrix.api }}-${{ matrix.n }}
       - if: steps.use.outcome != 'success'
         run: cat person/result.txt; exit 1
