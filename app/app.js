@@ -108,8 +108,11 @@ const short = n => n.length > 22 ? n.slice(0, 21) + '…' : n;
 const need = m => m.goal > 0 ? m.goal : 0;
 const symOf = m => SYMBOLS.list[m.sym] ? m.sym : SYMBOLS.guess(m.name, [m.text, m.en, m.we].filter(Boolean).join(' '));
 function renderSym() { const k = symOf(act()); if ($('sym').dataset.k !== k) { $('sym').dataset.k = k; const a = SYMBOLS.at(k); $('sym').innerHTML = SYMBOLS.art(k); $('sym').setAttribute('transform', a.t); $('sym').setAttribute('opacity', a.o); $('cnt').setAttribute('y', a.y); $('cnt').style.fontSize = a.z + 'px'; $('cntu').setAttribute('y', a.y + 29); } }
+// the row on top: only lists that have been chanted, the most regular first (days chanted in the last 30). A list on its own needs no row
+const regular = m => { let n = 0; for (let i = 0; i < 30; i++) if (got(m, P.addDays(today(), -i))) n++; return n; };
 function renderMalas() {
-  const h = S.meta.mantras.map(m => { const r = malasDone(m); return `<button data-id="${esc(m.id)}" aria-pressed="${m.id === cur().id}"><span class="hi">${esc(short(nameOf(m)))}</span><span>${need(m) ? r + '/' + want(m) : r}</span></button>`; }).join('') + '<button id="addm">Add mala</button>';
+  const all = S.meta.mantras, seen = all.filter(m => m.id === cur().id || life(m)).map(m => [regular(m), m]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+  const h = (seen.length < 2 ? [] : seen).map(m => `<button data-id="${esc(m.id)}" aria-pressed="${m.id === cur().id}"><span class="hi">${esc(short(nameOf(m)))}</span>${need(m) && malasDone(m) >= want(m) ? '<span aria-label="Done today">✓</span>' : ''}</button>`).join('') + `<button id="addm">${seen.length < all.length ? 'All lists' : 'Add mantra'}</button>`;
   if ($('malas').dataset.h === h) return; $('malas').dataset.h = h; $('malas').innerHTML = h;
   $('malas').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { unhold(); if (b.dataset.id === cur().id) return cur().items ? showSet() : pickMantra(); setMeta(x => x.cur = b.dataset.id); renderAll(); }); $('addm').onclick = () => pickMantra(); { const w = $('malas'), c = w.querySelector('[aria-pressed=true]'); if (c) w.scrollLeft = c.offsetLeft - w.offsetLeft - (w.clientWidth - c.offsetWidth) / 2; }
 }
@@ -125,7 +128,7 @@ function renderCount() {
   drawBeads(b);
   $('cnt').textContent = b; $('cntu').textContent = b === BEADS ? 'mala complete' : 'of 108';
   $('n-today').textContent = nf(t);
-  $('n-goal').textContent = n ? malas + ' of ' + n : malas; $('n-gl').textContent = (n ? 'rounds' : 'rounds, all day') + (k ? ', day ' + k + ' of ' + m.sk.days : ' today').replace(n ? '' : ' today', ''); renderMalas(); $('n-life').textContent = nf(life(m));
+  $('n-goal').textContent = n ? malas + ' of ' + n : malas; $('n-gl').textContent = (n ? 'malas' : 'malas, all day') + (k ? ', day ' + k + ' of ' + m.sk.days : ' today').replace(n ? '' : ' today', ''); renderMalas(); $('n-life').textContent = nf(life(m));
 }
 // a finished mala shows full for a moment. In a set the next mantra then takes its place
 function unhold() { clearTimeout(fullT); const moved = hold; full = 0; hold = null; if (moved) renderName(); }
@@ -179,24 +182,24 @@ function streak(c = chanted()) { let n = 0, d = today(); if (!c.has(d)) d = P.ad
 const doneToday = () => S.meta.mantras.some(m => kept(m, today()));
 const daysText = () => { const r = rdays(); return r === '1111111' ? 'every day' : r === '1111100' ? 'Monday to Friday' : 'on ' + WD.filter((_, i) => r[i] === '1').join(', '); };
 const PATHS = {
-  daily: ['Daily', [1, 3, 5, 7, 11, 21, 51, 108], 'Many people start with 1 round and grow to 3, 5, then 11. There is no single rule for every family.'],
+  daily: ['Daily', [1, 3, 5, 7, 11, 21, 51, 108], 'Many people start with 1 mala and grow to 3, 5, then 11. There is no single rule for every family.'],
   hk: ['Hare Krishna', [1, 2, 4, 8, 16, 32, 64], 'Rounds are grouped in fours. 16 is the daily number in ISKCON, and 64 is the older full standard. Start with what you can keep, then increase.'],
   anu: ['Anushthan', [], 'A fixed total in a fixed number of days, taken as a vow. The daily rounds come to a little more than the total. These are the Gayatri Pariwar counts, and other mantras can differ, so follow your guru if you have one.'],
   own: ['My own', [], 'Choose any number. Keep it the same each day, and raise it when it feels steady.'] };
 const ANU = [[27, 9, '24,000 in 9 days'], [33, 40, '1,25,000 in 40 days'], [66, 365, '24,00,000 in a year']];
 function sankalp() {
   unhold(); const m = cur(); let g = need(m), days = m.sk?.days || 0, path = ANU.some(a => a[0] === g && a[1] === days) ? 'anu' : /कृष्ण|krishna/i.test(m.name) ? 'hk' : 'daily'; if (path !== 'anu' && g && !PATHS[path][1].includes(g)) path = 'own';
-  sheet(`<h2>Your sankalp</h2><p class="hi">${esc(nameOf(m))}</p><p class="sm dim">${m.items ? 'How many times a day you chant the whole list.' : '1 round is 1 mala of 108. Changes go up one full mala at a time.'}</p><div class="seg" id="sk-p">${Object.entries(PATHS).map(([k, p]) => `<button data-n="${k}">${p[0]}</button>`).join('')}</div><p class="sm" id="sk-w"></p>
+  sheet(`<h2>Your sankalp</h2><p class="hi">${esc(nameOf(m))}</p><p class="sm dim">${m.items ? 'How many times a day you chant the whole list.' : 'One mala is 108 chants.'}</p><div class="seg" id="sk-p">${Object.entries(PATHS).map(([k, p]) => `<button data-n="${k}">${p[0]}</button>`).join('')}</div><p class="sm" id="sk-w"></p>
   <p class="msg" style="font-weight:600">Each day I will chant</p><div class="seg" id="sk-g"></div><p id="sk-t"></p>
   <p class="msg" style="font-weight:600">For</p><div class="seg" id="sk-d"></div>${life(m) ? '' : `<p class="msg" style="font-weight:600">Already counting elsewhere? Add your total</p>${totalPick('sk-c', 0)}`}<div class="seg"><button id="sk-s" style="background:var(--ac);color:var(--acInk);font-weight:600">Take this sankalp</button></div>`);
-  const many = m.items ? setMalas(m) : 1, rd = n => nf(n) + (m.items ? n === 1 ? ' time' : ' times' : n === 1 ? ' round' : ' rounds');
+  const many = m.items ? setMalas(m) : 1, rd = n => nf(n) + (m.items ? n === 1 ? ' time' : ' times' : n === 1 ? ' mala' : ' malas');
   const mark = () => {
     $('sk-p').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === path)); $('sk-g').querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-pressed', path === 'anu' ? +b.dataset.g === g && +b.dataset.d === days : +b.dataset.g === g)); $('sk-d').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === days));
     $('sk-t').textContent = g ? `${nf(g * many)} ${g * many === 1 ? 'mala' : 'malas'} is ${nf(g * many * BEADS)} chants a day${days ? `, ${nf(g * many * BEADS * days)} in ${days} days` : ''}.` : 'Chant whenever you can. Every bead is counted and there is no target.';
   };
   const draw = () => {
     $('sk-w').textContent = PATHS[path][2]; const all = '<button data-g="0">All day, no limit</button>';
-    $('sk-g').innerHTML = path === 'anu' ? ANU.map(([n, d, t]) => `<button data-g="${n}" data-d="${d}">${t}<br><span class="sm">${rd(n)} a day</span></button>`).join('') : path === 'own' ? `<button id="sk-m" aria-label="One round fewer" style="font-size:24px">−</button><input class="in" id="sk-n" type="number" inputmode="numeric" min="1" max="1000" aria-label="Rounds a day" style="width:110px;text-align:center" value="${g || 1}"><button id="sk-u" aria-label="One round more" style="font-size:24px">+</button>` : PATHS[path][1].map(n => `<button data-g="${n}">${rd(n)}</button>`).join('') + all;
+    $('sk-g').innerHTML = path === 'anu' ? ANU.map(([n, d, t]) => `<button data-g="${n}" data-d="${d}">${t}<br><span class="sm">${rd(n)} a day</span></button>`).join('') : path === 'own' ? `<button id="sk-m" aria-label="One mala fewer" style="font-size:24px">−</button><input class="in" id="sk-n" type="number" inputmode="numeric" min="1" max="1000" aria-label="Malas a day" style="width:110px;text-align:center" value="${g || 1}"><button id="sk-u" aria-label="One mala more" style="font-size:24px">+</button>` : PATHS[path][1].map(n => `<button data-g="${n}">${rd(n)}</button>`).join('') + all;
     $('sk-d').innerHTML = [...new Set([0, 9, 11, 21, 40, 108, ...(days ? [days] : [])])].sort((a, b) => a - b).map(n => `<button data-n="${n}">${n ? n + ' days' : 'No end date'}</button>`).join('');
     if (path === 'own') { g ||= 1; const put = (n, k) => { g = Math.min(1000, Math.max(1, Math.round(n) || 1)); if (!k) $('sk-n').value = g; mark(); }; $('sk-m').onclick = () => put(g - 1); $('sk-u').onclick = () => put(g + 1); $('sk-n').oninput = e => put(+e.target.value, true); }
     mark();
@@ -333,7 +336,7 @@ $('vf').onclick = e => { const f = e.target.dataset.f; if (!f) return; vfilter =
 /* ---------- history ---------- */
 function skCard(m) {
   const k = skDay(m), t = today(), br = daysOf('_diya'), min = br.reduce((a, d) => a + get('_diya', d), 0); let kd = 0; if (m.sk?.days) for (let i = 0; i < m.sk.days; i++) { const d = P.addDays(m.sk.start, i); if (d > t) break; if (kept(m, d)) kd++; }
-  return `<h2>Sankalp</h2><p>${need(m) ? `${nf(want(m))} ${want(m) === 1 ? 'round' : 'rounds'} a day, ${nf(want(m) * BEADS)} chants` : 'All day, no limit'}</p>${m.sk?.days ? `<div class="prog"><i style="width:${(kd / m.sk.days * 100).toFixed(1)}%"></i></div><p class="sm">${k ? `Day ${k} of ${m.sk.days}` : 'This sankalp has finished'}, kept on ${kd} ${kd === 1 ? 'day' : 'days'}</p>` : ''}<button class="b" id="hsk" style="margin:10px 0 20px">Change sankalp</button>${min ? `<p class="sm" style="margin-bottom:20px">Diya breathing: ${nf(min)} minutes over ${br.length} ${br.length === 1 ? 'day' : 'days'}</p>` : ''}`;
+  return `<h2>Sankalp</h2><p>${need(m) ? `${nf(want(m))} ${want(m) === 1 ? 'mala' : 'malas'} a day, ${nf(want(m) * BEADS)} chants` : 'All day, no limit'}</p>${m.sk?.days ? `<div class="prog"><i style="width:${(kd / m.sk.days * 100).toFixed(1)}%"></i></div><p class="sm">${k ? `Day ${k} of ${m.sk.days}` : 'This sankalp has finished'}, kept on ${kd} ${kd === 1 ? 'day' : 'days'}</p>` : ''}<button class="b" id="hsk" style="margin:10px 0 20px">Change sankalp</button>${min ? `<p class="sm" style="margin-bottom:20px">Diya breathing: ${nf(min)} minutes over ${br.length} ${br.length === 1 ? 'day' : 'days'}</p>` : ''}`;
 }
 // out of the way until opened: each mantra of a set, or one mantra's total over every list it is in
 function acrossHtml(m) {
@@ -455,7 +458,7 @@ function editSet(m, d) { // d is the draft while mantras are being picked
   <p class="msg" style="font-weight:600">Total so far, for the whole list</p>${totalPick('es-c', d.carry)}
   <div class="seg" style="margin-top:16px"><button id="es-s" style="background:var(--ac);color:var(--acInk);font-weight:600">Save</button>${m && S.meta.mantras.length > 1 ? '<button id="es-d">Remove this list</button>' : ''}</div><p class="msg" id="es-m" role="status"></p>`);
   const keepD = () => { d.name = $('es-n').value; d.carry = totalOf('es-c'); };
-  const list = () => { $('es-l').innerHTML = d.items.map((x, i) => `<div class="it"><span class="hi" data-notr>${i + 1}. ${esc(nameOf(x))}</span><div><button data-a="up" data-i="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button data-a="dn" data-i="${i}" aria-label="Move down" ${i < d.items.length - 1 ? '' : 'disabled'}>↓</button><button data-a="less" data-i="${i}" aria-label="One mala fewer">−</button><span class="q">${x.n} ${x.n === 1 ? 'mala' : 'malas'}</span><button data-a="more" data-i="${i}" aria-label="One mala more">+</button><button data-a="x" data-i="${i}" aria-label="Remove">✕</button></div></div>`).join('') || '<p class="dim sm">No mantras yet.</p>'; const n = d.items.reduce((a, x) => a + x.n, 0); $('es-m').textContent = n ? nf(n) + (n === 1 ? ' round' : ' rounds') + ' a day, ' + nf(n * BEADS) + ' chants' : ''; };
+  const list = () => { $('es-l').innerHTML = d.items.map((x, i) => `<div class="it"><span class="hi" data-notr>${i + 1}. ${esc(nameOf(x))}</span><div><button data-a="up" data-i="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button data-a="dn" data-i="${i}" aria-label="Move down" ${i < d.items.length - 1 ? '' : 'disabled'}>↓</button><button data-a="less" data-i="${i}" aria-label="One mala fewer">−</button><span class="q">${x.n} ${x.n === 1 ? 'mala' : 'malas'}</span><button data-a="more" data-i="${i}" aria-label="One mala more">+</button><button data-a="x" data-i="${i}" aria-label="Remove">✕</button></div></div>`).join('') || '<p class="dim sm">No mantras yet.</p>'; const n = d.items.reduce((a, x) => a + x.n, 0); $('es-m').textContent = n ? nf(n) + (n === 1 ? ' mala' : ' malas') + ' a day, ' + nf(n * BEADS) + ' chants' : ''; };
   list(); wireTotal('es-c');
   $('es-l').onclick = e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i, l = d.items, x = l[i]; ({ up: () => l.splice(i - 1, 0, l.splice(i, 1)[0]), dn: () => l.splice(i + 1, 0, l.splice(i, 1)[0]), less: () => { x.n = Math.max(1, x.n - 1); }, more: () => { x.n = Math.min(108, x.n + 1); }, x: () => { l.splice(i, 1); } })[b.dataset.a](); list(); };
   $('es-a').onclick = () => { keepD(); pickMantra(false, x => { if (x) d.items.push({ id: newId(), n: 1, ...x }); editSet(m, d); }); };

@@ -52,7 +52,7 @@ with sync_playwright() as p:
       miss.update((x,'notification') for x in js("Object.values(N.sched).flatMap(x=>[x.title,x.body]).filter(x=>/[A-Za-z]{2}/.test(x))"));miss.update((x,'widget') for x in js("(()=>{const w=JSON.parse(N.widget);return [w.name,w.goal,w.goal0,...Object.values(w.tithi),...w.days.flatMap(d=>[d.text,d.today])].filter(x=>/[A-Za-z]{2}/.test(x))})()"))
     else:
       for i in ('rday','rics'):g.click('#'+i);g.wait_for_timeout(300);look(i)
-    g.click('nav [data-v=japa]');g.click('#malas button >> nth=0');g.click('#voice');look('voice');g.query_selector('#sbox [data-i="0"]') and g.click('#sbox [data-i="0"]');look('teach');g.click('#vt-b');g.wait_for_timeout(300);look('no mic');g.click('#sx')
+    g.click('nav [data-v=japa]');g.wait_for_timeout(50);g.click('#malas button >> nth=0');g.click('#voice');look('voice');g.query_selector('#sbox [data-i="0"]') and g.click('#sbox [data-i="0"]');look('teach');g.click('#vt-b');g.wait_for_timeout(300);look('no mic');g.click('#sx')
     # walls in every group, then back to English
     g.click('nav [data-v=settings]');g.select_option('#ui','en');g.wait_for_timeout(150);d=js("[...document.querySelectorAll('nav button')].map(b=>b.textContent.trim()).join()");ok('back to English',d=='Japa,Panchang,Vrat,History,Settings',d);x=[]
     for v in ('japa','panchang','vrat','history','settings'):g.click(f'nav [data-v={v}]');g.wait_for_timeout(150);x+=[v+': '+t for t in js(BACK)]
