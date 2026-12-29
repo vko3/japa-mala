@@ -1,0 +1,45 @@
+FAIL 6,000 random touches, round 11 -> Got IOException performing flipjava.io.IOException: write failed: EINVAL (Invalid argument)
+    // Injection Failed
+Events injected: 6000
+## Network stats: elapsed time=127140ms (0ms mobile, 0ms wifi, 127140ms not connected)
+
+PASS opens with real numbers
+     today and lifetime: 24 24
+FAIL 6,000 random touches, round 22 -> Got IOException performing flipjava.io.IOException: write failed: EINVAL (Invalid argument)
+    // Injection Failed
+Events injected: 6000
+## Network stats: elapsed time=119631ms (0ms mobile, 0ms wifi, 119631ms not connected)
+
+PASS opens with real numbers
+     today and lifetime: 39 39
+FAIL 6,000 random touches, round 33 -> Got IOException performing flipjava.io.IOException: write failed: EINVAL (Invalid argument)
+    // Injection Failed
+Events injected: 6000
+## Network stats: elapsed time=109424ms (0ms mobile, 0ms wifi, 109424ms not connected)
+
+PASS opens with real numbers
+     today and lifetime: 56 56
+FAIL 6,000 random touches, round 44 -> Got IOException performing flipjava.io.IOException: write failed: EINVAL (Invalid argument)
+    // Injection Failed
+Events injected: 6000
+## Network stats: elapsed time=118092ms (0ms mobile, 0ms wifi, 118092ms not connected)
+
+PASS opens with real numbers
+     today and lifetime: 3 3
+FAIL 6,000 random touches, round 55 -> Got IOException performing flipjava.io.IOException: write failed: EINVAL (Invalid argument)
+    // Injection Failed
+Events injected: 6000
+## Network stats: elapsed time=113363ms (0ms mobile, 0ms wifi, 113363ms not connected)
+
+PASS opens with real numbers
+     today and lifetime: 7 7
+FAIL 6,000 random touches, round 66 -> Got IOException performing flipjava.io.IOException: write failed: EINVAL (Invalid argument)
+    // Injection Failed
+Events injected: 6000
+## Network stats: elapsed time=107630ms (0ms mobile, 0ms wifi, 107630ms not connected)
+
+PASS opens with real numbers
+     today and lifetime: 9 9
+PASS and still counts 5
+PASS no crashes
+6 FAILED
