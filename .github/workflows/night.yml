@@ -11,6 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: git fetch -q --depth 1 origin builds && git show FETCH_HEAD:japa-mala-test.apk > /tmp/app.apk && git log -1 --format=%s FETCH_HEAD && git fetch -q --depth 1 origin old-1-2-test-3-build && git show FETCH_HEAD:japa-mala-test.apk > /tmp/old.apk
+      - run: sh test/bare/build.sh
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - name: Allow the virtual phone to run fast
