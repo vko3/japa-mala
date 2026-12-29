@@ -660,10 +660,10 @@ async function openMic(onSound) {
 function closeMic() { const m = mic; mic = null; if (!m) return; m.st?.getTracks().forEach(t => t.stop()); try { m.c?.close(); } catch (e) {} }
 const lvl = db => Math.max(0, Math.min(1, (db + 62) / 45));
 
-// one taught mantra is enough. Rows that are ready have Start, the others Teach
-function voiceSheet(msg) {
-  stopEar(); unhold(); const m = cur(), l = lists(m); if (!m.items) return taught(m) ? listen() : teach(m);
-  sheet(`<h2>Count by voice</h2><p class="sm dim">One mantra is enough to start. Teach the others only if you want to.</p>${l.map((a, i) => `<div class="opt" style="grid-template-columns:minmax(0,1fr) auto auto"><span class="hi" style="padding:12px 0" data-notr>${esc(nameOf(a))}</span><button class="b" data-i="${i}"${taught(a) ? '' : ' style="grid-column:span 2;margin-right:0"'}>${taught(a) ? 'Teach again' : 'Teach'}</button>${taught(a) ? `<button class="b" data-go="${i}" style="background:var(--ac);color:var(--acInk);font-weight:600">Start</button>` : ''}</div>`).join('')}<p class="msg" role="status">${msg || ''}</p>`);
+// one taught mantra is enough. Only taught ones are listed, the rest wait behind one button. With none taught it goes straight to the lesson
+function voiceSheet(msg, more) {
+  stopEar(); unhold(); const m = cur(), l = lists(m); if (!m.items) return taught(m) ? listen() : teach(m); if (!l.some(taught)) return teach(act(m));
+  sheet(`<h2>Count by voice</h2><p class="sm dim">${more ? 'Pick a mantra to teach.' : 'Press Start, put the phone down and chant.'}</p>${l.map((a, i) => !more === !taught(a) ? '' : `<div class="opt" style="grid-template-columns:minmax(0,1fr) auto auto"><span class="hi" style="padding:12px 0" data-notr>${esc(nameOf(a))}</span><button class="b" data-i="${i}"${taught(a) ? '' : ' style="grid-column:span 2;margin-right:0"'}>${taught(a) ? 'Teach again' : 'Teach'}</button>${taught(a) ? `<button class="b" data-go="${i}" style="background:var(--ac);color:var(--acInk);font-weight:600">Start</button>` : ''}</div>`).join('')}<p class="msg" role="status">${msg || ''}</p>${!more && l.some(a => !taught(a)) ? '<button class="b" id="vs-m">Teach another mantra</button>' : ''}`); if ($('vs-m')) $('vs-m').onclick = () => voiceSheet('', true);
   $('sbox').querySelectorAll('[data-i]').forEach(b => b.onclick = () => teach(l[+b.dataset.i])); $('sbox').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const a = l[+b.dataset.go]; if (act(m).id !== a.id) chosen = { d: today(), id: a.id }; closeSheet(); renderAll(); listen(); });
 }
 // in a list, voice goes only through the mantras it has been taught, unless the person picks another
@@ -684,7 +684,7 @@ function teach(a) {
     closeMic(); n = -1; label();
     if (p.bad) { $('vt-m').textContent = p.bad === 'short' ? 'That was too quiet to learn from. Move closer to the phone and try again.' : 'Those didn\'t match each other. Chant each one the same way, and tap right after it ends.'; return; }
     prints[a.name] = p; let ok = true; try { localStorage.setItem(VKEY, JSON.stringify(prints)); } catch (e) { ok = false; }
-    if (cur().items) return voiceSheet(ok ? 'Ready. Press Start, put the phone down and chant.' : 'Ready for now, but this device had no room to remember it.'); closeSheet(); listen();
+    if (cur().items) return voiceSheet(ok ? 'Your voice is saved for this mantra.' : 'Ready for now, but this device had no room to remember it.'); closeSheet(); listen();
   };
 }
 const QUIET = 5 * 60e3; // stops by itself after five minutes without a chant, so the microphone is never left on
