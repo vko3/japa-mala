@@ -4,4 +4,6 @@
     <string name="title_activity_main">Japa Mala</string>
     <string name="package_name">com.japasadhana.mala</string>
     <string name="custom_url_scheme">com.japasadhana.mala</string>
+    <string name="widget_open">Open the app to begin</string>
+    <string name="widget_about">Today\'s count, tithi and next Ekadashi or festival</string>
 </resources>

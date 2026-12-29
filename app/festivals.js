@@ -55,7 +55,7 @@
       nm = nx;
     }
     // Makar Sankranti: the Sun enters Makara. After sunset it is kept the next day
-    for (let i = 0; i < 2; i++) { const y = P.reach('sun', 270, from + ((270 - P.F.sun(from) + 360) % 360) / .9856 * D - (i ? 0 : 365.25 * D)), k = P.localKey(y, c.tz), s = P.sun(k, c); out.push({ kind: 'fest', id: 'makar', name: 'Makar Sankranti', note: 'Also Pongal, Uttarayan and Lohri season', sug: 'ॐ सूर्याय नमः', date: s && y > s.set ? P.addDays(k, 1) : k }); }
+    for (let i = 0; i < 2; i++) { const y = P.reach('sun', 270, from + ((270 - P.F.sun(from) + 360) % 360) / .9856 * D - (i ? 0 : 365.25 * D)), k = P.localKey(y, c.tz), s = P.sun(k, c); out.push({ kind: 'fest', id: 'makar', name: 'Makar Sankranti', note: 'Also Pongal and Uttarayan', sug: 'ॐ सूर्याय नमः', date: s && y > s.set ? P.addDays(k, 1) : k }); }
     const seen = new Set(); return out.sort((a, b) => a.date < b.date ? -1 : 1).filter(x => { const q = x.id + x.date; return !seen.has(q) && seen.add(q); });
   }
   root.Festivals = { list }; if (typeof module !== 'undefined') module.exports = root.Festivals;

@@ -1,0 +1,234 @@
+package com.japasadhana.mala;
+
+import android.app.Activity;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
+import android.content.ContentResolver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.OpenableColumns;
+import androidx.activity.result.ActivityResult;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Two things the web part can't do: keep one backup file up to date in a place the person picked (Google Drive or any other), and the
+ * Home screen widget. The place is remembered in its own file, which Android's backup leaves out, because it only works on this phone.
+ */
+@CapacitorPlugin(name = "Mala")
+public class MalaPlugin extends Plugin {
+
+    static final String PREFS = "MalaLocal";
+    private static final int KEEP = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+    private static final int MAX = 20 * 1024 * 1024;
+    private final ExecutorService work = Executors.newSingleThreadExecutor();
+
+    private SharedPreferences prefs() {
+        return getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    private ContentResolver files() {
+        return getContext().getContentResolver();
+    }
+
+    /* ---------- backup file ---------- */
+
+    @PluginMethod
+    public void state(PluginCall call) {
+        call.resolve(new JSObject().put("on", prefs().contains("uri")).put("name", prefs().getString("name", "")));
+    }
+
+    /** Opens Android's own save screen, where the person picks Google Drive or another place. */
+    @PluginMethod
+    public void create(PluginCall call) {
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json").putExtra(Intent.EXTRA_TITLE, call.getString("name", "Japa Mala backup.json"));
+        startActivityForResult(call, i, "created");
+    }
+
+    @ActivityCallback
+    private void created(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        Uri uri = picked(result);
+        if (uri == null) {
+            call.resolve(new JSObject().put("cancelled", true));
+            return;
+        }
+        remember(uri);
+        call.resolve(new JSObject().put("cancelled", false));
+    }
+
+    /** Opens a backup. If the file can also be written, it becomes the one that is kept up to date. */
+    @PluginMethod
+    public void open(PluginCall call) {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[] { "application/json", "text/plain", "application/octet-stream" });
+        startActivityForResult(call, i, "opened");
+    }
+
+    @ActivityCallback
+    private void opened(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        Uri uri = picked(result);
+        if (uri == null) {
+            call.resolve(new JSObject().put("cancelled", true));
+            return;
+        }
+        work.execute(() -> {
+            try {
+                call.resolve(new JSObject().put("cancelled", false).put("text", read(uri)).put("uri", uri.toString()));
+            } catch (Exception e) {
+                call.reject("unreadable", e);
+            }
+        });
+    }
+
+    /** Called once the opened file has proved to be a real backup. */
+    @PluginMethod
+    public void link(PluginCall call) {
+        Uri uri = Uri.parse(call.getString("uri", ""));
+        call.resolve(new JSObject().put("on", canWrite(uri) && remember(uri)));
+    }
+
+    @PluginMethod
+    public void write(PluginCall call) {
+        String at = prefs().getString("uri", null), text = call.getString("text", "");
+        if (at == null || text.isEmpty()) {
+            call.reject("off");
+            return;
+        }
+        work.execute(() -> {
+            try {
+                Uri uri = Uri.parse(at);
+                byte[] b = text.getBytes(StandardCharsets.UTF_8);
+                try (OutputStream o = out(uri)) {
+                    o.write(b);
+                }
+                call.resolve();
+            } catch (Exception e) {
+                call.reject("not saved", e);
+            }
+        });
+    }
+
+    @PluginMethod
+    public void off(PluginCall call) {
+        forget(null);
+        call.resolve();
+    }
+
+    private Uri picked(ActivityResult r) {
+        return r.getResultCode() == Activity.RESULT_OK && r.getData() != null ? r.getData().getData() : null;
+    }
+
+    private boolean remember(Uri uri) {
+        try {
+            files().takePersistableUriPermission(uri, KEEP);
+        } catch (SecurityException e) {
+            return false; // the place gives access for this moment only
+        }
+        forget(uri);
+        prefs().edit().putString("uri", uri.toString()).putString("name", name(uri)).apply();
+        return true;
+    }
+
+    private void forget(Uri but) {
+        String old = prefs().getString("uri", null);
+        prefs().edit().remove("uri").remove("name").apply();
+        if (old != null && (but == null || !old.equals(but.toString()))) try {
+            files().releasePersistableUriPermission(Uri.parse(old), KEEP);
+        } catch (SecurityException e) {
+            // already gone
+        }
+    }
+
+    private boolean canWrite(Uri uri) {
+        return getContext().checkCallingOrSelfUriPermission(uri, Intent.FLAG_GRANT_WRITE_URI_PERMISSION) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    private String name(Uri uri) {
+        try (Cursor c = files().query(uri, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null)) {
+            return c != null && c.moveToFirst() && !c.isNull(0) ? c.getString(0) : "";
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** "wt" empties the file first. Without it a shorter backup would leave old text at the end, so a place that has neither mode fails. */
+    private OutputStream out(Uri uri) throws IOException {
+        for (String mode : new String[] { "wt", "rwt" }) {
+            try {
+                OutputStream o = files().openOutputStream(uri, mode);
+                if (o != null) return o;
+            } catch (IllegalArgumentException | UnsupportedOperationException e) {
+                // try the next one
+            }
+        }
+        throw new IOException("can't be written");
+    }
+
+    private String read(Uri uri) throws IOException {
+        try (InputStream in = files().openInputStream(uri)) {
+            if (in == null) throw new IOException("empty");
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            byte[] b = new byte[16384];
+            for (int n; (n = in.read(b)) > 0; ) {
+                o.write(b, 0, n);
+                if (o.size() > MAX) throw new IOException("too large");
+            }
+            return new String(o.toByteArray(), StandardCharsets.UTF_8);
+        }
+    }
+
+    /* ---------- widget ---------- */
+
+    /** What the widget shows, prepared by the app. */
+    @PluginMethod
+    public void widget(PluginCall call) {
+        prefs().edit().putString("widget", call.getString("data", "")).apply();
+        MalaWidget.refresh(getContext());
+        call.resolve();
+    }
+
+    /** Asks the Home screen to add the widget. Some launchers don't allow it, and then the person adds it by hand. */
+    @PluginMethod
+    public void pin(PluginCall call) {
+        AppWidgetManager m = AppWidgetManager.getInstance(getContext());
+        boolean asked = m.isRequestPinAppWidgetSupported() && m.requestPinAppWidget(new ComponentName(getContext(), MalaWidget.class), null, null);
+        call.resolve(new JSObject().put("asked", asked));
+    }
+
+    @PluginMethod
+    public void info(PluginCall call) {
+        call.resolve(new JSObject().put("phone", Build.MANUFACTURER + " " + Build.MODEL).put("android", Build.VERSION.RELEASE).put("version", BuildInfo.version(getContext())));
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        work.shutdown();
+    }
+
+    private static final class BuildInfo {
+
+        static String version(Context c) {
+            try {
+                return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+            } catch (Exception e) {
+                return "";
+            }
+        }
+    }
+}

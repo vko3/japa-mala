@@ -17,7 +17,7 @@ shutil.copy(nm + '@capacitor/core/dist/capacitor.js', out + '/capacitor.js'); sh
 h = open(out + '/index.html').read()
 h, n = re.subn(r'<link rel="stylesheet" href="https://fonts\.googleapis[^>]*>', '<link rel="stylesheet" href="fonts.css">', h); assert n == 1
 h = re.sub(r'<meta name="claude:search"[^>]*>\n', '', h)
-a = '<script src="astronomy.js">'; assert h.count(a) == 1; h = h.replace(a, '<script src="capacitor.js"></script><script src="native.js"></script>' + a)
+a = '<script src="hindi.js">'; assert h.count(a) == 1; h = h.replace(a, '<script src="capacitor.js"></script><script src="native.js"></script>' + a)
 open(out + '/index.html', 'w').write(h)
 assert 'https://' not in re.sub(r'http://www\.w3\.org\S*', '', h), 'the app must not load anything from the internet'
 open(out + '/update.html', 'w').write('<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="margin:0;background:#0d2233;color:#fff;font:18px/1.5 sans-serif;padding:80px 24px"><h1 style="font-size:28px">One quick update is needed</h1><p>Japa Mala uses Android System WebView, and the one on this phone is too old. Open the Play Store, search for Android System WebView, update it, then open Japa Mala again. Your counts are safe.</p>')

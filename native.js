@@ -2,7 +2,7 @@
 // Loaded before the app's own scripts; the web version does not include this file.
 (function () {
   const cap = window.capacitorExports, reg = n => cap.registerPlugin(n);
-  const Preferences = reg('Preferences'), Notify = reg('LocalNotifications'), Geo = reg('Geolocation'), Files = reg('Filesystem'), Share = reg('Share'), App = reg('App'), Awake = reg('KeepAwake');
+  const Preferences = reg('Preferences'), Notify = reg('LocalNotifications'), Geo = reg('Geolocation'), Files = reg('Filesystem'), Share = reg('Share'), App = reg('App'), Awake = reg('KeepAwake'), Mala = reg('Mala');
   const KEY = 'japa.data';
   document.documentElement.classList.add('native');
 
@@ -27,13 +27,15 @@
   try { Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => { await Awake.keepAwake(); return { release: () => Awake.allowSleep() }; } } }); } catch (e) {}
 
   /* reminders */
-  const DAILY = 1, EK = 100, EKN = 12;
-  let api = null, chain = Promise.resolve(), later;
+  let api = null;
+  const DAILY = 1, EK = 100, EKN = 12, FE = 300, FEN = 30;
+  const tr = t => api ? api.T(t) : t;
+  let chain = Promise.resolve(), later;
   const allowed = async ask => { let p = await Notify.checkPermissions(); if (p.display !== 'granted' && ask) p = await Notify.requestPermissions(); return p.display === 'granted'; };
   // Android fixes a channel's sound when it is made, so the conch and the phone's own sound each have a channel
   const channel = async () => {
     const conch = !!window.CONCH && api.S.meta.set.nsound !== 'phone', id = conch ? 'japa-conch' : 'japa';
-    await Notify.createChannel({ id, name: conch ? 'Reminders with conch' : 'Reminders with your phone\'s sound', importance: 4, visibility: 1, ...(conch ? { sound: 'conch.mp3' } : {}) }); return id;
+    await Notify.createChannel({ id, name: tr(conch ? 'Reminders with conch' : 'Reminders with your phone\'s sound'), importance: 4, visibility: 1, ...(conch ? { sound: 'conch.mp3' } : {}) }); return id;
   };
   const drop = ids => Notify.cancel({ notifications: ids.map(id => ({ id })) });
   const ekIds = Array.from({ length: EKN }, (_, i) => EK + i);
@@ -57,7 +59,7 @@
     for (let i = 0; i < AHEAD; i++) {
       const k = api.addDays(t, i), [y, m, d] = k.split('-').map(Number), at = new Date(y, m - 1, d, h, mi, 0); if (!api.planned(k) || at <= new Date() || (i === 0 && done)) continue;
       let [title, body] = list[Math.floor(Date.UTC(y, m - 1, d) / 864e5) % list.length]; if (i === 0 && base === EVE && run > 1) body = 'You have chanted ' + run + ' days in a row. Keep it going with a mala.';
-      out.push({ id: base + i, channelId, title, body, schedule: { at, allowWhileIdle: true } });
+      out.push({ id: base + i, channelId, title: tr(title), body: tr(body), schedule: { at, allowWhileIdle: true } });
     }
     // ask for exact alarms only when the person presses the button, not each time the app opens
     const isExactNotification = ask || (await Notify.checkExactNotificationSetting()).exact_alarm === 'granted';
@@ -68,11 +70,57 @@
     const channelId = await channel(), out = []; await drop(ekIds);
     for (const v of api.upcoming('ekadashi').slice(0, EKN)) {
       const k = api.vdate(v), [y, m, d] = api.addDays(k, -1).split('-').map(Number), at = new Date(y, m - 1, d, 20, 0, 0);
-      if (at > new Date()) out.push({ id: EK + out.length, channelId, title: 'Tomorrow is ' + v.name, body: 'Fast on ' + api.dshort(k) + '. Break it ' + api.parTxt(v) + ', ' + api.city().name + '.', schedule: { at, allowWhileIdle: true }, isExactNotification: false });
+      if (at > new Date()) out.push({ id: EK + out.length, channelId, title: tr('Tomorrow is ' + v.name), body: tr('Fast on ' + api.dshort(k) + '. Break it ' + api.parTxt(v)) + ', ' + tr(api.city().name), schedule: { at, allowWhileIdle: true }, isExactNotification: false });
     }
     if (out.length) await Notify.schedule({ notifications: out }); return out.length;
   }
-  const labels = () => { const s = api.S.meta.set; document.getElementById('rday').textContent = s.nDaily ? 'Turn off daily reminder' : 'Turn on daily reminder'; document.getElementById('reve').textContent = s.nEve ? 'Turn off evening check' : 'Turn on evening check'; document.getElementById('rek').textContent = s.nEk ? 'Turn off Ekadashi reminders' : 'Turn on Ekadashi reminders'; };
+  // festivals: 6 pm the evening before
+  const feIds = Array.from({ length: FEN }, (_, i) => FE + i);
+  async function setFestivals() {
+    const channelId = await channel(), out = []; await drop(feIds);
+    for (const v of api.upcoming('fest').slice(0, FEN)) {
+      const [y, m, d] = api.addDays(v.date, -1).split('-').map(Number), at = new Date(y, m - 1, d, 18, 0, 0);
+      if (at > new Date()) out.push({ id: FE + out.length, channelId, title: tr('Tomorrow is ' + v.name), body: tr(v.note) + (v.sug ? '. ' + v.sug : ''), schedule: { at, allowWhileIdle: true }, isExactNotification: false });
+    }
+    if (out.length) await Notify.schedule({ notifications: out }); return out.length;
+  }
+
+  /* backup: one file, in the place the person picked. Written when they leave the app and when it opens, if anything changed since */
+  let bk = false, last0 = '', busy = null;
+  const sum = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return t.length + '.' + h; };
+  const plain = t => t.replace(/"(saved|lastBackup)": ?("[^"]*"|\d+),?/g, ''); // the time of saving is not a change
+  async function save(force) {
+    if (!bk || !api || busy) return; const t = api.backup(), k = sum(plain(t)); if (!force && k === last0) return;
+    busy = Mala.write({ text: t }).then(() => { last0 = k; try { localStorage.setItem('japa.bk', k); } catch (e) {} api.bkDone(true); return true; }, () => { api.bkDone(false); return false; }).finally(() => { busy = null; }); return busy;
+  }
+  const backupApi = {
+    on: async () => { const r = await Mala.create({ name: 'Japa Mala backup.json' }); if (r.cancelled) return null; if (!(await Mala.state()).on) throw new Error('place'); bk = true; const ok = await save(true); if (!ok) { bk = false; await Mala.off(); } return { ok }; },
+    off: async () => { bk = false; await Mala.off(); },
+    open: async () => { const r = await Mala.open(); return r.cancelled ? null : r; },
+    link: async uri => { bk = (await Mala.link({ uri })).on; if (bk) await save(true); return bk; }
+  };
+  try { last0 = localStorage.getItem('japa.bk') || ''; } catch (e) {}
+
+  /* Home screen widget: the app prepares what it shows, in the chosen language, with enough days ahead for when the app stays closed */
+  let wlast = '', wt, pics = {};
+  async function symbol(k) {
+    if (pics[k]) return pics[k]; const svg = window.SYMBOLS.svg(k).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" color="#f6f1e6" ').replace(/var\([^)]*\)/g, '#0d2233');
+    const i = new Image(); await new Promise((r, j) => { i.onload = r; i.onerror = j; i.src = 'data:image/svg+xml,' + encodeURIComponent(svg); }); const c = document.createElement('canvas'); c.width = c.height = 192; c.getContext('2d').drawImage(i, 0, 0, 192, 192); return pics[k] = c.toDataURL('image/png').split(',')[1];
+  }
+  let ahead = null; // tithi at sunrise for the next 45 days, and the days to come. Worked out again only when the day, place or language changes
+  function days() {
+    const c = api.city(), t = api.today(), key = [t, c.lat, c.lon, api.S.meta.set.trad, tr('Settings')].join(); if (ahead?.key === key) return ahead; const tithi = {};
+    for (let i = 0; i < 45; i++) { const k = api.addDays(t, i), s = api.P.sun(k, c); if (s) { const n = Math.floor(api.P.F.tithi(s.rise) / 12); tithi[k] = tr((n < 15 ? 'Shukla ' : 'Krishna ') + api.P.tithiName(n)); } }
+    const list = [...api.upcoming('ekadashi').slice(0, 6).map(v => [api.vdate(v), v.name]), ...api.upcoming('fest').slice(0, 8).map(v => [v.date, v.name])].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([date, n]) => ({ date, text: tr(n) + ', ' + api.dshort(date), today: tr('Today: ' + n) }));
+    return ahead = { key, tithi, days: list };
+  }
+  async function widget() {
+    if (!api) return; const m = api.cur(), n = api.want(m), g = d => tr(n ? d + ' of ' + n + ' malas' : d === 1 ? '1 mala today' : d + ' malas today'), a = days();
+    const o = { date: api.today(), name: api.nameOf(m), count: api.got(m, api.today()).toLocaleString('en-IN'), goal: g(api.malasDone(m)), goal0: g(0), bg: api.wall().getPropertyValue('--bg').trim(), symbol: await symbol(api.symOf(api.act())), tithi: a.tithi, days: a.days }, t = JSON.stringify(o);
+    if (t === wlast) return; wlast = t; await Mala.widget({ data: t });
+  }
+  const showWidget = ms => { clearTimeout(wt); wt = setTimeout(() => widget().catch(() => {}), ms); };
+  const labels = () => { const s = api.S.meta.set; document.getElementById('rday').textContent = s.nDaily ? 'Turn off daily reminder' : 'Turn on daily reminder'; document.getElementById('reve').textContent = s.nEve ? 'Turn off evening check' : 'Turn on evening check'; document.getElementById('rek').textContent = s.nEk ? 'Turn off Ekadashi reminders' : 'Turn on Ekadashi reminders'; document.getElementById('rfe').textContent = s.nFe ? 'Turn off festival reminders' : 'Turn on festival reminders'; };
   const press = async (btn, f) => { btn.disabled = true; try { await f(); } catch (e) { api.msg('That reminder couldn\'t be set. Check that notifications are allowed for this app in your phone\'s settings.'); } btn.disabled = false; labels(); };
 
   // reminder changes run one after another, so an update and a press never set the same alarm twice
@@ -84,10 +132,18 @@
   }
 
   window.NATIVE = {
-    start(a) { api = a; labels(); refresh(); },
-    changed() { if (!api) return; clearTimeout(later); later = setTimeout(refresh, 1500); },
+    backup: backupApi,
+    start(a) { api = a; labels(); refresh(); showWidget(1500); Mala.state().then(r => { bk = r.on; api.bkSet(bk); return save(); }).catch(() => {}); },
+    changed() { if (!api) return; clearTimeout(later); later = setTimeout(refresh, 1500); showWidget(2500); },
+    addWidget: async () => (await Mala.pin()).asked,
+    info: () => Mala.info(),
     daily: (a, btn) => press(btn, () => toggle(a, 'nDaily', MORN, setDaily, 'Daily reminder is off.', () => 'You\'ll be reminded ' + a.daysText() + ' at ' + a.S.meta.set.rtime + '.')),
     evening: (a, btn) => press(btn, () => toggle(a, 'nEve', EVE, setEvening, 'Evening check is off.', () => 'I\'ll check ' + a.daysText() + ' at ' + a.S.meta.set.etime + ', only if your sankalp isn\'t complete.')),
+    festivals: (a, btn) => press(btn, async () => {
+      if (a.S.meta.set.nFe) { a.setMeta(m => m.set.nFe = 0); await inTurn(() => drop(feIds)); a.msg('Festival reminders are off.'); return; }
+      if (!await allowed(true)) { a.msg('Notifications are off for this app. Turn them on in your phone\'s settings, then try again.'); return; }
+      await inTurn(setFestivals); a.setMeta(m => m.set.nFe = 1); a.msg('On for the festivals of the next 12 months, at about 6 pm the evening before. Opening the app keeps this going.');
+    }),
     ekadashi: (a, btn) => press(btn, async () => {
       if (a.S.meta.set.nEk) { a.setMeta(m => m.set.nEk = 0); await inTurn(() => drop(ekIds)); a.msg('Ekadashi reminders are off.'); return; }
       if (!await allowed(true)) { a.msg('Notifications are off for this app. Turn them on in your phone\'s settings, then try again.'); return; }
@@ -100,11 +156,11 @@
   function refresh() {
     clearTimeout(later); if (!api) return;
     inTurn(async () => {
-      const s = api.S.meta.set, key = JSON.stringify([s.nDaily, s.rtime, api.rdays(), api.doneToday(), s.nEve, s.etime, s.nEk, s.nsound, s.city, s.trad, new Date().toDateString()]);
-      if (key === last || (!s.nDaily && !s.nEve && !s.nEk)) return;
-      if (!await allowed(false)) return; if (s.nDaily) await setDaily(false); if (s.nEve) await setEvening(false); if (s.nEk) await setEkadashi(); last = key;
+      const s = api.S.meta.set, key = JSON.stringify([s.nDaily, s.rtime, api.rdays(), api.doneToday(), s.nEve, s.etime, s.nEk, s.nFe, tr('Settings'), s.nsound, s.city, s.trad, new Date().toDateString()]);
+      if (key === last || (!s.nDaily && !s.nEve && !s.nEk && !s.nFe)) return;
+      if (!await allowed(false)) return; if (s.nDaily) await setDaily(false); if (s.nEve) await setEvening(false); if (s.nEk) await setEkadashi(); if (s.nFe) await setFestivals(); last = key;
     }).catch(() => {});
   }
   App.addListener('backButton', () => { if (!api || !api.back()) App.minimizeApp(); });
-  App.addListener('appStateChange', e => { refresh(); });
+  App.addListener('appStateChange', e => { refresh(); if (!e.isActive) save(); widget().catch(() => {}); });
 })();

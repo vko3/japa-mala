@@ -1,14 +1,17 @@
 {
-const NATIVE = window.NATIVE || null; // set only inside the Android app
+const BEADS_ = window.BEADS, NATIVE = window.NATIVE || null; // set only inside the Android app
 const $ = id => document.getElementById(id), P = window.Panchang, KEY = 'japa.v1', BEADS = 108;
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const nf = n => Number(n).toLocaleString('en-IN');
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const hindi = () => HINDI.on, LOC = () => hindi() ? 'hi-IN-u-nu-latn' : 'en-AU', T = HINDI.T;
+// 5:30 am, or सुबह 5:30
+const clock = (d, tz) => { const [h, m] = d.toLocaleTimeString('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit' }).split(':'), n = +h % 24, t = (n % 12 || 12) + ':' + m; return (hindi() ? (n < 4 ? 'रात' : n < 12 ? 'सुबह' : n < 16 ? 'दोपहर' : n < 20 ? 'शाम' : 'रात') + ' ' + t : t + (n < 12 ? ' am' : ' pm')).replace(/ /g, '\u00a0'); };
 const clone = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- state: saved counts (base) + changes not yet saved (delta) ---------- */
 const guess = () => { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; return CITIES.find(c => c.tz === tz) || CITIES.find(c => c.tz.split('/')[0] === tz.split('/')[0]) || CITIES[0]; };
-const DEF = { at: 0, cur: 'm1', mantras: [{ id: 'm1', name: 'ॐ नमः शिवाय', goal: 1, target: 125000, carry: 0 }], set: { wall: 'kailash', sound: 'both', vib: '1', trad: 'smarta', mstyle: 'pm', lang: 'both', autob: '0', off: {}, dmin: '10', dpat: 'calm', ddr: '1', rtime: '06:00', rdays: '1111111', etime: '20:30', nsound: 'conch', city: null, lastBackup: 0, reminded: {} } };
+const DEF = { at: 0, cur: 'm1', mantras: [{ id: 'm1', name: 'ॐ नमः शिवाय', goal: 1, target: 125000, carry: 0 }], set: { wall: 'kailash', sound: 'both', vib: '1', trad: 'smarta', mstyle: 'pm', lang: 'both', autob: '0', off: {}, dmin: '10', dpat: 'calm', ddr: '1', rtime: '06:00', rdays: '1111111', etime: '20:30', nsound: 'conch', beads: 'auto', ui: '', city: null, lastBackup: 0, reminded: {} } };
 let S = { base: {}, delta: {}, meta: clone(DEF) };
 try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.meta) S = { base: x.base || {}, delta: x.delta || {}, meta: { ...clone(DEF), ...x.meta, set: { ...DEF.set, ...x.meta.set } } }; } catch (e) {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -73,13 +76,23 @@ function sound(bell) {
 const buzz = p => { if (S.meta.set.vib === '1') try { navigator.vibrate?.(p); } catch (e) {} };
 
 /* ---------- mala ---------- */
-{
-  let o = `<defs><radialGradient id="dg" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="var(--d1)"/><stop offset="1" stop-color="var(--d2)"/></radialGradient></defs><circle cx="180" cy="172" r="140" fill="url(#dg)"/><circle cx="180" cy="172" r="158" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.4"/>`;
-  for (let i = 0; i < BEADS; i++) { const a = Math.PI / 2 + (i + 1) * 2 * Math.PI / (BEADS + 1); o += `<circle class="bd" cx="${(180 + 158 * Math.cos(a)).toFixed(1)}" cy="${(172 + 158 * Math.sin(a)).toFixed(1)}" r="${(i + 1) % 27 ? 4.3 : 6}"/>`; }
-  o += `<path d="M180 338V352" stroke="var(--ac)" stroke-width="4"/><path d="M172 352H188L193 398Q180 404 167 398Z" fill="var(--ac)"/><path d="M174 360L171 398M180 358V400M186 360L189 398" stroke="rgba(0,0,0,.3)" stroke-width="1.2"/><circle cx="180" cy="330" r="10" fill="var(--ac)" stroke="rgba(0,0,0,.35)"/><g id="sym"></g><text class="n" x="180" y="237" id="cnt">0</text><text class="u" x="180" y="265" id="cntu">of 108</text>`;
-  $('mala').innerHTML = o;
+const AT = [...Array(BEADS)].map((_, i) => { const a = Math.PI / 2 + (i + 1) * 2 * Math.PI / (BEADS + 1); return [180 + 158 * Math.cos(a), 172 + 158 * Math.sin(a), (i + 1) % 27 ? 4.7 : 6.2, (a * 180 / Math.PI + 90) % 360]; });
+const spot = ([x, y, r, a], k = 1) => `transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)}) scale(${(r * k / 10).toFixed(3)})"`;
+$('mala').innerHTML = `<defs><radialGradient id="dg" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="var(--d1)"/><stop offset="1" stop-color="var(--d2)"/></radialGradient><g id="bdefs"></g></defs><circle cx="180" cy="172" r="140" fill="url(#dg)"/><circle cx="180" cy="172" r="158" fill="none" stroke="var(--thread)" stroke-width="1.6"/><g id="mbeads"></g><path d="M180 338V352" stroke="var(--thread)" stroke-width="4"/><path d="M172 352H188L193 398Q180 404 167 398Z" fill="var(--thread)"/><path d="M174 360L171 398M180 358V400M186 360L189 398" stroke="rgba(0,0,0,.3)" stroke-width="1.2"/><rect x="171" y="349" width="18" height="6" rx="3" fill="#d8a53a" stroke="rgba(0,0,0,.35)"/><g id="guru"></g><g id="sym"></g><text class="n" x="180" y="237" id="cnt">0</text><text class="u" x="180" y="265" id="cntu">of 108</text><g id="curb"></g>`;
+let beads = [], beadKind = '';
+const kindOf = a => { const k = S.meta.set.beads; return k === 'plain' || BEADS_.list[k] ? k : BEADS_.of(symOf(a)); };
+function renderBeads(a) {
+  const k = kindOf(a); if (k === beadKind) return; beadKind = k; lastB = -1; const plain = k === 'plain';
+  $('bdefs').innerHTML = plain ? '' : BEADS_.defs(k); $('app').style.setProperty('--thread', plain ? 'var(--ac)' : BEADS_.thread(k));
+  $('mbeads').innerHTML = AT.map(p => plain ? `<circle class="bd" r="${p[2]}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}"/>` : `<g ${spot(p)}><use class="bd" href="#bd0" x="-11" y="-11" width="22" height="22"/></g>`).join('');
+  $('guru').innerHTML = plain ? '<circle cx="180" cy="330" r="10" fill="var(--ac)" stroke="rgba(0,0,0,.35)"/>' : `<g ${spot([180, 330, 11, 0])}><use href="#bd1" x="-11" y="-11" width="22" height="22"/></g>`; beads = [...document.querySelectorAll('#mbeads .bd')];
 }
-const beads = [...document.querySelectorAll('.bd')];
+let lastB = -1;
+function drawBeads(b) { // only beads that change are touched, so fast tapping stays smooth
+  const plain = beadKind === 'plain'; if (b === lastB) return;
+  const from = lastB < 0 ? 0 : Math.min(b, lastB), to = lastB < 0 ? BEADS : Math.max(b, lastB); for (let i = from; i < to; i++) plain ? beads[i].classList.toggle('on', i < b) : beads[i].setAttribute('href', i < b ? '#bd1' : '#bd0');
+  lastB = b; const p = AT[b - 1]; $('curb').innerHTML = !b ? '' : plain ? `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="7" fill="var(--lit)" stroke="var(--ac)" stroke-width="2.6"/>` : `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="12.500" fill="rgba(0,0,0,.45)"/><g ${spot(p, 10.6 / p[2])}><use href="#bd1" x="-11" y="-11" width="22" height="22"/></g>`;
+}
 // beads run from the last "start the round again"; a finished mala shows full for a moment, then goes back to 0
 let full = 0, fullT;
 const offs = m => { const o = S.meta.set.off?.[m.id]; return o && o.d === today() ? o.n : 0; };
@@ -104,23 +117,23 @@ let shown = '';
 function renderName() { // the mantra being chanted, and in a set where it sits
   const m = cur(), a = act(m), w = wordsHtml(a); $('mname').innerHTML = `<span data-notr>${esc(nameOf(a))}</span><svg viewBox="0 0 14 14"><path d="M2 4l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
   $('mtext').innerHTML = w; $('mtext').hidden = !w; $('mset').hidden = !m.items; if (m.items) $('mset').innerHTML = `<span data-notr>${esc(m.name)}</span>${live(m).map(x => `<i class="${x.id === a.id ? 'on' : rounds(x) >= x.n * Math.max(1, need(m)) ? 'ok' : ''}"></i>`).join('')}<span>${live(m).indexOf(a) + 1} of ${live(m).length}</span>`;
-  renderSym(); shown = a.id + rounds(a); renderBeads(a);
+  renderSym(); shown = a.id + rounds(a); renderBeads(a); if (ear && !hold && ear.a !== a.id) ear.aim?.();
 }
 function renderCount() {
   const m = cur(), a = act(m), t = got(m, today()), b = full ? BEADS : pos(a), malas = malasDone(m), k = skDay(m), n = want(m);
   if (m.items && shown !== a.id + rounds(a)) renderName();
-  beads.forEach((e, i) => e.setAttribute('class', 'bd' + (i < b ? ' on' : '') + (i === b - 1 ? ' cur' : '')));
+  drawBeads(b);
   $('cnt').textContent = b; $('cntu').textContent = b === BEADS ? 'mala complete' : 'of 108';
   $('n-today').textContent = nf(t);
   $('n-goal').textContent = n ? malas + ' of ' + n : malas; $('n-gl').textContent = (n ? 'rounds' : 'rounds, all day') + (k ? ', day ' + k + ' of ' + m.sk.days : ' today').replace(n ? '' : ' today', ''); renderMalas(); $('n-life').textContent = nf(life(m));
 }
 // a finished mala shows full for a moment. In a set the next mantra then takes its place
 function unhold() { clearTimeout(fullT); const moved = hold; full = 0; hold = null; if (moved) renderName(); }
-function count() {
+function count(byVoice) { // by voice there is no bead tick, because the microphone would hear it
   unhold(); const m = cur(), a = act(m), before = malasDone(m); add(a.id, today(), 1); trail.push(a.id); if (trail.length > 500) trail.shift(); const r = malasDone(m), done = pos(a) === 0;
   if (done) { full = 1; if (m.items) { hold = a.id; if (chosen?.id === a.id) chosen = null; } fullT = setTimeout(() => { const was = hold; unhold(); renderCount(); if (was) { const x = act(m); if (x.id !== was && r !== want(m)) toast(nameOf(x)); } }, 1500); } renderCount();
   if (need(m) && r > before && r === want(m)) { const n = streak(); toast('Today\'s sankalp is complete' + (n > 1 ? '. ' + n + ' days in a row' : '')); }
-  if (done) { sound(true); buzz([90, 60, 160]); } else { sound(false); buzz(14); }
+  if (done) { sound(true); buzz([90, 60, 160]); } else { if (!byVoice && !ear) sound(false); buzz(14); }
 }
 /* A count is one finger touching the mala and lifting again. Not counted: taps away from the mala, swipes, a second finger that lands
    while one is down, and a bounce straight after a count. With the screen dimmed, anywhere in the dimmed area counts, for chanting with eyes closed. */
@@ -175,7 +188,7 @@ function sankalp() {
   unhold(); const m = cur(); let g = need(m), days = m.sk?.days || 0, path = ANU.some(a => a[0] === g && a[1] === days) ? 'anu' : /कृष्ण|krishna/i.test(m.name) ? 'hk' : 'daily'; if (path !== 'anu' && g && !PATHS[path][1].includes(g)) path = 'own';
   sheet(`<h2>Your sankalp</h2><p class="hi">${esc(nameOf(m))}</p><p class="sm dim">${m.items ? 'Here 1 round is the whole list once.' : '1 round is 1 mala of 108. Changes go up one full mala at a time.'}</p><div class="seg" id="sk-p">${Object.entries(PATHS).map(([k, p]) => `<button data-n="${k}">${p[0]}</button>`).join('')}</div><p class="sm" id="sk-w"></p>
   <p class="msg" style="font-weight:600">Each day I will chant</p><div class="seg" id="sk-g"></div><p id="sk-t"></p>
-  <p class="msg" style="font-weight:600">For</p><div class="seg" id="sk-d"></div>${life(m) ? '' : '<p class="msg" style="font-weight:600">Already counting elsewhere? Add your total</p>${totalPick('sk-c', 0)}'}<div class="seg"><button id="sk-s" style="background:var(--ac);color:var(--acInk);font-weight:600">Take this sankalp</button></div>`);
+  <p class="msg" style="font-weight:600">For</p><div class="seg" id="sk-d"></div>${life(m) ? '' : `<p class="msg" style="font-weight:600">Already counting elsewhere? Add your total</p>${totalPick('sk-c', 0)}`}<div class="seg"><button id="sk-s" style="background:var(--ac);color:var(--acInk);font-weight:600">Take this sankalp</button></div>`);
   const many = m.items ? setMalas(m) : 1, rd = n => nf(n) + (n === 1 ? ' round' : ' rounds');
   const mark = () => {
     $('sk-p').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === path)); $('sk-g').querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-pressed', path === 'anu' ? +b.dataset.g === g && +b.dataset.d === days : +b.dataset.g === g)); $('sk-d').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === days));
@@ -233,12 +246,12 @@ function light() {
   const run = () => {
     if (dio !== me) return; const t = (Date.now() - me.t0) / 1000, left = me.len + 3 - t; if (left <= 0) return endDiya(true);
     if (t < 3) { flame(t / 6, t); say('Settle in'); tip(0); } else { let u = (t - 3) % cyc, i = 0; while (u >= me.pat[i][1]) u -= me.pat[i++][1]; const [w, n] = me.pat[i], h = hgt(w, u / n); flame(h, t); $('ddot').setAttribute('cx', wx(me.pat, (t - 3) % cyc)); $('ddot').setAttribute('cy', wy(h)); say(w, Math.floor(u) + 1); tip(t - 3); }
-    const s = Math.min(me.len, Math.ceil(left)), x = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' left'; if ($('dtime').textContent !== x) $('dtime').textContent = x; requestAnimationFrame(run);
+    const s = Math.min(me.len, Math.ceil(left)), x = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' left'; if (me.left !== x) $('dtime').textContent = me.left = x; requestAnimationFrame(run);
   };
   // guidance: flame first, then eyes closed, then back
   const tip = t => { const p = t / me.len, x = me.len - t < 25 ? 'Slowly open your eyes and come back to the flame.' : p < .2 ? 'Rest your eyes on the flame. Let everything else fade.' : p < .4 ? 'When your mind feels calm, close your eyes and follow your breath.' : p < .7 ? 'If your mind wanders, open your eyes and come back to the flame.' : 'Nothing to do now. Just breathe.'; if (me.tip !== x) { me.tip = x; $('dtip').textContent = x; } };
   const cue = w => { if (S.meta.set.ddr !== '1' || !ac) return; try { const f = { 'Breathe in': 330, 'Breathe out': 220 }[w]; if (!f) return; const o = ac.createOscillator(), g = ac.createGain(), c = ac.currentTime; o.frequency.value = f; g.gain.setValueAtTime(.0001, c); g.gain.exponentialRampToValueAtTime(.12, c + .15); g.gain.exponentialRampToValueAtTime(.0001, c + 1.6); o.connect(g).connect(ac.destination); o.start(c); o.stop(c + 1.7); } catch (e) {} };
-  const say = (w, c) => { const x = c ? w + ' ' + c : w; if ($('dsay').textContent !== x) $('dsay').textContent = x; if (me.say !== w) { me.say = w; cue(w); if (w === 'Breathe in') buzz(20); else if (w === 'Breathe out') buzz([20, 80, 20]); } }; run();
+  const say = (w, c) => { const x = c ? w + ' ' + c : w; if (me.said !== x) $('dsay').textContent = me.said = x; if (me.say !== w) { me.say = w; cue(w); if (w === 'Breathe in') buzz(20); else if (w === 'Breathe out') buzz([20, 80, 20]); } }; run();
 }
 function endDiya(done) {
   if (dio) { const min = done ? Math.round(dio.len / 60) : Math.floor((Date.now() - dio.t0) / 60000); dio = null; if (min) add('_diya', today(), min); stopDrone(); try { lock?.release(); } catch (e) {} lock = null; if (done) dbell(); if (min) toast(min + (min === 1 ? ' minute' : ' minutes') + ' of breathing saved'); }
@@ -249,11 +262,11 @@ $('dchant').onclick = () => { $('diya').hidden = true; focus(true); };
 
 /* ---------- panchang view ---------- */
 let pkey = null, chNight = false;
-const tf = (ms, ref) => { if (!ms) return 'none'; const c = city(), s = new Date(ms).toLocaleTimeString('en-AU', { timeZone: c.tz, hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s/g, '\u00a0'); return ref && P.localKey(ms, c.tz) !== ref ? s + ', ' + dshort(P.localKey(ms, c.tz)) : s; };
+const tf = (ms, ref) => { if (!ms) return 'none'; const c = city(), s = clock(new Date(ms), c.tz); return ref && P.localKey(ms, c.tz) !== ref ? s + ', ' + dshort(P.localKey(ms, c.tz)) : s; };
 const D0 = k => new Date(k + 'T00:00:00Z');
-const dshort = k => D0(k).toLocaleDateString('en-AU', { timeZone: 'UTC', day: 'numeric', month: 'short' });
-const dlong = k => D0(k).toLocaleDateString('en-AU', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-const range = (x, ref) => { const a = tf(x.start, ref), b = tf(x.end, ref); return (a.slice(-2) === b.slice(-2) && a.length < 9 && b.length < 9 ? a.slice(0, -3) : a) + ' to ' + b; };
+const dshort = k => D0(k).toLocaleDateString(LOC(), { timeZone: 'UTC', day: 'numeric', month: hindi() ? 'long' : 'short' });
+const dlong = k => D0(k).toLocaleDateString(LOC(), { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const range = (x, ref) => { if (hindi()) { const a = tf(x.start, ref), b = tf(x.end, ref), p = a.split('\u00a0')[0]; return a + ' से ' + (!/,/.test(a) && b.startsWith(p + '\u00a0') ? b.slice(p.length + 1) : b); }  const a = tf(x.start, ref), b = tf(x.end, ref); return (a.slice(-2) === b.slice(-2) && a.length < 9 && b.length < 9 ? a.slice(0, -3) : a) + ' to ' + b; };
 const mname = m => (m.adhik ? 'Adhik ' : '') + P.MONTH[S.meta.set.mstyle === 'am' ? m.am : m.pm];
 const cityNow = () => P.localKey(Date.now(), city().tz);
 function moonSvg(deg) { // lit fraction from sun-moon angle; south of the equator the disc is mirrored
@@ -263,7 +276,7 @@ function moonSvg(deg) { // lit fraction from sun-moon angle; south of the equato
 }
 function renderPanchang() {
   const c = city(), now = Date.now(), k = pkey || cityNow(), isT = k === cityNow();
-  $('pdate').textContent = (isT ? 'Today, ' : '') + D0(k).toLocaleDateString('en-AU', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); $('pplace').textContent = c.name; $('pinput').value = k;
+  $('pdate').textContent = (isT ? 'Today, ' : '') + D0(k).toLocaleDateString(LOC(), { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: hindi() ? 'long' : 'short', year: 'numeric' }); $('pplace').textContent = c.name; $('pinput').value = k;
   const d = P.day(k, c); if (!d) { $('pbody').innerHTML = '<p>The sun doesn\'t both rise and set here on this date, so a panchang can\'t be worked out.</p>'; return; }
   const ti = isT ? d.tithi.find(x => now < x.end) || d.tithi[0] : d.tithi[0], deg = P.F.tithi(isT ? now : d.rise);
   const L = d.set - d.rise, y = t => ((t - d.rise) / L * 100).toFixed(2) + '%', h = x => ((x.end - x.start) / L * 100).toFixed(2) + '%';
@@ -301,16 +314,19 @@ function loadVrats() {
   let t = Date.now() - 20 * 864e5; for (let i = 0; i < 14; i++) { const l = P.lunation(t, c); vrats.push(...l.items); t = l.next; } return vrats;
 }
 const vdate = v => v.kind === 'ekadashi' ? v[S.meta.set.trad] : v.date;
-const upcoming = f => { const k = cityNow(); return loadVrats().filter(v => v.kind === f && vdate(v) >= k).sort((a, b) => vdate(a) < vdate(b) ? -1 : 1).slice(0, f === 'ekadashi' ? 25 : 26); };
+let fests = [], ffor = '';
+function loadFests() { const c = city(), id = [c.lat, c.lon, c.tz, cityNow()].join(); if (ffor !== id) { ffor = id; fests = Festivals.list(Date.now(), c, 13); } return fests; }
+const upcoming = f => { const k = cityNow(); return (f === 'fest' ? loadFests() : loadVrats()).filter(v => v.kind === f && vdate(v) >= k).sort((a, b) => vdate(a) < vdate(b) ? -1 : 1).slice(0, f === 'ekadashi' ? 25 : 26); };
 const par = v => S.meta.set.trad === 'vaish' ? v.pVaish : v.pSmarta;
 const parTxt = v => { const p = par(v); return dshort(P.localKey(p.start, city().tz)) + ', ' + (p.end ? range(p) : 'after sunrise at ' + tf(p.start)); };
 function renderVrat() {
   $('vnote').textContent = 'For ' + city().name + ', next 12 months. ' + (S.meta.set.trad === 'vaish' ? 'Vaishnava temple dates.' : 'The dates most households in India keep.');
   const list = upcoming(vfilter), e = upcoming('ekadashi')[0];
   if (e) { const n = Math.round((D0(vdate(e)) - D0(cityNow())) / 864e5); $('nextek').innerHTML = `<p>${n === 0 ? 'Ekadashi is today' : n === 1 ? 'Ekadashi is tomorrow' : 'Next Ekadashi in ' + n + ' days'}</p><p class="big">${e.name}</p><p><b>${dlong(vdate(e))}</b></p><p>Break the fast ${parTxt(e)}</p>`; }
-  let mon = ''; $('vlist').innerHTML = list.map(v => { const k = vdate(v), m = D0(k).toLocaleDateString('en-AU', { timeZone: 'UTC', month: 'long', year: 'numeric' }), h = m !== mon ? `<p class="mon">${mon = m}</p>` : '';
+  let mon = ''; $('vlist').innerHTML = list.map(v => { const k = vdate(v), m = D0(k).toLocaleDateString(LOC(), { timeZone: 'UTC', month: 'long', year: 'numeric' }), h = m !== mon ? `<p class="mon">${mon = m}</p>` : '';
     const other = v.kind === 'ekadashi' && v.smarta !== v.vaish ? `<p class="sm">${S.meta.set.trad === 'vaish' ? 'Most households keep' : 'Vaishnava temples keep'} ${dshort(S.meta.set.trad === 'vaish' ? v.smarta : v.vaish)}</p>` : '';
-    return h + `<div class="vr"><div class="d"><b>${+k.slice(8)}</b>${D0(k).toLocaleDateString('en-AU', { timeZone: 'UTC', weekday: 'short' })}</div><div><h3>${v.name}</h3>${v.kind === 'ekadashi' ? `<p class="sm dim">${mname(v.month)}, ${v.paksha} paksha</p>` : ''}<p class="sm dim">Tithi ${tf(v.start, k)} to ${tf(v.end, k)}</p>${v.kind === 'ekadashi' ? `<p class="sm">Break fast ${parTxt(v)}</p>` : ''}${other}</div></div>`; }).join('');
+    return h + `<div class="vr"><div class="d"><b>${+k.slice(8)}</b>${D0(k).toLocaleDateString(LOC(), { timeZone: 'UTC', weekday: 'short' })}</div><div><h3>${v.name}</h3>${v.kind === 'ekadashi' ? `<p class="sm dim">${mname(v.month)}, ${v.paksha} paksha</p>` : ''}${v.kind === 'fest' ? `<p class="sm dim">${v.note}</p>${v.sug ? `<button class="sug" data-sug="${v.sug}"><span>Chant</span> <span class="hi" data-notr>${esc(nameOf({ name: v.sug }))}</span></button>` : ''}` : `<p class="sm dim">Tithi ${tf(v.start, k)} to ${tf(v.end, k)}</p>`}${v.kind === 'ekadashi' ? `<p class="sm">Break fast ${parTxt(v)}</p>` : ''}${other}</div></div>`; }).join('') + (vfilter === 'fest' ? '<p class="sm dim msg">Families and temples can keep a festival a day apart. If yours does, follow yours.</p>' : '');
+  $('vlist').querySelectorAll('[data-sug]').forEach(b => b.onclick = () => { go('japa'); useMantra(made(b.dataset.sug)); });
 }
 $('vf').onclick = e => { const f = e.target.dataset.f; if (!f) return; vfilter = f; $('vf').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.target)); renderVrat(); };
 
@@ -334,17 +350,17 @@ function renderHistory() {
   $('hname').innerHTML = `<span data-notr>${esc(nameOf(m))}</span>`;
   $('hbody').innerHTML = `<div class="two"><div><b>${nf(L)}</b><span>lifetime, ${nf(Math.floor(L / BEADS))} malas</span></div><div><b>${nf(ds.length)}</b><span>${ds.length === 1 ? 'day' : 'days'} chanted here</span></div><div><b>${nf(Math.round(avg))}</b><span>average per day this week</span></div><div><b>${nf(best)}</b><span>best day here</span></div></div>
   <h2>Your habit</h2><p>${run > 1 ? `${run} days in a row` : c.has(t) ? 'You chanted today' : 'Today is a good day to begin'}</p><div id="week">${week.map(([n, k]) => `<div class="${c.has(k) ? 'y' : ''}${k === t ? ' t' : ''}"><i>${c.has(k) ? '<svg viewBox="0 0 18 18"><path d="M4 9.500l3.500 3.500L14 5.500" fill="none" stroke="currentColor" stroke-width="2.600"/></svg>' : ''}</i>${n}<span class="vh">${c.has(k) ? ', chanted' : k > t ? '' : ', not chanted'}</span></div>`).join('')}</div><p class="sm dim">Counts all your mantras.${rdays() === '1111111' ? '' : ' Days you left out of your reminders never break the run.'}</p><div class="seg" style="margin-bottom:20px"><button id="hreal">Add malas from real beads</button><button id="htot">Add a total from another app</button><button id="hrem">Set a reminder</button></div>
-  ${skCard(m)}${acrossHtml(m)}<h2>Lifetime goal of ${nf(m.target)}</h2><div class="prog"><i style="width:${Math.min(100, L / m.target * 100).toFixed(1)}%"></i></div><p class="sm">${left ? nf(left) + ' to go' + (avg ? '. At this pace you finish around ' + D0(P.addDays(t, Math.min(36500, Math.ceil(left / avg)))).toLocaleDateString('en-AU', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }) + '.' : '.') : 'Complete.'} <button class="b" id="hedit" style="margin-top:10px">Change goal</button></p>
+  ${skCard(m)}${acrossHtml(m)}<h2>Lifetime goal of ${nf(m.target)}</h2><div class="prog"><i style="width:${Math.min(100, L / m.target * 100).toFixed(1)}%"></i></div><p class="sm">${left ? nf(left) + ' to go' + (avg ? '. At this pace you finish around ' + D0(P.addDays(t, Math.min(36500, Math.ceil(left / avg)))).toLocaleDateString(LOC(), { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }) + '.' : '.') : 'Complete.'} <button class="b" id="hedit" style="margin-top:10px">Change goal</button></p>
   <h2 style="margin-top:22px">Last 14 days</h2><div id="bars">${last.map(x => `<div class="${x === t ? 't' : ''}" title="${dshort(x)}: ${got(m, x)}"><i style="height:${(got(m, x) / mx * 84).toFixed(1)}%"></i>${+x.slice(8)}</div>`).join('')}</div>
-  <h2>Every day</h2>${ds.length ? ds.slice(0, 400).map(x => `<button class="hr" data-d="${x}"><span>${D0(x).toLocaleDateString('en-AU', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span><span class="dim">${+(got(m, x) / BEADS).toFixed(1)} malas</span><b>${nf(got(m, x))}</b></button>`).join('') : '<p class="dim">Your days will list here once you start counting.</p>'}<div class="seg" style="margin-top:14px"><button id="hadd">Add a past day</button><button id="hback">Google backup</button></div>`;
-  $('hsk').onclick = sankalp; $('hreal').onclick = realMalas; $('htot').onclick = oldTotal; $('hrem').onclick = () => { go('settings'); $('rtime').scrollIntoView({ block: 'center' }); }; $('hback').onclick = () => { go('settings'); $('gback').scrollIntoView({ block: 'center' }); };
+  <h2>Every day</h2>${ds.length ? ds.slice(0, 400).map(x => `<button class="hr" data-d="${x}"><span>${D0(x).toLocaleDateString(LOC(), { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: hindi() ? 'long' : 'short', year: 'numeric' })}</span><span class="dim">${+(got(m, x) / BEADS).toFixed(1)} malas</span><b>${nf(got(m, x))}</b></button>`).join('') : '<p class="dim">Your days will list here once you start counting.</p>'}<div class="seg" style="margin-top:14px"><button id="hadd">Add a past day</button><button id="hback">Backup</button></div>`;
+  $('hsk').onclick = sankalp; $('hreal').onclick = realMalas; $('htot').onclick = oldTotal; $('hrem').onclick = () => { go('settings'); $('rtime').scrollIntoView({ block: 'center' }); }; $('hback').onclick = () => { go('settings'); $('bksw').scrollIntoView({ block: 'center' }); };
   $('hedit').onclick = () => editMantra(m); $('hadd').onclick = () => editDay(P.addDays(t, -1)); $('hbody').querySelectorAll('[data-d]').forEach(b => b.onclick = () => editDay(b.dataset.d));
 }
 
 /* ---------- sheets ---------- */
 let back;
 function sheet(html) { if ($('sheet').hidden) back = document.activeElement; $('sbox').innerHTML = html + '<div style="margin-top:16px"><button class="b" id="sx">Close</button></div>'; $('sheet').hidden = false; $('sx').onclick = closeSheet; $('sbox').scrollTop = 0; }
-function closeSheet() { if ($('sheet').hidden) return; $('sheet').hidden = true; try { back?.focus({ preventScroll: true }); } catch (e) {} }
+function closeSheet() { if ($('sheet').hidden) return; if (mic && !ear) closeMic(); $('sheet').hidden = true; try { back?.focus({ preventScroll: true }); } catch (e) {} }
 $('sheet').onclick = e => { if (e.target === $('sheet')) closeSheet(); };
 const LIB = Object.fromEntries(MANTRAS.map(x => [x.hi, x])), lang = () => S.meta.set.lang || 'both';
 const nameOf = m => lang() === 'en' ? (m.en || LIB[m.name]?.en || m.name) : m.name;
@@ -372,9 +388,10 @@ let mg = 'top';
 function pickMantra(first, into) { // into: choosing a mantra for a set, not a list of its own
   const use = v => into ? into(v) : useMantra(v, first);
   const mine = first || into ? '' : `<h2>${S.meta.mantras.length > 1 ? 'Your lists' : 'Your mantra'}</h2>${S.meta.mantras.map(m => `<div class="opt"><button data-m="${esc(m.id)}" aria-current="${m.id === S.meta.cur}"><span class="hi" data-notr>${esc(nameOf(m))}</span><br><span class="sm dim">${m.items ? live(m).length + ' mantras, ' : ''}${nf(Math.floor(life(m) / BEADS))} malas, ${nf(life(m))} chants</span></button><button class="b" data-e="${esc(m.id)}">Edit</button></div>`).join('')}`;
-  sheet(`${mine}<h2 style="margin-top:${mine ? 18 : 0}px">${first ? 'Which mantra do you chant?' : into ? 'Add a mantra' : 'Start another list'}</h2><p class="sm dim">${first ? 'You can change it any time by tapping its name.' : into ? '' : 'Each list has its own count and sankalp.'}</p>${into ? '' : '<div class="seg"><button id="mk-set">I chant several mantras together</button></div>'}
+  sheet(`${first ? `<div class="seg" id="wl" data-notr><button data-n="en" aria-pressed="${!hindi()}">English</button><button data-n="hi" aria-pressed="${hindi()}">हिन्दी</button></div>` : ''}${mine}<h2 style="margin-top:${mine ? 18 : 0}px">${first ? 'Which mantra do you chant?' : into ? 'Add a mantra' : 'Start another list'}</h2><p class="sm dim">${first ? 'You can change it any time by tapping its name.' : into ? '' : 'Each list has its own count and sankalp.'}</p>${into ? '' : '<div class="seg"><button id="mk-set">I chant several mantras together</button>' + (first && NATIVE ? '<button id="w-bk">Restore my backup</button>' : '') + '</div>'}
   <details style="margin-top:12px"><summary style="min-height:44px;font-weight:600;cursor:pointer">Add your own mantra</summary><label class="fld"><span>The mantra, in any language</span><textarea class="in hi" id="own-n" maxlength="600" rows="2"></textarea></label><label class="fld"><span>In English letters (optional)</span><textarea class="in" id="own-e" maxlength="600" rows="2"></textarea></label>${symPick('own-y')}<div class="seg"><button id="own-s" style="background:var(--ac);color:var(--acInk);font-weight:600">Use my mantra</button></div></details>
   <label class="fld"><span>Search in Hindi or English</span><input class="in" id="mq" autocomplete="off"></label><div class="seg" id="mg">${MG.map(([k, n]) => `<button data-n="${k}">${n}</button>`).join('')}</div><div id="ml"></div>`);
+  if (first) { $('wl').onclick = e => { const b = e.target.closest('button'); if (b) { const at = S.meta.at; pickLang(b.dataset.n); S.meta.at = at; pickMantra(true); } }; if ($('w-bk')) $('w-bk').onclick = bring; }
   if ($('mk-set')) $('mk-set').onclick = () => editSet(); if (into) $('sx').onclick = () => into();
   const fold = t => t.toLowerCase().replace(/\s+/g, ' ').replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/sh/g, 's').replace(/w/g, 'v');
   const list = () => { const q = fold($('mq').value.trim()); $('mg').hidden = !!q; $('mg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === mg));
@@ -482,7 +499,7 @@ $('photo').onchange = e => { const f = e.target.files[0]; e.target.value = ''; i
   i.onerror = () => toast('That picture couldn\'t be opened. Try a JPG or PNG.'); i.src = u; };
 
 /* ---------- backup ---------- */
-const RESTORED = ['wall', 'sound', 'vib', 'trad', 'mstyle', 'lang', 'dmin', 'dpat', 'ddr', 'rtime', 'rdays', 'etime', 'nsound'], get2 = id => Object.fromEntries(daysOf(id).map(d => [d, get(id, d)]));
+const RESTORED = ['beads', 'ui', 'wall', 'sound', 'vib', 'trad', 'mstyle', 'lang', 'dmin', 'dpat', 'ddr', 'rtime', 'rdays', 'etime', 'nsound'], get2 = id => Object.fromEntries(daysOf(id).map(d => [d, get(id, d)]));
 const FILE = 'Japa mala backup', DRIVE = 'Google Drive', CAL = 'Google Calendar';
 const backup = () => JSON.stringify({ app: 'japa-mala', v: 1, saved: new Date().toISOString(), days: allDays(), meta: S.meta }, null, 1);
 const word = q => ({ name: String(q.name).slice(0, 200), ...(typeof q.text === 'string' ? { text: q.text.slice(0, 600) } : {}), ...(typeof q.en === 'string' ? { en: q.en.slice(0, 200) } : {}), ...(typeof q.we === 'string' ? { we: q.we.slice(0, 600) } : {}), ...(SYMBOLS.list[q.sym] ? { sym: q.sym } : {}) });
@@ -516,11 +533,10 @@ function find(v, test, depth = 0) { // look through a reply for the first value 
 }
 async function driveBackup(quiet) {
   if (!quiet) $('bmsg').textContent = 'Saving to Google Drive';
-  try { await call(DRIVE, 'create_file', { title: `${FILE} ${today()}.json`, textContent: backup(), contentMimeType: 'application/json', disableConversionToGoogleType: true }); setMeta(m => m.set.lastBackup = Date.now()); renderSettings(); $('bmsg').textContent = `Saved to Google Drive as "${FILE} ${today()}.json".`; }
+  try { await call(DRIVE, 'create_file', { title: `${FILE} ${today()}.json`, textContent: backup(), contentMimeType: 'application/json', disableConversionToGoogleType: true }); setMeta(m => m.set.lastBackup = Date.now()); renderSettings(); $('bmsg').textContent = ''; }
   catch (e) { $('bmsg').textContent = errText(e, DRIVE) + (quiet ? '' : ' You can save a backup file instead.'); }
 }
 function autoBackup() { if (NATIVE) return; const n = +S.meta.set.autob; if (n && Date.now() - (S.meta.set.lastBackup || 0) > (n - .15) * 864e5) driveBackup(true); }
-$('gback').onclick = async e => { e.target.disabled = true; await driveBackup(); e.target.disabled = false; };
 $('grest').onclick = async e => {
   e.target.disabled = true; $('bmsg').textContent = 'Looking in Google Drive';
   try {
@@ -535,11 +551,29 @@ $('grest').onclick = async e => {
   } catch (x) { $('bmsg').textContent = x?.message === 'bad' ? 'That backup couldn\'t be read.' : errText(x, DRIVE); }
   e.target.disabled = false;
 };
-async function save(name, data, el) { try { const d = await window.claude?.use('downloads'); if (!d) throw 0; await d.save({ filename: name, data }); el.textContent = NATIVE ? 'Copy made: ' + name : 'File ready: ' + name; if (NATIVE && /backup/.test(name)) setMeta(m => m.set.lastBackup = Date.now()); renderSettings(); } catch (e) { el.textContent = NATIVE ? 'No copy was saved.' : 'The file wasn\'t saved. Try again, or open the app in a browser.'; } }
-$('nback')?.addEventListener('click', () => $('fback').click());
+async function save(name, data, el) { try { const d = await window.claude?.use('downloads'); if (!d) throw 0; await d.save({ filename: name, data }); el.textContent = NATIVE ? 'Copy made: ' + name : 'File ready: ' + name; renderSettings(); } catch (e) { el.textContent = NATIVE ? 'No copy was saved.' : 'The file wasn\'t saved. Try again, or open the app in a browser.'; } }
 $('fback').onclick = () => save(`japa-backup-${today()}.json`, backup(), $('bmsg'));
 $('frest').onclick = () => $('ffile').click();
-$('ffile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { restore(JSON.parse(await f.text())); $('bmsg').textContent = 'Restored. The higher count was kept for each day.'; } catch (x) { $('bmsg').textContent = 'That isn\'t a Japa mala backup file.'; } };
+const restored = t => { restore(JSON.parse(t)); $('bmsg').textContent = 'Restored. The higher count was kept for each day.'; };
+$('ffile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { restored(await f.text()); } catch (x) { $('bmsg').textContent = 'That isn\'t a Japa mala backup file.'; } };
+/* one switch. On Android the person picks a place once, such as Google Drive, and the app keeps that one file up to date by itself (see native.js).
+   In the web version the switch saves a copy to Google Drive once a day. */
+let bkOn = false, bkBusy = false;
+const bkIs = () => NATIVE ? bkOn : S.meta.set.autob !== '0';
+const bkDone = (ok, at = Date.now()) => { if (ok) { setMeta(m => m.set.lastBackup = at); $('bmsg').textContent = ''; } else $('bmsg').textContent = 'The backup didn\'t save. Turn it off and on again to choose the place.'; renderSettings(); };
+$('bksw').onclick = async () => {
+  if (bkBusy) return; bkBusy = true; $('bmsg').textContent = '';
+  try {
+    if (NATIVE) { if (bkOn) { await NATIVE.backup.off(); bkOn = false; } else { const r = await NATIVE.backup.on(); if (r) { bkOn = r.ok; if (!r.ok) bkDone(false); } } }
+    else if (bkIs()) setMeta(m => m.set.autob = '0'); else { setMeta(m => m.set.autob = '1'); renderSettings(); await driveBackup(); }
+  } catch (e) { $('bmsg').textContent = 'This phone couldn\'t open a place to save. Use Send a copy instead.'; }
+  bkBusy = false; renderSettings();
+};
+const bring = async () => {
+  if (!NATIVE) return $('grest').click();
+  try { const r = await NATIVE.backup.open(); if (!r) return; restored(r.text); bkOn = await NATIVE.backup.link(r.uri); closeSheet(); renderSettings(); toast('Restored'); } catch (e) { $('bmsg').textContent = 'That isn\'t a Japa mala backup file.'; toast('That isn\'t a Japa mala backup file.'); }
+};
+$('bkres').onclick = bring;
 
 /* ---------- reminders ---------- */
 const tzHere = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -551,7 +585,7 @@ $('rday').onclick = async e => {
   if (NATIVE) return NATIVE.daily(API, e.target);
   const t = S.meta.set.rtime || '06:00', d = firstDay(t), key = t + (rdays() === '1111111' ? '' : ', ' + daysText()), old = S.meta.set.reminded.daily; if (old === key) { $('rmsg').textContent = 'The daily reminder at this time is already in your calendar.'; return; }
   e.target.disabled = true; $('rmsg').textContent = 'Adding to Google Calendar';
-  try { await call(CAL, 'create_event', { summary: CALTXT[0], description: CALTXT[1] + ' ' + nameOf(cur()), startTime: d + 'T' + t + ':00', endTime: plus15(d, t), timeZone: tzHere(), recurrenceData: ['RRULE:' + rrule()], availability: 'AVAILABILITY_FREE', overrideReminders: [{ method: 'popup', minutes: 0 }] }); setMeta(m => m.set.reminded.daily = key); $('rmsg').textContent = `Added ${daysText()} at ${t}.` + (old ? ` Delete the old ${old} one in Google Calendar.` : ''); }
+  try { await call(CAL, 'create_event', { summary: T(CALTXT[0]), description: T(CALTXT[1]) + ' ' + nameOf(cur()), startTime: d + 'T' + t + ':00', endTime: plus15(d, t), timeZone: tzHere(), recurrenceData: ['RRULE:' + rrule()], availability: 'AVAILABILITY_FREE', overrideReminders: [{ method: 'popup', minutes: 0 }] }); setMeta(m => m.set.reminded.daily = key); $('rmsg').textContent = `Added ${daysText()} at ${t}.` + (old ? ` Delete the old ${old} one in Google Calendar.` : ''); }
   catch (x) { $('rmsg').textContent = errText(x, CAL) + ' The calendar file works without it.'; }
   e.target.disabled = false;
 };
@@ -559,14 +593,15 @@ $('rek').onclick = async e => {
   if (NATIVE) return NATIVE.ekadashi(API, e.target);
   const l = upcoming('ekadashi').slice(0, 6).filter(v => !S.meta.set.reminded[vdate(v)]); if (!l.length) { $('rmsg').textContent = 'The next 6 Ekadashis are already in your calendar.'; return; }
   e.target.disabled = true; let n = 0;
-  try { for (const v of l) { $('rmsg').textContent = `Adding ${n + 1} of ${l.length}`; const k = vdate(v); await call(CAL, 'create_event', { summary: v.name + ' vrat', description: 'Break the fast: ' + parTxt(v) + ' (' + city().name + ')', startTime: k + 'T00:00:00', endTime: P.addDays(k, 1) + 'T00:00:00', allDay: true, availability: 'AVAILABILITY_FREE', overrideReminders: [{ method: 'popup', minutes: 240 }] }); n++; setMeta(m => m.set.reminded[k] = 1); } $('rmsg').textContent = `Added ${n}. You'll be reminded at 8 pm the evening before each one.`; }
+  try { for (const v of l) { $('rmsg').textContent = `Adding ${n + 1} of ${l.length}`; const k = vdate(v); await call(CAL, 'create_event', { summary: T(v.name) + ' ' + T('vrat'), description: T('Break the fast: ' + parTxt(v)) + ' (' + city().name + ')', startTime: k + 'T00:00:00', endTime: P.addDays(k, 1) + 'T00:00:00', allDay: true, availability: 'AVAILABILITY_FREE', overrideReminders: [{ method: 'popup', minutes: 240 }] }); n++; setMeta(m => m.set.reminded[k] = 1); } $('rmsg').textContent = `Added ${n}. You'll be reminded at 8 pm the evening before each one.`; }
   catch (x) { $('rmsg').textContent = (n ? `Added ${n}, then stopped. ` : '') + errText(x, CAL); }
   e.target.disabled = false;
 };
 $('rics').onclick = () => {
-  const T = s => s.replace(/[-:]/g, ''), st = new Date().toISOString().replace(/[-:]|\.\d+/g, ''), t = S.meta.set.rtime || '06:00', d = firstDay(t), x = s => s.replace(/[\\;,]/g, c => '\\' + c), al = tr => `BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Reminder\r\nTRIGGER:${tr}\r\nEND:VALARM\r\n`;
-  let o = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Japa mala//EN\r\nBEGIN:VEVENT\r\nUID:japa-daily-${T(t)}@japa\r\nDTSTAMP:${st}\r\nDTSTART:${T(d + 'T' + t + ':00')}\r\nDURATION:PT15M\r\nRRULE:${rrule()}\r\nSUMMARY:${CALTXT[0]}\r\nDESCRIPTION:${x(CALTXT[1] + ' ' + nameOf(cur()))}\r\n${al('PT0M')}END:VEVENT\r\n`;
-  for (const v of upcoming('ekadashi')) { const k = vdate(v); o += `BEGIN:VEVENT\r\nUID:ek-${k}@japa\r\nDTSTAMP:${st}\r\nDTSTART;VALUE=DATE:${T(k)}\r\nDTEND;VALUE=DATE:${T(P.addDays(k, 1))}\r\nSUMMARY:${v.name} vrat\r\nDESCRIPTION:${x('Break the fast: ' + parTxt(v))}\r\n${al('-PT4H')}END:VEVENT\r\n`; }
+  const T8 = s => s.replace(/[-:]/g, ''), st = new Date().toISOString().replace(/[-:]|\.\d+/g, ''), t = S.meta.set.rtime || '06:00', d = firstDay(t), x = s => s.replace(/[\\;,]/g, c => '\\' + c), al = tr => `BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Reminder\r\nTRIGGER:${tr}\r\nEND:VALARM\r\n`;
+  let o = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Japa mala//EN\r\nBEGIN:VEVENT\r\nUID:japa-daily-${T8(t)}@japa\r\nDTSTAMP:${st}\r\nDTSTART:${T8(d + 'T' + t + ':00')}\r\nDURATION:PT15M\r\nRRULE:${rrule()}\r\nSUMMARY:${T(CALTXT[0])}\r\nDESCRIPTION:${x(T(CALTXT[1]) + ' ' + nameOf(cur()))}\r\n${al('PT0M')}END:VEVENT\r\n`;
+  for (const v of upcoming('ekadashi')) { const k = vdate(v); o += `BEGIN:VEVENT\r\nUID:ek-${k}@japa\r\nDTSTAMP:${st}\r\nDTSTART;VALUE=DATE:${T8(k)}\r\nDTEND;VALUE=DATE:${T8(P.addDays(k, 1))}\r\nSUMMARY:${T(v.name)} ${T('vrat')}\r\nDESCRIPTION:${x(T('Break the fast: ' + parTxt(v)))}\r\n${al('-PT4H')}END:VEVENT\r\n`; }
+  for (const v of upcoming('fest')) o += `BEGIN:VEVENT\r\nUID:fest-${v.id}-${v.date}@japa\r\nDTSTAMP:${st}\r\nDTSTART;VALUE=DATE:${T8(v.date)}\r\nDTEND;VALUE=DATE:${T8(P.addDays(v.date, 1))}\r\nSUMMARY:${T(v.name)}\r\n${al('-PT4H')}END:VEVENT\r\n`;
   save('japa-reminders.ics', o + 'END:VCALENDAR\r\n', $('rmsg'));
 };
 
@@ -576,22 +611,94 @@ $('hconch').onclick = async e => {
   try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); await ac.resume(); const a = await ac.decodeAudioData(Uint8Array.from(atob(CONCH), c => c.charCodeAt(0)).buffer), o = ac.createBufferSource(); o.buffer = a; o.connect(ac.destination); o.onended = () => { b.disabled = false; }; o.start(); $('rmsg').textContent = ''; }
   catch (x) { b.disabled = false; $('rmsg').textContent = 'The conch couldn\'t play here. Check that sound is on.'; }
 };
+$('rfe').onclick = e => NATIVE?.festivals(API, e.target);
+if ($('wadd')) $('wadd').onclick = async () => { let ok = false; try { ok = await NATIVE?.addWidget(); } catch (e) {} $('wmsg').textContent = ok ? '' : 'Hold an empty spot on your Home screen, tap Widgets and choose Japa Mala.'; };
+// the address people write to. Leave it empty and the button stays hidden
+const FEEDBACK = 'japamala108.app@gmail.com', VERSION = '1.2';
+$('fbk').hidden = !FEEDBACK; $('fbk').onclick = async () => { let i = {}; try { i = await NATIVE?.info() || {}; } catch (e) {} location.href = 'mailto:' + FEEDBACK + '?subject=' + encodeURIComponent('Japa Mala feedback') + '&body=' + encodeURIComponent('\n\n\nApp ' + (i.version || VERSION + ' web') + (i.phone ? ', ' + i.phone + ', Android ' + i.android : '')); };
 $('reve').onclick = e => NATIVE?.evening(API, e.target);
 $('rdays').innerHTML = WD.map((n, i) => `<button data-i="${i}">${n}</button>`).join('');
 $('rdays').onclick = e => { const b = e.target.closest('button'); if (!b) return; const r = [...rdays()], i = +b.dataset.i; r[i] = r[i] === '1' ? '0' : '1'; if (!r.includes('1')) { $('rmsg').textContent = 'Keep at least one day.'; return; } setMeta(m => m.set.rdays = r.join('')); $('rmsg').textContent = NATIVE || !S.meta.set.reminded.daily ? '' : 'Press Add daily reminder to put the new days in your calendar.'; renderSettings(); };
 
+/* ---------- counting by voice ----------
+   Voice prints are kept in this device's own storage under the mantra's words. They are not in backups and are never sent. */
+const VKEY = 'japa.voice', TEACH = 4; let prints = {}; try { prints = JSON.parse(localStorage.getItem(VKEY)) || {}; } catch (e) {}
+const taught = a => prints[a.name], lists = m => m.items ? live(m) : [m];
+let mic = null, ear = null; // mic: the open microphone. ear: what is being counted
+const micErr = e => e?.name === 'NotFoundError' ? 'No microphone was found.' : NATIVE ? 'The microphone is off for this app. Allow it in your phone\'s settings, then try again.' : 'The microphone isn\'t available here. Open this page in Chrome and allow the microphone, or use the Android app.';
+async function openMic(onSound) {
+  closeMic(); const me = mic = { onSound };
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw { name: 'NotAllowedError' };
+    const st = me.st = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, noiseSuppression: true, echoCancellation: false, autoGainControl: false } }); if (mic !== me) { st.getTracks().forEach(t => t.stop()); return false; }
+    const c = me.c = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: Voice.RATE }), src = c.createMediaStreamSource(st); await c.resume();
+    try { await c.audioWorklet.addModule('mic.js'); me.n = new AudioWorkletNode(c, 'mic', { numberOfOutputs: 0 }); me.n.port.onmessage = e => { if (mic === me) me.onSound(e.data); }; src.connect(me.n); }
+    catch (e) { me.n = c.createScriptProcessor(1024, 1, 1); me.n.onaudioprocess = q => { if (mic === me) me.onSound(q.inputBuffer.getChannelData(0).slice()); }; src.connect(me.n); me.n.connect(c.destination); }
+    st.getTracks()[0].onended = () => { if (mic === me) stopEar('The microphone was taken by another app.'); }; return true;
+  } catch (e) { if (mic === me) closeMic(); throw e; }
+}
+function closeMic() { const m = mic; mic = null; if (!m) return; m.st?.getTracks().forEach(t => t.stop()); try { m.c?.close(); } catch (e) {} }
+const lvl = db => Math.max(0, Math.min(1, (db + 62) / 45));
+
+function voiceSheet(msg) {
+  stopEar(); unhold(); const m = cur(), l = lists(m), left = l.filter(a => !taught(a)); if (!left.length && !msg && !m.items) return listen();
+  if (!m.items && !msg) return teach(l[0]);
+  sheet(`<h2>Count by voice</h2><p class="sm dim">Teach each mantra once. Then press start, put the phone down and chant.</p>${l.map((a, i) => `<div class="opt"><span class="hi" style="padding:12px 0" data-notr>${esc(nameOf(a))}</span><button class="b" data-i="${i}">${taught(a) ? 'Teach again' : 'Teach'}</button></div>`).join('')}<p class="msg" role="status">${msg || ''}</p><div class="seg" style="margin-top:12px"><button id="vs-go" style="background:var(--ac);color:var(--acInk);font-weight:600" ${left.length ? 'disabled' : ''}>Start listening</button></div>`);
+  $('sbox').querySelectorAll('[data-i]').forEach(b => b.onclick = () => teach(l[+b.dataset.i])); $('vs-go').onclick = () => { closeSheet(); listen(); };
+}
+// the person taps once to begin, then after each chant, so the app knows where each one ends
+function teach(a) {
+  let n = -1, got = [], seg = [], busy = false;
+  sheet(`<h2>Teach your voice</h2><p class="hi" data-notr style="font-size:21px;margin-top:6px">${esc(nameOf(a))}</p><p class="sm dim">Chant aloud ${TEACH} times, the way you always do. Tap the button right after each one.</p><button class="teach" id="vt-b">Start</button><div class="lv"><i id="vt-l"></i></div><p class="msg" id="vt-m" role="status">Your voice is worked out on this device. Nothing is recorded or sent.</p>`);
+  const b = $('vt-b'), here = () => $('vt-b') === b && !$('sheet').hidden, label = () => { b.textContent = n < 0 ? 'Start' : `Tap after chant ${n + 1} of ${TEACH}`; };
+  const bands = Voice.bands(f => { const e = $('vt-l'); if (e) e.style.width = lvl(f.db) * 100 + '%'; if (f.on && n >= 0) seg.push({ p: f.p, noise: f.noise.slice(), top: f.top }); });
+  b.onclick = async () => {
+    if (busy) return;
+    if (n < 0) { busy = true; try { if (!await openMic(x => here() ? bands(x) : closeMic())) return; } catch (e) { if (here()) $('vt-m').textContent = micErr(e); busy = false; return; } if (!here()) return closeMic(); busy = false; n = 0; got = []; seg = []; $('vt-m').textContent = 'Listening. Chant now.'; return label(); }
+    if (seg.length < 14) { $('vt-m').textContent = 'I didn\'t hear that one. Chant a little louder, then tap.'; seg = []; return; }
+    got.push(seg); seg = []; n++; buzz(20); if (n < TEACH) return label();
+    closeMic(); const p = Voice.learn(got); n = -1; label();
+    if (p.bad) { $('vt-m').textContent = p.bad === 'short' ? 'That was too quiet to learn from. Move closer to the phone and try again.' : 'Those didn\'t match each other. Chant each one the same way, and tap right after it ends.'; return; }
+    prints[a.name] = p; let ok = true; try { localStorage.setItem(VKEY, JSON.stringify(prints)); } catch (e) { ok = false; }
+    const m = cur(), next = lists(m).find(x => !taught(x)); if (next && m.items) return teach(next); if (m.items) return voiceSheet(ok ? 'All your mantras are ready.' : 'Ready for now, but this device had no room to remember it.'); closeSheet(); listen();
+  };
+}
+const QUIET = 5 * 60e3; // stops by itself after five minutes without a chant, so the microphone is never left on
+async function listen() {
+  go('japa'); const m = cur(), me = ear = { id: m.id, last: Date.now(), t: 0 };
+  const aim = () => { const a = act(); me.a = a.id; me.l = Voice.listener(taught(a), () => { if (ear !== me) return; me.last = Date.now(); count(true); const x = after(); if (x !== me.a) aim(); }, db => { if (++me.t % 6 === 0) $('ear').style.setProperty('--lv', lvl(db).toFixed(2)); }); };
+  me.aim = aim; aim(); $('ear').hidden = false; $('v-japa').classList.add('ears'); $('earmsg').textContent = 'Starting';
+  try { if (!await openMic(x => { if (ear === me) me.l.feed(x); })) return; } catch (e) { stopEar(); toast(micErr(e)); return; }
+  $('earmsg').textContent = 'Listening. Chant aloud'; try { me.lock = await navigator.wakeLock?.request('screen'); } catch (e) {}
+  me.w = setInterval(() => { if (Date.now() - me.last > QUIET) stopEar('Stopped listening after 5 quiet minutes'); else if (ear === me && cur().id !== me.id) stopEar(); }, 1000);
+}
+// which mantra the next chant belongs to, while a finished mala is still showing
+const after = () => { const m = cur(); return m.items && hold ? (chosen?.d === today() && live(m).find(x => x.id === chosen.id) || turn(m)).id : act(m).id; };
+function stopEar(why) { closeMic(); const e = ear; ear = null; $('ear').hidden = true; $('v-japa').classList.remove('ears'); if (!e) return; clearInterval(e.w); if (!$('app').classList.contains('focus')) try { e.lock?.release(); } catch (x) {} else focus(false); if (why) toast(why); }
+$('voice').onclick = () => voiceSheet(); $('earstop').onclick = () => stopEar(); $('eardim').onclick = () => focus(true);
+addEventListener('visibilitychange', () => { if (document.hidden && (ear || mic)) { const was = ear; stopEar(); if (was) setTimeout(() => toast('Voice counting stopped when you left the app'), 0); } });
+
 /* ---------- settings, tabs, start ---------- */
-const SEL = ['lang', 'autob', 'trad', 'mstyle', 'sound', 'vib', 'rtime', 'etime', 'nsound'];
-SEL.forEach(id => $(id).onchange = () => { if (!$(id).value) return; setMeta(m => m.set[id] = $(id).value); renderAll(); if (id === 'autob') autoBackup(); });
-function renderSettings() { SEL.forEach(id => { if (document.activeElement !== $(id)) $(id).value = S.meta.set[id]; }); $('rdays').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', rdays()[i] === '1')); $('splace').textContent = 'Place: ' + city().name; $('lastb').textContent = S.meta.set.lastBackup ? (NATIVE ? 'Last copy saved: ' : 'Last Google backup: ') + new Date(S.meta.set.lastBackup).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : (NATIVE ? 'No copy saved yet.' : 'No Google backup yet.'); }
+const SEL = ['lang', 'trad', 'mstyle', 'sound', 'vib', 'rtime', 'etime', 'nsound'];
+SEL.forEach(id => $(id).onchange = () => { if (!$(id).value) return; setMeta(m => m.set[id] = $(id).value); renderAll(); });
+const when = ms => { const k = P.localKey(ms, tzHere()), t = clock(new Date(ms), tzHere()); return (k === today() ? 'today' : k === P.addDays(today(), -1) ? 'yesterday' : dshort(k)) + ', ' + t; };
+function renderBeadPick() { const now = S.meta.set.beads || 'auto', h = `<button data-n="auto" aria-pressed="${now === 'auto'}">${BEADS_.svg(BEADS_.of(symOf(act())))}Match mantra</button>` + Object.entries(BEADS_.list).map(([k, n]) => `<button data-n="${k}" aria-pressed="${now === k}">${BEADS_.svg(k)}${n}</button>`).join('') + `<button data-n="plain" aria-pressed="${now === 'plain'}"><svg viewBox="-34 -13 68 26" aria-hidden="true"><path d="M-34 0H34" stroke="var(--ac)" stroke-width="2"/><g fill="var(--lit)"><circle cx="-22" r="9"/><circle r="9"/><circle cx="22" r="9"/></g></svg>Plain</button>`; if ($('beadpick').dataset.h !== h) { $('beadpick').dataset.h = h; $('beadpick').innerHTML = h; } }
+$('beadpick').onclick = e => { const b = e.target.closest('button'); if (b) { setMeta(m => m.set.beads = b.dataset.n); renderAll(); } };
+function renderSettings() { SEL.forEach(id => { if (document.activeElement !== $(id)) $(id).value = S.meta.set[id]; }); $('rdays').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', rdays()[i] === '1')); $('splace').textContent = 'Place: ' + city().name; $('bksw').setAttribute('aria-checked', bkIs()); $('lastb').textContent = 'Last backup: ' + (S.meta.set.lastBackup ? when(S.meta.set.lastBackup) : 'never'); renderBeadPick(); }
+
 let tab = 'japa', tt;
 const toast = (t, undo) => { $('toast').textContent = t; if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { $('toast').hidden = true; undo(); }; $('toast').append(b); } $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, undo ? 9000 : 2200); };
 const draw = { japa: renderCount, panchang: renderPanchang, vrat: renderVrat, history: renderHistory, settings: () => { renderSettings(); renderWalls(); } };
-function go(v) { tab = v; document.querySelectorAll('.view').forEach(e => e.hidden = e.id !== 'v-' + v); document.querySelectorAll('nav button').forEach(b => b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); draw[v](); }
+function go(v) { if (ear && v !== 'japa') stopEar(); tab = v; document.querySelectorAll('.view').forEach(e => e.hidden = e.id !== 'v-' + v); document.querySelectorAll('nav button').forEach(b => b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); draw[v](); }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.v));
-function renderAll() { if (hold && !act().items && act().id !== hold) hold = null; applyWall(); renderName(); renderSettings(); if (tab !== 'settings') draw[tab](); }
+// language: what the person chose, else the phone's own
+const uiLang = () => S.meta.set.ui || (/^hi\b/i.test(navigator.language || '') ? 'hi' : 'en');
+function setLang() { const l = uiLang(); if (HINDI.on !== (l === 'hi')) { HINDI.set(l === 'hi'); } $('ui').value = l; }
+$('ui').onchange = () => pickLang($('ui').value);
+function pickLang(v) { setMeta(m => m.set.ui = v); renderAll(); if (tab === 'settings') draw.settings(); tick(); }
+function renderAll() { setLang(); if (hold && !act().items && act().id !== hold) hold = null; applyWall(); renderName(); renderSettings(); if (tab !== 'settings') draw[tab](); }
 // what the Android layer may use
-const API = { S, setMeta, today, planned, rdays, daysText, doneToday, streak, cur, nameOf, city, upcoming, vdate, parTxt, dshort, addDays: P.addDays, renderSettings, msg: t => { $('rmsg').textContent = t; }, back: () => { if (!$('sheet').hidden) closeSheet(); else if (!$('diya').hidden) $('dx').click(); else if ($('app').classList.contains('focus')) focus(false); else if (tab !== 'japa') go('japa'); else return false; return true; } };
+const API = { S, T, backup, bkDone, bkSet: v => { bkOn = v; renderSettings(); }, act, live, got, want, malasDone, symOf, wall: () => getComputedStyle(document.documentElement), P, upcomingAll: upcoming, setMeta, today, planned, rdays, daysText, doneToday, streak, cur, nameOf, city, upcoming, vdate, parTxt, dshort, addDays: P.addDays, renderSettings, msg: t => { $('rmsg').textContent = t; }, back: () => { if (!$('sheet').hidden) closeSheet(); else if (!$('diya').hidden) $('dx').click(); else if ($('app').classList.contains('focus')) focus(false); else if (tab !== 'japa') go('japa'); else return false; return true; } };
 $('about').onclick = () => sheet($('about-t').innerHTML); $('privacy').onclick = () => sheet($('privacy-t').innerHTML);
 renderAll(); setTimeout(tick, 30); setInterval(tick, 30000); connect();
 window.claude?.hot?.snapshot?.(() => ({ tab }));
