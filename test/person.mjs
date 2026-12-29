@@ -74,7 +74,7 @@ async function ready(apk = APK, exact = true) { sh('adb root'); await wait(4000)
 
 async function ring1() { // everyday use, with alarms allowed
   await calm(); await ready(); await setT('#rtime', inMin(3)); await turn('#rday', true); ok('reminder is on', /today, /.test(await T('#nday')), await T('#nday')); log('     phone check: ' + await T('#rchk')); log('     alarms, of which exact: ' + exacts());
-  await tap('#rplay', 400); ok('the reminder sound plays', /Played at notification volume/.test(await T('#rtm')), await T('#rtm')); pic('r1-settings'); await wait(6000);
+  await tap('#rplay', 400); for (let i = 0; i < 10 && !(await T('#rtm')).trim(); i++) await wait(500); ok('the reminder sound plays', /Played at notification volume/.test(await T('#rtm')), await T('#rtm')); pic('r1-settings'); await wait(6000);
   // locked and in deep sleep: the daily one, and the second one two minutes later
   let a = inMin(3), b = inMin(5); await setT('#rtime', a); await turn('#reve', true); await setT('#etime', b); await wait(3000); await night(); const r = await came('locked, deep sleep: daily', 1000, DUE[a]); ok('on the conch category', /japa-conch-2/.test(r?.x || ''));
   await came('locked, deep sleep: second one 2 minutes after', 2000, DUE[b], null); const au = adb('dumpsys audio').split('\n').filter(l => /USAGE_NOTIFICATION/.test(l)); log('     sound log: ' + (au.slice(-3).map(l => l.trim().slice(0, 160)).join(' | ') || 'nothing')); const err = sh('adb logcat -d').split('\n').filter(l => /NotificationPlayer|RingtonePlayer|MediaPlayer/.test(l) && /err|fail|exception/i.test(l)); log('     sound errors: ' + (err.slice(-3).join(' | ') || 'none')); adb('input keyevent KEYCODE_WAKEUP'); await wait(1500); pic('r2-locked'); await dawn();

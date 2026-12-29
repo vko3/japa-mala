@@ -27,7 +27,7 @@ with sync_playwright() as p:
   if '551' not in STORE['doc']:h.wait_for_timeout(16000)
   d=json.loads(STORE['doc'])['days'];v=[x for m in d.values() for x in m.values()];ok('two devices, one offline: nothing lost',v==[551],v)
   # midnight
-  g.evaluate("()=>{const o=Date.now,R=Date;const sh=11*3600e3;window.Date=class extends R{constructor(...a){a.length?super(...a):super(o()+sh)}static now(){return o()+sh}}}");tap(g,2);ok('after midnight a new day starts',today(g)=='2',today(g));g.close();h.close()
+  g.evaluate("()=>{const o=Date.now,R=Date;const sh=24*3600e3;window.Date=class extends R{constructor(...a){a.length?super(...a):super(o()+sh)}static now(){return o()+sh}}}");tap(g,2);ok('after midnight a new day starts',today(g)=='2',today(g));g.close();h.close()
   # damaged storage and no storage
   c=b.new_context(viewport={'width':390,'height':800});c.add_init_script("try{localStorage.setItem('japa.v1','{broken')}catch(e){}");q=c.new_page();er=[];q.on('pageerror',lambda e:er.append(str(e)));q.goto(U,wait_until='domcontentloaded');q.wait_for_timeout(500);ok('damaged saved data still opens',not er and q.is_visible('#sheet'),er);c.close()
   c=b.new_context(viewport={'width':390,'height':800});c.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw new Error('no')}})");q=c.new_page();er=[];q.on('pageerror',lambda e:er.append(str(e)));q.goto(U,wait_until='domcontentloaded');q.wait_for_timeout(500);ok('works with storage blocked',not er,er);c.close()
