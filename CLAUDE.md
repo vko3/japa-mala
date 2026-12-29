@@ -75,6 +75,8 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 - There is one daily reminder. "Remind me again if I haven't finished" (`nEve`, `etime`) sits under it, off for new people, and only shows once the daily one is on. Turning the daily one off turns both off. The messages are the lists MORNING and EVENING in native.js, with Hindi in hindi.js.
 - A time set, or a switch turned on, within the current minute rings after 2 seconds (`soon` in native.js). Before, it moved to tomorrow without a word.
 - "Send a test in 1 minute" uses alarm id 3000 and says afterwards if it arrived. The list under it comes from `guard` in MalaPlugin (notifications, channel, exact alarms, silent, Do Not Disturb, battery) and Fix opens the right phone page.
+- Android gives new installs no permission for exact alarms ("Alarms & reminders"), and then a reminder can come up to an hour late. The app says so in amber, asks with `askAlarm()`, and sets every alarm again as exact when the person comes back (`exact` is part of `keyOf`). USE_EXACT_ALARM is not an option: Google Play keeps it for alarm and calendar apps.
+- New alarms are set before leftover ones are removed (`put`), so there is never a moment without an alarm.
 - Oppo (ColorOS): Settings, Apps, App management, Japa Mala, Battery usage, Allow background activity. Older ones also have Auto launch.
 - Reminders play the shankh recording the owner chose (channel `japa-conch`, res/raw/conch.mp3 and the same file in app/conch.js), or the phone's own sound (channel `japa`). Android never changes the sound of a channel that exists, so a new sound needs a new channel id.
 - The recording is tagged "SOUNDWAVE PRODUCTION KOTA ... Free Use" and comes from https://youtu.be/7JLJPuSDuVM. Permission is unconfirmed: no licence was found. The owner was told and chose to use it on 29 Dec 2026. It is credited under About. If the maker objects, empty CONCH and the app falls back to the phone's sound.
@@ -118,6 +120,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | 29 Dec 2026 | "App not installed" when putting 1.2 over the first 1.0 test copy (owner, Oppo) | The 1.0 copy had another signing key. Save a copy, uninstall it, install 1.2, restore |
 | 29 Dec 2026 | Virtual phone twice said the app was not responding while opening | App and Android's own Home screen both waited for the virtual phone's graphics, no app code involved. Watch for it on a real phone |
 | 29 Dec 2026 | Reminder did not go off (owner, Oppo): today had no tick, then a time set in the same minute | It had moved to the next day without saying so. Fixed, see the reminder checks in person.mjs. At 10:17 pm both reminders arrived on the Oppo |
+| 29 Dec 2026 | Reminder set for 10:25 pm had not come at 10:26 (owner, Oppo) | Most likely the missing Alarms & reminders permission. Allowing it later did not change alarms already set, which was a bug. Fixed, not yet confirmed on the Oppo |
 | 29 Dec 2026 | Reminder buttons looked the same on and off (owner, Oppo) | Fixed, now switches |
 
 When a bug is found, add a row here with the phone model, what was tapped and what happened.

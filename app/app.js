@@ -625,9 +625,16 @@ function nextRing(t, eve) {
 }
 // under each switch: on or off, when it rings next, and in amber what stands in the way
 let guarded = null;
+const LATE = 'Alarms are not allowed, so it can come up to an hour late.';
+let alarmAsked = false; // once per opening when a time is changed, always when a switch is turned on
+function askAlarm(quiet) {
+  if (quiet && alarmAsked) return; alarmAsked = true; $('toast').hidden = true;
+  sheet('<h2>One more step</h2><p class="msg">Your phone does not let this app set alarms yet, so a reminder can come up to an hour late.</p><p class="msg">Tap the button, turn on "Alarms &amp; reminders" for Japa Mala, then come back here.</p><div class="row"><button class="b p" id="xal">Allow alarms</button></div>');
+  $('xal').onclick = () => { closeSheet(); openFix('alarm'); };
+}
 function renderNext() {
-  if (!NATIVE) return; const o = S.meta.set, sp = (c, t) => `<span class="${c}">${t}</span> `, no = guarded && !guarded.notify ? sp('warn', 'Notifications are off for this app.') : '';
-  const say = (id, on, f) => { const e = $(id), h = !on ? 'Off' : sp('on', 'On.') + (no || f()); if (e && e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } }, ring = (t, eve) => () => { const n = nextRing(t, eve); return (n.why ? sp('warn', n.why) : '') + sp('to', n.text); };
+  if (!NATIVE) return; const o = S.meta.set, sp = (c, t) => `<span class="${c}">${t}</span> `, no = guarded && !guarded.notify ? sp('warn', 'Notifications are off for this app.') : '', late = guarded && guarded.notify && !guarded.alarm ? sp('warn', LATE) : '';
+  const say = (id, on, f) => { const e = $(id), h = !on ? 'Off' : sp('on', 'On.') + (no || f()); if (e && e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } }, ring = (t, eve) => () => { const n = nextRing(t, eve); return (n.why ? sp('warn', n.why) : '') + sp('to', n.text) + (eve && o.nDaily ? "" : late); };
   say('nday', o.nDaily, ring(o.rtime || '06:00')); say('neve', o.nEve, () => (o.nDaily && (o.etime || '20:00') <= (o.rtime || '06:00') ? sp('warn', 'This is not later than the daily reminder.') : '') + ring(o.etime || '20:00', true)()); $('again').hidden = !o.nDaily && !o.nEve; $('agt').hidden = !o.nEve; say('nek', o.nEk, () => 'At about 8 pm the evening before each Ekadashi.'); say('nfe', o.nFe, () => 'At about 6 pm the evening before each festival.');
 }
 // said after a change to a time or a day, because there is no Save button
@@ -639,7 +646,7 @@ function savedNote(id) {
 async function renderGuard() {
   if (!NATIVE || !$('rchk')) return; let g; try { g = await NATIVE.guard(); } catch (e) { return; } guarded = g; renderNext();
   const seen = localStorage.getItem('japa.batt'), l = [
-    !g.notify && ['notify', 'Notifications are off for this app.'], g.notify && !g.channel && ['channel', 'The reminder notification is off or silent.'], !g.alarm && ['alarm', 'Exact alarms are off, so a reminder can come late.'],
+    !g.notify && ['notify', 'Notifications are off for this app.'], g.notify && !g.channel && ['channel', 'The reminder notification is off or silent.'], !g.alarm && ['alarm', LATE],
     g.quiet && ['sound', 'The phone is on silent or vibrate, or its notification volume is zero, so reminders come without sound.'], g.dnd && ['sound', 'Do Not Disturb is on.'], g.strict && !g.free && !seen && ['app', 'This phone may stop reminders to save battery. Tap Fix, open Battery usage, then allow background activity. Allow auto launch too, if you see it.'] ].filter(Boolean);
   const h = l.map(x => `<div class="chk"><span>${x[1]}</span><button class="b" data-fix="${x[0]}">Fix</button></div>`).join('') || '<p class="sm dim msg">Notifications, sound and alarms are allowed on this phone.</p>'; if ($('rchk').dataset.h !== h) { $('rchk').dataset.h = h; $('rchk').innerHTML = h; }
 }
@@ -772,7 +779,7 @@ $('ui').onchange = () => pickLang($('ui').value);
 function pickLang(v) { setMeta(m => m.set.ui = v); renderAll(); if (tab === 'settings') draw.settings(); tick(); }
 function renderAll() { setLang(); if (hold && !act().items && act().id !== hold) hold = null; applyWall(); renderName(); renderSettings(); if (tab !== 'settings') draw[tab](); }
 // what the Android layer may use
-const API = { S, T, backup, bkDone, bkSet: v => { bkOn = v; renderSettings(); }, act, live, got, want, malasDone, symOf, wall: () => getComputedStyle(document.documentElement), P, upcomingAll: upcoming, setMeta, today, planned, rdays, daysText, at12, renderNext, renderGuard, doneToday, streak, cur, nameOf, city, upcoming, vdate, parTxt, dshort, addDays: P.addDays, renderSettings, msg: t => toast(t), nextRing, back: () => { if (!$('sheet').hidden) closeSheet(); else if (!$('diya').hidden) $('dx').click(); else if ($('app').classList.contains('focus')) focus(false); else if ($('app').classList.contains('calm')) calm(false); else if (tab !== 'japa') go('japa'); else return false; return true; } };
+const API = { S, T, backup, bkDone, bkSet: v => { bkOn = v; renderSettings(); }, act, live, got, want, malasDone, symOf, wall: () => getComputedStyle(document.documentElement), P, upcomingAll: upcoming, setMeta, today, planned, rdays, daysText, at12, renderNext, renderGuard, askAlarm, doneToday, streak, cur, nameOf, city, upcoming, vdate, parTxt, dshort, addDays: P.addDays, renderSettings, msg: t => toast(t), nextRing, back: () => { if (!$('sheet').hidden) closeSheet(); else if (!$('diya').hidden) $('dx').click(); else if ($('app').classList.contains('focus')) focus(false); else if ($('app').classList.contains('calm')) calm(false); else if (tab !== 'japa') go('japa'); else return false; return true; } };
 $('about').onclick = () => sheet($('about-t').innerHTML); $('privacy').onclick = () => sheet($('privacy-t').innerHTML);
 renderAll(); setTimeout(tick, 30); setInterval(tick, 30000); connect();
 window.claude?.hot?.snapshot?.(() => ({ tab }));

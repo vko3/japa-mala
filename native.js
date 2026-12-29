@@ -64,28 +64,30 @@
       let [title, body] = list[Math.floor(Date.UTC(y, m - 1, d) / 864e5) % list.length]; if (i === 0 && base === EVE && run > 1) body = 'You have chanted ' + run + ' days in a row. Keep it going with a mala.';
       out.push({ id: base + i, channelId, title: tr(title), body: tr(body), schedule: { at, allowWhileIdle: true } });
     }
-    // ask for exact alarms only when the person presses the button, not each time the app opens
-    const isExactNotification = ask || (await Notify.checkExactNotificationSetting()).exact_alarm === 'granted';
-    await drop(ids(base)); if (out.length) await Notify.schedule({ notifications: out.map(n => ({ ...n, isExactNotification })) });
+    await put(out.map(n => ({ ...n, isExactNotification: exact })), ids(base));
   }
+  // without the person's "Alarms & reminders" permission Android may bring a reminder up to an hour late
+  let exact = false; const canExact = async () => { try { exact = (await Notify.checkExactNotificationSetting()).exact_alarm === 'granted'; } catch (e) {} return exact; };
+  // new alarms first (setting one replaces the old one with its number), then the leftovers go, so there is never a moment without an alarm
+  const put = async (out, all) => { if (out.length) await Notify.schedule({ notifications: out }); const kept = new Set(out.map(n => n.id)), rest = all.filter(i => !kept.has(i)); if (rest.length) await drop(rest); };
   const setDaily = ask => setDays(MORN, api.S.meta.set.rtime || '06:00', MORNING, ask), setEvening = ask => setDays(EVE, api.S.meta.set.etime || '20:00', EVENING, ask);
   async function setEkadashi() {
-    const channelId = await channel(), out = []; await drop(ekIds);
+    const channelId = await channel(), out = [];
     for (const v of api.upcoming('ekadashi').slice(0, EKN)) {
       const k = api.vdate(v), [y, m, d] = api.addDays(k, -1).split('-').map(Number), at = new Date(y, m - 1, d, 20, 0, 0);
       if (at > new Date()) out.push({ id: EK + out.length, channelId, title: tr('Tomorrow is ' + v.name), body: tr('Fast on ' + api.dshort(k) + '. Break it ' + api.parTxt(v)) + ', ' + tr(api.city().name), schedule: { at, allowWhileIdle: true }, isExactNotification: false });
     }
-    if (out.length) await Notify.schedule({ notifications: out }); return out.length;
+    await put(out, ekIds); return out.length;
   }
   // festivals: 6 pm the evening before
   const feIds = Array.from({ length: FEN }, (_, i) => FE + i);
   async function setFestivals() {
-    const channelId = await channel(), out = []; await drop(feIds);
+    const channelId = await channel(), out = [];
     for (const v of api.upcoming('fest').slice(0, FEN)) {
       const [y, m, d] = api.addDays(v.date, -1).split('-').map(Number), at = new Date(y, m - 1, d, 18, 0, 0);
       if (at > new Date()) out.push({ id: FE + out.length, channelId, title: tr('Tomorrow is ' + v.name), body: tr(v.note) + (v.sug ? '. ' + v.sug : ''), schedule: { at, allowWhileIdle: true }, isExactNotification: false });
     }
-    if (out.length) await Notify.schedule({ notifications: out }); return out.length;
+    await put(out, feIds); return out.length;
   }
 
   /* backup: one file, in the place the person picked. Written when they leave the app and when it opens, if anything changed since */
@@ -137,7 +139,7 @@
   async function toggle(a, key, base, set, off, on) {
     if (a.S.meta.set[key]) { a.setMeta(m => m.set[key] = 0); await inTurn(() => drop(ids(base))); a.msg(off); return; }
     if (!await allowed(true)) { a.msg('Notifications are off for this app. Turn them on in your phone\'s settings, then try again.'); return; }
-    await inTurn(() => set(true)); a.setMeta(m => m.set[key] = 1); last = keyOf(); a.msg(on());
+    await canExact(); await inTurn(() => set(true)); a.setMeta(m => m.set[key] = 1); last = keyOf(); a.msg(on()); if (!exact) a.askAlarm();
   }
 
   // after a test: did the phone let it through? A record that is still kept but was never shown means the phone held it back
@@ -153,7 +155,7 @@
     start(a) { api = a; labels(); refresh(); showWidget(1500); Mala.state().then(r => { bk = r.on; api.bkSet(bk); return save(); }).catch(() => {}); },
     changed() { if (!api) return; clearTimeout(later); later = setTimeout(refresh, 1500); showWidget(2500); },
     addWidget: async () => (await Mala.pin()).asked,
-    timeSet(id) { soon = id === 'rtime' ? { [MORN]: true } : id === 'etime' ? { [EVE]: true } : {}; refresh(); },
+    timeSet(id) { soon = id === 'rtime' ? { [MORN]: true } : id === 'etime' ? { [EVE]: true } : {}; refresh(); const s = api.S.meta.set; if (id !== 'nsound' && (s.nDaily || s.nEve)) canExact().then(y => { if (!y) api.askAlarm(true); }); },
     info: () => Mala.info(),
     guard: async () => Mala.guard({ channel: await channel() }),
     fix: async what => Mala.fix({ what, channel: await channel() }),
@@ -162,6 +164,7 @@
       const say = t => { document.getElementById('rtm').textContent = t; }; btn.disabled = true;
       try {
         if (!await allowed(true)) say('Notifications are off for this app. Turn them on in your phone\'s settings, then try again.');
+        else if (!await canExact()) { say('Allow alarms first, then send the test again.'); a.askAlarm(); }
         else { const at = new Date(Date.now() + 60e3); await drop([TEST]); await Notify.schedule({ notifications: [{ id: TEST, channelId: await channel(), title: tr('Test reminder'), body: tr('It works. Your reminders will come like this.'), schedule: { at, allowWhileIdle: true }, isExactNotification: true }] }); try { localStorage.setItem('japa.test', at.getTime()); } catch (e) {} setTimeout(tested, 65e3); const g = await NATIVE.guard().catch(() => ({})); say(g.quiet ? 'Lock your phone now. The test comes in 1 minute, without sound, because the phone is on silent or vibrate.' : 'Lock your phone now. The test comes in 1 minute.'); }
       } catch (e) { say('That reminder couldn\'t be set. Check that notifications are allowed for this app in your phone\'s settings.'); }
       btn.disabled = false; a.renderGuard();
@@ -181,11 +184,11 @@
     async where() { let p; try { p = await Geo.getCurrentPosition({ enableHighAccuracy: false, timeout: 20000, maximumAge: 3600000 }); } catch (e) { window.LOCERR = (e.code || '') + ' ' + e.message; throw e; } return { lat: p.coords.latitude, lon: p.coords.longitude }; }
   };
   // keep scheduled reminders in step with the chosen times, days, today's chanting, place and calendar
-  let last = ''; const keyOf = () => { const s = api.S.meta.set; return JSON.stringify([s.nDaily, s.rtime, api.rdays(), api.doneToday(), s.nEve, s.etime, s.nEk, s.nFe, tr('Settings'), s.nsound, s.city, s.trad, new Date().toDateString()]); };
+  let last = ''; const keyOf = () => { const s = api.S.meta.set; return JSON.stringify([exact, s.nDaily, s.rtime, api.rdays(), api.doneToday(), s.nEve, s.etime, s.nEk, s.nFe, tr('Settings'), s.nsound, s.city, s.trad, new Date().toDateString()]); };
   function refresh() {
     clearTimeout(later); if (!api) return;
     inTurn(async () => {
-      const s = api.S.meta.set, key = keyOf();
+      await canExact(); const s = api.S.meta.set, key = keyOf();
       if (key === last || (!s.nDaily && !s.nEve && !s.nEk && !s.nFe)) return;
       if (!await allowed(false)) return; if (s.nDaily) await setDaily(false); if (s.nEve) await setEvening(false); if (s.nEk) await setEkadashi(); if (s.nFe) await setFestivals(); last = key;
     }).catch(() => {});
