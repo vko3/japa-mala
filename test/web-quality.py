@@ -13,11 +13,11 @@ def ctx(b,vp=(390,800),online=True,**k):
   const doc={get:async()=>{if(!net)throw{code:'unavailable'};return snap(await srvGet())},set:async d=>{if(!net)throw{code:'unavailable'};await srvSet(JSON.stringify(d));L.forEach(f=>f(snap(JSON.stringify(d))))},onSnapshot:f=>{L.push(f);srvGet().then(j=>f(snap(j)))}};
   window.claude={use:async n=>({db:{doc:()=>doc},user:{id:async()=>'u'}})[n]||null}''')
   g=c.new_page();g.errs=[];g.on('pageerror',lambda e:g.errs.append(str(e)));g.goto(U,wait_until='domcontentloaded');g.wait_for_timeout(700);return g
-tap=lambda g,n:g.evaluate("n=>{for(let i=0;i<n;i++)document.querySelector('#tap').dispatchEvent(new PointerEvent('pointerdown',{button:0,bubbles:true}))}",n)
+tap=lambda g,n:g.evaluate("n=>{for(let i=0;i<n;i++)document.querySelector('#tap').click()}",n)
 today=lambda g:g.evaluate("document.querySelector('#n-today').textContent")
 def ok(n,c,x=''):print(('PASS ' if c else 'FAIL ')+n,x)
 with sync_playwright() as p:
-  b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+  b=p.chromium.launch(executable_path=__import__('os').environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox'])
   g=ctx(b);ok('new person is asked for a mantra',g.is_visible('#sheet'));g.click('.mn');g.click('#sk-s')
   tap(g,500);ok('500 fast taps',today(g)=='500',today(g));g.wait_for_timeout(1600);ok('saved to account','500' in STORE['doc'])
   g.reload(wait_until='domcontentloaded');g.wait_for_timeout(700);ok('kept after reload',today(g)=='500',today(g))
@@ -52,5 +52,5 @@ with sync_playwright() as p:
   # speed on a slow phone
   cd=g.context.new_cdp_session(g);cd.send('Emulation.setCPUThrottlingRate',{'rate':6});
   for t in['panchang','vrat','history','settings']:print('  slow phone',t,g.evaluate(f"(()=>{{const a=performance.now();document.querySelector('nav [data-v={t}]').click();document.body.offsetHeight;return Math.round(performance.now()-a)}})()"),'ms')
-  g.click('nav [data-v=japa]');print('  slow phone tap',g.evaluate("(()=>{const a=performance.now();for(let i=0;i<50;i++)document.querySelector('#tap').dispatchEvent(new PointerEvent('pointerdown',{button:0,bubbles:true}));document.body.offsetHeight;return ((performance.now()-a)/50).toFixed(1)})()"),'ms')
+  g.click('nav [data-v=japa]');print('  slow phone tap',g.evaluate("(()=>{const a=performance.now();for(let i=0;i<50;i++)document.querySelector('#tap').click();document.body.offsetHeight;return ((performance.now()-a)/50).toFixed(1)})()"),'ms')
   ok('no script errors',not g.errs,g.errs)

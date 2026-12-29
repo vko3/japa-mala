@@ -7,7 +7,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 
 - Web version (private Claude artifact): https://claude.ai/artifact/8GVgojpP1QWph3x4HgfCUc
 - Code: github.com/vko3/japa-mala, branch `main`. Finished files and phone test results: branch `builds`.
-- Android ID: com.japasadhana.mala (permanent after the first Play Store upload). Version 1.0.0, versionCode 1. Targets Android 17, needs Android 8 or later.
+- Android ID: com.japasadhana.mala (permanent after the first Play Store upload). Version 1.1.0, versionCode 2 (on branch `version-1-1` until the owner has approved the preview). Targets Android 17, needs Android 8 or later.
 - Status: built, signed and passing on a virtual phone. Not uploaded to Google Play yet.
 
 ## Where things are
@@ -17,6 +17,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | app/app.js | Counting, saving, reset, sankalp, diya, settings, backup |
 | app/panchang.js | Tithi, nakshatra, muhurat, Rahu Kaal, Ekadashi and vrat rules |
 | app/mantras.js | 39 mantras: Hindi, English letters, meaning |
+| app/symbols.js | Drawn symbols for the centre of the mala, and which mantra gets which |
 | app/cities.js | City list with coordinates and time zones |
 | app/wallpapers.js, temples.js, temples2.js | Drawn wallpapers |
 | native.js | Android only: storage, reminders, location, sharing, back button |
@@ -39,6 +40,13 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 - Checked against Swiss Ephemeris (within 13 seconds on 150 random dates) and a published 2027 list for Delhi (all 25 dates).
 - Do not use the name "Drik Panchang" in the app or listing. It is another company's trademark.
 
+## Counting and reminders
+- A count is one finger touching the mala (up to a little outside the beads) and lifting. Swipes, second fingers, taps beside the mala and a bounce within 100 ms do not count. With the screen dimmed, anywhere counts, for chanting with eyes closed.
+- Malas from real beads are added in History, not on the main screen.
+- Android sets one alarm per day for 60 days (ids 1000 up for the daily reminder, 2000 up for the evening check) and renews them when the app opens. Once any sankalp for the day is complete, today's alarms are dropped.
+- Days in a row count any chanting in any mantra. Days left out of the reminders never break the run.
+- All symbols are original drawings. Do not use photos of deities from the web, because of copyright on the Play Store.
+
 ## Saving
 - Counts are kept as a saved copy plus unsaved changes. The app reads the saved copy again before every save, so two devices do not overwrite each other. Do not remove that step.
 - Restoring a backup keeps the higher count for each day.
@@ -46,7 +54,8 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 
 ## Still to do
 - [ ] Try it on a real Oppo: sound, vibration, reminders with Oppo's battery limits
-- [ ] Very small phones: a line of text shows under the diya buttons
+- [ ] Owner to choose the Maa Durga symbol, then push to `main` to build the APK
+- [ ] test/android-layer.py "fonts bundled" fails in a newer Chrome, before and after 1.1. The fonts are in the app, so the check needs a look
 - [ ] Hindi menus (suggested, waiting for a yes)
 - [ ] A pandit to check the mantra list
 - [ ] Google Drive and Calendar buttons in the web version, tried with a real account
@@ -62,5 +71,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | 29 Dec 2026 | Beads stayed at 108 after a mala | Fixed, returns to 0 |
 | 29 Dec 2026 | Wallpaper gallery too wide on small phones | Fixed |
 | 29 Dec 2026 | Extra mark in the last word of the Maha Mrityunjaya | Fixed |
+| 29 Dec 2026 | Taps anywhere around the mala added to the count (phone model not given) | Fixed in 1.1, checked with touch tests, not yet on a real phone |
+| 29 Dec 2026 | Very small phones: a line of text showed under the diya buttons | Fixed in 1.1 |
 
 When a bug is found, add a row here with the phone model, what was tapped and what happened.

@@ -8,7 +8,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- state: saved counts (base) + changes not yet saved (delta) ---------- */
 const guess = () => { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; return CITIES.find(c => c.tz === tz) || CITIES.find(c => c.tz.split('/')[0] === tz.split('/')[0]) || CITIES[0]; };
-const DEF = { at: 0, cur: 'm1', mantras: [{ id: 'm1', name: 'ॐ नमः शिवाय', goal: 1, target: 125000, carry: 0 }], set: { wall: 'kailash', sound: 'both', vib: '1', trad: 'smarta', mstyle: 'pm', lang: 'both', autob: '0', off: {}, dmin: '10', dpat: 'calm', ddr: '1', rtime: '06:00', city: null, lastBackup: 0, reminded: {} } };
+const DEF = { at: 0, cur: 'm1', mantras: [{ id: 'm1', name: 'ॐ नमः शिवाय', goal: 1, target: 125000, carry: 0 }], set: { wall: 'kailash', sound: 'both', vib: '1', trad: 'smarta', mstyle: 'pm', lang: 'both', autob: '0', off: {}, dmin: '10', dpat: 'calm', ddr: '1', rtime: '06:00', rdays: '1111111', etime: '20:30', city: null, lastBackup: 0, reminded: {} } };
 let S = { base: {}, delta: {}, meta: clone(DEF) };
 try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.meta) S = { base: x.base || {}, delta: x.delta || {}, meta: { ...clone(DEF), ...x.meta, set: { ...DEF.set, ...x.meta.set } } }; } catch (e) {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -19,11 +19,11 @@ const add = (id, d, n) => { n = Math.max(n, -get(id, d)); (S.delta[id] ||= {})[d
 const daysOf = id => [...new Set([...Object.keys(S.base[id] || {}), ...Object.keys(S.delta[id] || {})])].filter(d => get(id, d) > 0).sort().reverse();
 const life = m => (m.carry || 0) + daysOf(m.id).reduce((a, d) => a + get(m.id, d), 0);
 const allDays = () => { const o = {}; for (const id of new Set([...Object.keys(S.base), ...Object.keys(S.delta)])) { o[id] = {}; for (const d of daysOf(id)) o[id][d] = get(id, d); } return o; };
-const setMeta = f => { f(S.meta); S.meta.at = Date.now(); changed(); NATIVE?.changed?.(); };
+const setMeta = f => { f(S.meta); S.meta.at = Date.now(); changed(); };
 
 /* ---------- saving to the account ---------- */
 let doc = null, ready = false, pushing = false, dirty = false, timer, retry;
-function changed() { keep(); dirty = true; clearTimeout(timer); timer = setTimeout(push, 1200); }
+function changed() { keep(); dirty = true; NATIVE?.changed?.(); clearTimeout(timer); timer = setTimeout(push, 1200); }
 async function push() {
   if (!doc || !ready || pushing || !dirty) return;
   pushing = true; dirty = false;
@@ -71,7 +71,7 @@ const buzz = p => { if (S.meta.set.vib === '1') try { navigator.vibrate?.(p); } 
 {
   let o = `<defs><radialGradient id="dg" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="var(--d1)"/><stop offset="1" stop-color="var(--d2)"/></radialGradient></defs><circle cx="180" cy="172" r="140" fill="url(#dg)"/><circle cx="180" cy="172" r="158" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.4"/>`;
   for (let i = 0; i < BEADS; i++) { const a = Math.PI / 2 + (i + 1) * 2 * Math.PI / (BEADS + 1); o += `<circle class="bd" cx="${(180 + 158 * Math.cos(a)).toFixed(1)}" cy="${(172 + 158 * Math.sin(a)).toFixed(1)}" r="${(i + 1) % 27 ? 4.3 : 6}"/>`; }
-  o += `<path d="M180 338V352" stroke="var(--ac)" stroke-width="4"/><path d="M172 352H188L193 398Q180 404 167 398Z" fill="var(--ac)"/><path d="M174 360L171 398M180 358V400M186 360L189 398" stroke="rgba(0,0,0,.3)" stroke-width="1.2"/><circle cx="180" cy="330" r="10" fill="var(--ac)" stroke="rgba(0,0,0,.35)"/><text class="n" x="180" y="196" id="cnt">0</text><text class="u" x="180" y="226" id="cntu">of 108</text>`;
+  o += `<path d="M180 338V352" stroke="var(--ac)" stroke-width="4"/><path d="M172 352H188L193 398Q180 404 167 398Z" fill="var(--ac)"/><path d="M174 360L171 398M180 358V400M186 360L189 398" stroke="rgba(0,0,0,.3)" stroke-width="1.2"/><circle cx="180" cy="330" r="10" fill="var(--ac)" stroke="rgba(0,0,0,.35)"/><g id="sym"></g><text class="n" x="180" y="237" id="cnt">0</text><text class="u" x="180" y="265" id="cntu">of 108</text>`;
   $('mala').innerHTML = o;
 }
 const beads = [...document.querySelectorAll('.bd')];
@@ -81,6 +81,8 @@ const offs = m => { const o = S.meta.set.off?.[m.id]; return o && o.d === today(
 const pos = m => { const p = (get(m.id, today()) - offs(m)) % BEADS; return p < 0 ? p + BEADS : p; };
 const short = n => n.length > 22 ? n.slice(0, 21) + '…' : n;
 const need = m => m.goal > 0 ? m.goal : 0;
+const symOf = m => SYMBOLS.list[m.sym] ? m.sym : SYMBOLS.guess(m.name, [m.text, m.en, m.we].filter(Boolean).join(' '));
+function renderSym() { const k = symOf(cur()); if ($('sym').dataset.k !== k) { $('sym').dataset.k = k; const a = SYMBOLS.at(k); $('sym').innerHTML = SYMBOLS.art(k); $('sym').setAttribute('transform', a.t); $('sym').setAttribute('opacity', a.o); $('cnt').setAttribute('y', a.y); $('cnt').style.fontSize = a.z + 'px'; $('cntu').setAttribute('y', a.y + 29); } }
 function renderMalas() {
   const h = S.meta.mantras.map(m => { const r = Math.floor(get(m.id, today()) / BEADS); return `<button data-id="${esc(m.id)}" aria-pressed="${m.id === cur().id}"><span class="hi">${esc(short(nameOf(m)))}</span><span>${need(m) ? r + '/' + m.goal : r}</span></button>`; }).join('') + '<button id="addm">Add mala</button>';
   if ($('malas').dataset.h === h) return; $('malas').dataset.h = h; $('malas').innerHTML = h;
@@ -96,13 +98,24 @@ function renderCount() {
 function count() {
   clearTimeout(fullT); full = 0; const m = cur(), before = Math.floor(get(m.id, today()) / BEADS); add(m.id, today(), 1); const rounds = Math.floor(get(m.id, today()) / BEADS), done = pos(m) === 0;
   if (done) { full = 1; fullT = setTimeout(() => { full = 0; renderCount(); }, 1500); } renderCount();
-  if (need(m) && rounds > before && rounds === m.goal) toast('Today\'s sankalp is complete');
+  if (need(m) && rounds > before && rounds === m.goal) { const n = streak(); toast('Today\'s sankalp is complete' + (n > 1 ? '. ' + n + ' days in a row' : '')); }
   if (done) { sound(true); buzz([90, 60, 160]); } else { sound(false); buzz(14); }
 }
-$('tap').addEventListener('pointerdown', e => { if (e.button) return; count(); });
+/* A count is one finger touching the mala and lifting again. Not counted: taps away from the mala, swipes, a second finger that lands
+   while one is down, and a bounce straight after a count. With the screen dimmed, anywhere in the dimmed area counts, for chanting with eyes closed. */
+const REACH = 176, SLIP = 24, BOUNCE = 100; // reach is in drawing units: the beads sit at 158
+let press = null, lastTap = -1e9;
+function onMala(e) {
+  if ($('app').classList.contains('focus')) return true;
+  const t = $('mala').getScreenCTM(); return !!t && Math.hypot((e.clientX - t.e) / t.a - 180, (e.clientY - t.f) / t.d - 172) <= REACH;
+}
+$('tap').addEventListener('pointerdown', e => { if (e.button || press || e.timeStamp - lastTap < BOUNCE || !onMala(e)) return; press = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+addEventListener('pointerup', e => { if (press?.id !== e.pointerId) return; const p = press; press = null; if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > SLIP) return; lastTap = e.timeStamp; count(); });
+addEventListener('pointercancel', e => { if (press?.id === e.pointerId) press = null; }); addEventListener('blur', () => { press = null; });
+$('tap').addEventListener('click', e => { if (!e.detail) count(); }); // screen readers press without a finger position
+$('tap').addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('sheet').hidden) closeSheet(); else if (!$('diya').hidden) $('dx').click(); } if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && (e.target === $('tap') || e.target === document.body) && tab === 'japa' && $('sheet').hidden && $('diya').hidden) { e.preventDefault(); count(); } });
 $('undo').onclick = () => { full = 0; add(cur().id, today(), -1); renderCount(); };
-$('plus').onclick = () => { add(cur().id, today(), BEADS); renderCount(); toast('Added 108'); };
 /* reset: every choice can be undone from the message that follows */
 function undoable(text, f) {
   const m = cur(), had = Object.fromEntries(daysOf(m.id).map(d => [d, get(m.id, d)])), carry = m.carry, off = clone(S.meta.set.off || {}); full = 0; f(m); closeSheet(); renderAll();
@@ -124,6 +137,13 @@ $('reset').onclick = () => {
 /* sankalp: rounds a day, or all day with no limit, for as many days as they choose */
 const skDay = m => { if (!m.sk?.days) return 0; const n = Math.round((Date.parse(today()) - Date.parse(m.sk.start)) / 864e5) + 1; return n >= 1 && n <= m.sk.days ? n : 0; };
 const kept = (m, d) => get(m.id, d) >= (need(m) || 1) * (need(m) ? BEADS : 1);
+/* habit: any chanting keeps a day. Days the person doesn't plan to chant never break the run. */
+const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], wday = k => (new Date(k + 'T00:00:00Z').getUTCDay() + 6) % 7;
+const rdays = () => /^[01]{7}$/.test(S.meta.set.rdays) && /1/.test(S.meta.set.rdays) ? S.meta.set.rdays : '1111111', planned = k => rdays()[wday(k)] === '1';
+const chanted = () => { const o = new Set(); for (const id of new Set([...Object.keys(S.base), ...Object.keys(S.delta)])) if (id !== '_diya') for (const d of daysOf(id)) o.add(d); return o; };
+function streak(c = chanted()) { let n = 0, d = today(); if (!c.has(d)) d = P.addDays(d, -1); for (let i = 0; i < 4000; i++, d = P.addDays(d, -1)) { if (c.has(d)) n++; else if (planned(d)) break; } return n; }
+const doneToday = () => S.meta.mantras.some(m => kept(m, today()));
+const daysText = () => { const r = rdays(); return r === '1111111' ? 'every day' : r === '1111100' ? 'Monday to Friday' : 'on ' + WD.filter((_, i) => r[i] === '1').join(', '); };
 const PATHS = {
   daily: ['Daily', [1, 3, 5, 7, 11, 21, 51, 108], 'Many people start with 1 round and grow to 3, 5, then 11. There is no single rule for every family.'],
   hk: ['Hare Krishna', [1, 2, 4, 8, 16, 32, 64], 'Rounds are grouped in fours. 16 is the daily number in ISKCON, and 64 is the older full standard. Start with what you can keep, then increase.'],
@@ -280,15 +300,16 @@ function skCard(m) {
 }
 function renderHistory() {
   const m = cur(), ds = daysOf(m.id), t = today(), L = life(m), last = [...Array(14)].map((_, i) => P.addDays(t, i - 13)), mx = Math.max(BEADS, ...last.map(d => get(m.id, d)));
-  let streak = 0, d = get(m.id, t) ? t : P.addDays(t, -1); while (get(m.id, d)) { streak++; d = P.addDays(d, -1); }
+  const c = chanted(), run = streak(c), mon = P.addDays(t, -wday(t)), week = WD.map((n, i) => [n, P.addDays(mon, i)]);
   const wk = last.slice(-7).filter(x => get(m.id, x)), avg = wk.length ? wk.reduce((a, x) => a + get(m.id, x), 0) / wk.length : 0, left = Math.max(0, m.target - L);
   const best = ds.reduce((a, x) => Math.max(a, get(m.id, x)), 0);
   $('hname').textContent = nameOf(m);
-  $('hbody').innerHTML = `<div class="two"><div><b>${nf(L)}</b><span>lifetime, ${nf(Math.floor(L / BEADS))} malas</span></div><div><b>${streak}</b><span>${streak === 1 ? 'day' : 'days'} in a row</span></div><div><b>${nf(Math.round(avg))}</b><span>average per day this week</span></div><div><b>${nf(best)}</b><span>best day here</span></div></div>
+  $('hbody').innerHTML = `<div class="two"><div><b>${nf(L)}</b><span>lifetime, ${nf(Math.floor(L / BEADS))} malas</span></div><div><b>${nf(ds.length)}</b><span>${ds.length === 1 ? 'day' : 'days'} chanted here</span></div><div><b>${nf(Math.round(avg))}</b><span>average per day this week</span></div><div><b>${nf(best)}</b><span>best day here</span></div></div>
+  <h2>Your habit</h2><p>${run > 1 ? `${run} days in a row` : c.has(t) ? 'You chanted today' : 'Today is a good day to begin'}</p><div id="week">${week.map(([n, k]) => `<div class="${c.has(k) ? 'y' : ''}${k === t ? ' t' : ''}"><i>${c.has(k) ? '<svg viewBox="0 0 18 18"><path d="M4 9.500l3.500 3.500L14 5.500" fill="none" stroke="currentColor" stroke-width="2.600"/></svg>' : ''}</i>${n}<span class="vh">${c.has(k) ? ', chanted' : k > t ? '' : ', not chanted'}</span></div>`).join('')}</div><p class="sm dim">Counts all your mantras.${rdays() === '1111111' ? '' : ' Days you left out of your reminders never break the run.'}</p><div class="seg" style="margin-bottom:20px"><button id="hreal">Add malas from real beads</button><button id="hrem">Set a reminder</button></div>
   ${skCard(m)}<h2>Lifetime goal of ${nf(m.target)}</h2><div class="prog"><i style="width:${Math.min(100, L / m.target * 100).toFixed(1)}%"></i></div><p class="sm">${left ? nf(left) + ' to go' + (avg ? '. At this pace you finish around ' + D0(P.addDays(t, Math.min(36500, Math.ceil(left / avg)))).toLocaleDateString('en-AU', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }) + '.' : '.') : 'Complete.'} <button class="b" id="hedit" style="margin-top:10px">Change goal</button></p>
   <h2 style="margin-top:22px">Last 14 days</h2><div id="bars">${last.map(x => `<div class="${x === t ? 't' : ''}" title="${dshort(x)}: ${get(m.id, x)}"><i style="height:${(get(m.id, x) / mx * 84).toFixed(1)}%"></i>${+x.slice(8)}</div>`).join('')}</div>
   <h2>Every day</h2>${ds.length ? ds.slice(0, 400).map(x => `<button class="hr" data-d="${x}"><span>${D0(x).toLocaleDateString('en-AU', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span><span class="dim">${+(get(m.id, x) / BEADS).toFixed(1)} malas</span><b>${nf(get(m.id, x))}</b></button>`).join('') : '<p class="dim">Your days will list here once you start counting.</p>'}<div class="seg" style="margin-top:14px"><button id="hadd">Add a past day</button><button id="hback">Google backup</button></div>`;
-  $('hsk').onclick = sankalp; $('hback').onclick = () => { go('settings'); $('gback').scrollIntoView({ block: 'center' }); };
+  $('hsk').onclick = sankalp; $('hreal').onclick = realMalas; $('hrem').onclick = () => { go('settings'); $('rtime').scrollIntoView({ block: 'center' }); }; $('hback').onclick = () => { go('settings'); $('gback').scrollIntoView({ block: 'center' }); };
   $('hedit').onclick = () => editMantra(m); $('hadd').onclick = () => editDay(P.addDays(t, -1)); $('hbody').querySelectorAll('[data-d]').forEach(b => b.onclick = () => editDay(b.dataset.d));
 }
 
@@ -310,10 +331,10 @@ let asked = false;
 function welcome() { // someone new, with nothing saved: ask which mantra they chant
   if (asked || S.meta.at || Object.values(allDays()).some(o => Object.keys(o).length)) return; asked = true; pickMantra(true);
 }
-function useMantra(full, first, eng) {
+function useMantra(full, first, eng, sym) {
   full = full.trim(); const flat = full.replace(/\s+/g, ' '); let name = flat, text; if (flat.length > 44 || /\n/.test(full)) { text = full; name = flat.slice(0, 34).replace(/\s+\S*$/, '') + '…'; }
-  const more = { ...(text ? { text } : {}), ...(eng ? (text || eng.length > 44 ? { we: eng, en: eng.replace(/\s+/g, ' ').slice(0, 34).replace(/\s+\S*$/, '') + '…' } : { en: eng }) : {}) }; // same name: switch to it. Untouched starter: replace it. Otherwise add it with its own count.
-  setMeta(x => { const h = x.mantras.find(m => m.name === name); if (h) { x.cur = h.id; return; } if (first) { x.mantras[0].name = name; Object.assign(x.mantras[0], more); return; } const id = 'm' + Date.now().toString(36); x.mantras.push({ id, name, ...more, goal: 1, target: 125000, carry: 0 }); x.cur = id; });
+  const more = { ...(sym ? { sym } : {}), ...(text ? { text } : {}), ...(eng ? (text || eng.length > 44 ? { we: eng, en: eng.replace(/\s+/g, ' ').slice(0, 34).replace(/\s+\S*$/, '') + '…' } : { en: eng }) : {}) }; // same name: switch to it. Untouched starter: replace it. Otherwise add it with its own count.
+  setMeta(x => { const h = x.mantras.find(m => m.name === name); if (h) { x.cur = h.id; if (sym) h.sym = sym; return; } if (first) { x.mantras[0].name = name; Object.assign(x.mantras[0], more); return; } const id = 'm' + Date.now().toString(36); x.mantras.push({ id, name, ...more, goal: 1, target: 125000, carry: 0 }); x.cur = id; });
   closeSheet(); renderAll(); sankalp();
 }
 const MG = [['top', 'Popular'], ['shiva', 'Shiva'], ['krishna', 'Krishna'], ['vishnu', 'Vishnu and Ram'], ['maa', 'Maa'], ['other', 'Ganesh, Hanuman, Surya'], ['peace', 'Guru and peace']];
@@ -321,7 +342,7 @@ let mg = 'top';
 function pickMantra(first) {
   const mine = first ? '' : `<h2>Your mantras</h2>${S.meta.mantras.map(m => `<div class="opt"><button data-m="${esc(m.id)}" aria-current="${m.id === S.meta.cur}"><span class="hi">${esc(nameOf(m))}</span><br><span class="sm dim">${nf(life(m))} lifetime</span></button><button class="b" data-e="${esc(m.id)}">Edit</button></div>`).join('')}`;
   sheet(`${mine}<h2 style="margin-top:${first ? 0 : 18}px">${first ? 'Which mantra do you chant?' : 'Use another mantra'}</h2><p class="sm dim">${first ? 'You can change it any time by tapping its name.' : 'Each one is its own mala, with its own count and sankalp.'}</p>
-  <details style="margin-top:12px"><summary style="min-height:44px;font-weight:600;cursor:pointer">Add your own mantra</summary><label class="fld"><span>The mantra, in any language</span><textarea class="in hi" id="own-n" maxlength="600" rows="2"></textarea></label><label class="fld"><span>In English letters (optional)</span><textarea class="in" id="own-e" maxlength="600" rows="2"></textarea></label><div class="seg"><button id="own-s" style="background:var(--ac);color:var(--acInk);font-weight:600">Use my mantra</button></div></details>
+  <details style="margin-top:12px"><summary style="min-height:44px;font-weight:600;cursor:pointer">Add your own mantra</summary><label class="fld"><span>The mantra, in any language</span><textarea class="in hi" id="own-n" maxlength="600" rows="2"></textarea></label><label class="fld"><span>In English letters (optional)</span><textarea class="in" id="own-e" maxlength="600" rows="2"></textarea></label>${symPick('own-y')}<div class="seg"><button id="own-s" style="background:var(--ac);color:var(--acInk);font-weight:600">Use my mantra</button></div></details>
   <label class="fld"><span>Search in Hindi or English</span><input class="in" id="mq" autocomplete="off"></label><div class="seg" id="mg">${MG.map(([k, n]) => `<button data-n="${k}">${n}</button>`).join('')}</div><div id="ml"></div>`);
   const fold = t => t.toLowerCase().replace(/\s+/g, ' ').replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/sh/g, 's').replace(/w/g, 'v');
   const list = () => { const q = fold($('mq').value.trim()); $('mg').hidden = !!q; $('mg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === mg));
@@ -331,14 +352,22 @@ function pickMantra(first) {
   $('mq').oninput = list; $('mg').onclick = e => { const b = e.target.closest('button'); if (b) { mg = b.dataset.n; list(); } }; list();
   $('sbox').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { setMeta(x => x.cur = b.dataset.m); closeSheet(); renderAll(); });
   $('sbox').querySelectorAll('[data-e]').forEach(b => b.onclick = () => editMantra(S.meta.mantras.find(m => m.id === b.dataset.e)));
-  $('own-s').onclick = () => { const n = $('own-n').value.trim() || $('own-e').value.trim(); if (n) useMantra(n, first, $('own-e').value.trim()); else $('own-n').focus(); };
+  const oy = wireSym('own-y', '', () => [$('own-n').value, $('own-e').value]); $('own-n').oninput = $('own-e').oninput = oy.mark;
+  $('own-s').onclick = () => { const n = $('own-n').value.trim() || $('own-e').value.trim(); if (n) useMantra(n, first, $('own-e').value.trim(), oy.get()); else $('own-n').focus(); };
+}
+// centre symbol: '' follows the words of the mantra
+const symPick = id => `<p class="msg" style="font-weight:600">Symbol in the centre</p><div class="syms" id="${id}"><button data-s="" aria-pressed="false"><span></span>Match mantra</button>${Object.entries(SYMBOLS.list).map(([k, x]) => `<button data-s="${k}" aria-pressed="false">${SYMBOLS.svg(k)}${x[0]}</button>`).join('')}</div>`;
+function wireSym(id, v, words) { // returns a function that gives the chosen symbol
+  const mark = () => { $(id).firstElementChild.firstElementChild.innerHTML = SYMBOLS.svg(SYMBOLS.guess(...words())); $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === v)); };
+  $(id).onclick = e => { const b = e.target.closest('button'); if (b) { v = b.dataset.s; mark(); } }; mark(); return { get: () => v, mark };
 }
 function editMantra(m) {
-  sheet(`<h2>${m ? 'Edit mantra' : 'Add a mantra'}</h2><label class="fld"><span>Name</span><input class="in hi" id="em-n" maxlength="200" value="${esc(m?.name || '')}"></label><label class="fld"><span>Full words, shown while you chant (optional)</span><textarea class="in hi" id="em-w" maxlength="600" rows="3">${esc(m ? words(m) : '')}</textarea></label><label class="fld"><span>In English letters (optional)</span><textarea class="in" id="em-e" maxlength="600" rows="2">${esc(m ? m.we || m.en || LIB[m.name]?.we || LIB[m.name]?.en || '' : '')}</textarea></label>
+  sheet(`<h2>${m ? 'Edit mantra' : 'Add a mantra'}</h2><label class="fld"><span>Name</span><input class="in hi" id="em-n" maxlength="200" value="${esc(m?.name || '')}"></label><label class="fld"><span>Full words, shown while you chant (optional)</span><textarea class="in hi" id="em-w" maxlength="600" rows="3">${esc(m ? words(m) : '')}</textarea></label><label class="fld"><span>In English letters (optional)</span><textarea class="in" id="em-e" maxlength="600" rows="2">${esc(m ? m.we || m.en || LIB[m.name]?.we || LIB[m.name]?.en || '' : '')}</textarea></label>${symPick('em-y')}
   <label class="fld"><span>Lifetime goal, in counts</span><input class="in" id="em-t" type="number" inputmode="numeric" min="108" value="${m?.target || 125000}"></label>
   <label class="fld"><span>Counted before this app</span><input class="in" id="em-c" type="number" inputmode="numeric" min="0" value="${m?.carry || 0}"></label><div class="seg" style="margin-top:16px"><button class="b p" id="em-s" style="background:var(--ac)">Save</button>${m && S.meta.mantras.length > 1 ? '<button class="b" id="em-d">Remove from list</button>' : ''}</div>`);
+  const ey = wireSym('em-y', SYMBOLS.list[m?.sym] ? m.sym : '', () => [$('em-n').value, $('em-w').value + ' ' + $('em-e').value]); $('em-n').oninput = $('em-w').oninput = $('em-e').oninput = ey.mark;
   const num = (id, lo, df) => Math.max(lo, Math.round(+$(id).value) || df);
-  $('em-s').onclick = () => { const name = $('em-n').value.trim(); if (!name) { $('em-n').focus(); return; } const v = { name, text: $('em-w').value.trim(), ...(e => e.length > 44 || /\n/.test(e) ? { we: e, en: LIB[name]?.en || e.replace(/\s+/g, ' ').slice(0, 34).replace(/\s+\S*$/, '') + '…' } : { we: '', en: e })($('em-e').value.trim()), target: num('em-t', 108, 125000), carry: num('em-c', 0, 0) };
+  $('em-s').onclick = () => { const name = $('em-n').value.trim(); if (!name) { $('em-n').focus(); return; } const v = { name, sym: ey.get(), text: $('em-w').value.trim(), ...(e => e.length > 44 || /\n/.test(e) ? { we: e, en: LIB[name]?.en || e.replace(/\s+/g, ' ').slice(0, 34).replace(/\s+\S*$/, '') + '…' } : { we: '', en: e })($('em-e').value.trim()), target: num('em-t', 108, 125000), carry: num('em-c', 0, 0) };
     setMeta(x => { if (m) Object.assign(x.mantras.find(q => q.id === m.id), v); else { const id = 'm' + Date.now().toString(36); x.mantras.push({ id, goal: 1, ...v }); x.cur = id; } }); closeSheet(); renderAll(); };
   if ($('em-d')) $('em-d').onclick = e => { if (!e.target.dataset.ok) { e.target.dataset.ok = 1; e.target.textContent = 'Tap again to remove'; return; } setMeta(x => { x.mantras = x.mantras.filter(q => q.id !== m.id); x.cur = x.mantras[0].id; }); closeSheet(); renderAll(); };
 }
@@ -346,6 +375,10 @@ function editDay(d) {
   const m = cur(); sheet(`<h2>Set a day's count</h2><label class="fld"><span>Date</span><input class="in" type="date" id="ed-d" max="${today()}" value="${d}"></label><label class="fld"><span>Count (one mala is 108)</span><input class="in" type="number" inputmode="numeric" min="0" id="ed-n" value="${get(m.id, d)}"></label><div class="seg" style="margin-top:16px"><button class="b" id="ed-s" style="background:var(--ac);color:var(--acInk)">Save</button></div>`);
   $('ed-d').onchange = () => { $('ed-n').value = get(m.id, $('ed-d').value); };
   $('ed-s').onclick = () => { const k = $('ed-d').value, n = Math.max(0, Math.round(+$('ed-n').value) || 0); if (!k || k > today()) return; add(m.id, k, n - get(m.id, k)); closeSheet(); renderAll(); };
+}
+function realMalas() {
+  const m = cur(); sheet(`<h2>Add malas from real beads</h2><p class="hi">${esc(nameOf(m))}</p><p class="sm dim">For malas you chanted away from the app today. Each one adds 108.</p><label class="fld"><span>How many malas</span><input class="in" type="number" inputmode="numeric" min="1" max="1000" id="rm-n" value="1"></label><div class="seg" style="margin-top:16px"><button id="rm-s" style="background:var(--ac);color:var(--acInk);font-weight:600">Add</button></div>`);
+  $('rm-s').onclick = () => { const n = Math.min(1000, Math.max(0, Math.round(+$('rm-n').value) || 0)); if (!n) { $('rm-n').focus(); return; } undoable('Added ' + nf(n) + (n === 1 ? ' mala' : ' malas'), () => add(m.id, today(), n * BEADS)); };
 }
 document.querySelectorAll('[data-sheet=place]').forEach(b => b.onclick = pickPlace);
 function pickPlace() {
@@ -363,7 +396,7 @@ function pickPlace() {
 let photo = null; try { photo = localStorage.getItem('japa.photo'); } catch (e) {}
 function applyWall() {
   let id = S.meta.set.wall; if (id === 'own' && !photo) id = 'kailash'; const w = id === 'own' ? OWN : WALLS.find(x => x.id === id) || WALLS[0], r = document.documentElement.style;
-  for (const [k, v] of Object.entries({ bg: w.bg, ac: w.ac, acInk: w.acInk, bead: w.bead, lit: w.lit, d1: w.disc[0], d2: w.disc[1], dink: w.ink })) r.setProperty('--' + k, v);
+  for (const [k, v] of Object.entries({ bg: w.bg, ac: w.ac, acInk: w.acInk, bead: w.bead, lit: w.lit, cut: w.id === 'own' ? '#1c1b1e' : w.disc[0], d1: w.disc[0], d2: w.disc[1], dink: w.ink })) r.setProperty('--' + k, v);
   if ($('wall').dataset.id === id && id !== 'own') return; $('wall').dataset.id = id;
   if (id === 'own') { const i = new Image(); i.alt = ''; i.src = photo; $('wall').replaceChildren(i); } else $('wall').innerHTML = w.svg();
 }
@@ -384,7 +417,7 @@ const FILE = 'Japa mala backup', DRIVE = 'Google Drive', CAL = 'Google Calendar'
 const backup = () => JSON.stringify({ app: 'japa-mala', v: 1, saved: new Date().toISOString(), days: allDays(), meta: S.meta }, null, 1);
 function restore(b) { // never lowers a count: keeps the higher number for each day
   if (b?.app !== 'japa-mala' || !b.days || !Array.isArray(b.meta?.mantras)) throw new Error('bad');
-  setMeta(m => { for (const q of b.meta.mantras) { const h = m.mantras.find(x => x.id === q.id), v = { id: String(q.id), name: String(q.name).slice(0, 200), ...(typeof q.text === 'string' ? { text: q.text.slice(0, 600) } : {}), ...(typeof q.en === 'string' ? { en: q.en.slice(0, 200) } : {}), ...(typeof q.we === 'string' ? { we: q.we.slice(0, 600) } : {}), goal: Math.max(0, +q.goal || 0), sk: q.sk?.days ? { days: +q.sk.days || 0, start: String(q.sk.start).slice(0, 10) } : null, target: +q.target || 125000, carry: +q.carry || 0 }; if (h) h.carry = Math.max(h.carry || 0, v.carry); else m.mantras.push(v); } });
+  setMeta(m => { for (const q of b.meta.mantras) { const h = m.mantras.find(x => x.id === q.id), v = { id: String(q.id), name: String(q.name).slice(0, 200), ...(typeof q.text === 'string' ? { text: q.text.slice(0, 600) } : {}), ...(typeof q.en === 'string' ? { en: q.en.slice(0, 200) } : {}), ...(typeof q.we === 'string' ? { we: q.we.slice(0, 600) } : {}), ...(SYMBOLS.list[q.sym] ? { sym: q.sym } : {}), goal: Math.max(0, +q.goal || 0), sk: q.sk?.days ? { days: +q.sk.days || 0, start: String(q.sk.start).slice(0, 10) } : null, target: +q.target || 125000, carry: +q.carry || 0 }; if (h) h.carry = Math.max(h.carry || 0, v.carry); else m.mantras.push(v); } });
   for (const id in b.days) for (const d in b.days[id]) { const n = +b.days[id][d]; if (/^\d{4}-\d\d-\d\d$/.test(d) && n > get(id, d)) add(id, d, n - get(id, d)); }
   renderAll();
 }
@@ -425,13 +458,15 @@ $('ffile').onchange = async e => { const f = e.target.files[0]; e.target.value =
 
 /* ---------- reminders ---------- */
 const tzHere = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-const firstDay = t => { const n = new Date(), hm = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'); return t > hm ? today() : P.addDays(today(), 1); };
+const firstDay = t => { const n = new Date(), hm = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'); let d = t > hm ? today() : P.addDays(today(), 1); while (!planned(d)) d = P.addDays(d, 1); return d; };
+const rrule = () => rdays() === '1111111' ? 'FREQ=DAILY' : 'FREQ=WEEKLY;BYDAY=' + ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'].filter((_, i) => rdays()[i] === '1').join(',');
+const CALTXT = ['Ready to connect to the divine?', 'Spend a few moments in bliss.'];
 const plus15 = (d, t) => new Date(Date.parse(d + 'T' + t + ':00Z') + 9e5).toISOString().slice(0, 19);
 $('rday').onclick = async e => {
   if (NATIVE) return NATIVE.daily(API, e.target);
-  const t = S.meta.set.rtime || '06:00', d = firstDay(t), old = S.meta.set.reminded.daily; if (old === t) { $('rmsg').textContent = 'The daily reminder at this time is already in your calendar.'; return; }
+  const t = S.meta.set.rtime || '06:00', d = firstDay(t), key = t + (rdays() === '1111111' ? '' : ', ' + daysText()), old = S.meta.set.reminded.daily; if (old === key) { $('rmsg').textContent = 'The daily reminder at this time is already in your calendar.'; return; }
   e.target.disabled = true; $('rmsg').textContent = 'Adding to Google Calendar';
-  try { await call(CAL, 'create_event', { summary: 'Japa: ' + cur().name, startTime: d + 'T' + t + ':00', endTime: plus15(d, t), timeZone: tzHere(), recurrenceData: ['RRULE:FREQ=DAILY'], availability: 'AVAILABILITY_FREE', overrideReminders: [{ method: 'popup', minutes: 0 }] }); setMeta(m => m.set.reminded.daily = t); $('rmsg').textContent = `Added every day at ${t}.` + (old ? ` Delete the old ${old} one in Google Calendar.` : ''); }
+  try { await call(CAL, 'create_event', { summary: CALTXT[0], description: CALTXT[1] + ' ' + nameOf(cur()), startTime: d + 'T' + t + ':00', endTime: plus15(d, t), timeZone: tzHere(), recurrenceData: ['RRULE:' + rrule()], availability: 'AVAILABILITY_FREE', overrideReminders: [{ method: 'popup', minutes: 0 }] }); setMeta(m => m.set.reminded.daily = key); $('rmsg').textContent = `Added ${daysText()} at ${t}.` + (old ? ` Delete the old ${old} one in Google Calendar.` : ''); }
   catch (x) { $('rmsg').textContent = errText(x, CAL) + ' The calendar file works without it.'; }
   e.target.disabled = false;
 };
@@ -445,23 +480,27 @@ $('rek').onclick = async e => {
 };
 $('rics').onclick = () => {
   const T = s => s.replace(/[-:]/g, ''), st = new Date().toISOString().replace(/[-:]|\.\d+/g, ''), t = S.meta.set.rtime || '06:00', d = firstDay(t), x = s => s.replace(/[\\;,]/g, c => '\\' + c), al = tr => `BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Reminder\r\nTRIGGER:${tr}\r\nEND:VALARM\r\n`;
-  let o = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Japa mala//EN\r\nBEGIN:VEVENT\r\nUID:japa-daily-${T(t)}@japa\r\nDTSTAMP:${st}\r\nDTSTART:${T(d + 'T' + t + ':00')}\r\nDURATION:PT15M\r\nRRULE:FREQ=DAILY\r\nSUMMARY:${x('Japa: ' + cur().name)}\r\n${al('PT0M')}END:VEVENT\r\n`;
+  let o = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Japa mala//EN\r\nBEGIN:VEVENT\r\nUID:japa-daily-${T(t)}@japa\r\nDTSTAMP:${st}\r\nDTSTART:${T(d + 'T' + t + ':00')}\r\nDURATION:PT15M\r\nRRULE:${rrule()}\r\nSUMMARY:${CALTXT[0]}\r\nDESCRIPTION:${x(CALTXT[1] + ' ' + nameOf(cur()))}\r\n${al('PT0M')}END:VEVENT\r\n`;
   for (const v of upcoming('ekadashi')) { const k = vdate(v); o += `BEGIN:VEVENT\r\nUID:ek-${k}@japa\r\nDTSTAMP:${st}\r\nDTSTART;VALUE=DATE:${T(k)}\r\nDTEND;VALUE=DATE:${T(P.addDays(k, 1))}\r\nSUMMARY:${v.name} vrat\r\nDESCRIPTION:${x('Break the fast: ' + parTxt(v))}\r\n${al('-PT4H')}END:VEVENT\r\n`; }
   save('japa-reminders.ics', o + 'END:VCALENDAR\r\n', $('rmsg'));
 };
 
+$('reve').onclick = e => NATIVE?.evening(API, e.target);
+$('rdays').innerHTML = WD.map((n, i) => `<button data-i="${i}">${n}</button>`).join('');
+$('rdays').onclick = e => { const b = e.target.closest('button'); if (!b) return; const r = [...rdays()], i = +b.dataset.i; r[i] = r[i] === '1' ? '0' : '1'; if (!r.includes('1')) { $('rmsg').textContent = 'Keep at least one day.'; return; } setMeta(m => m.set.rdays = r.join('')); $('rmsg').textContent = NATIVE || !S.meta.set.reminded.daily ? '' : 'Press Add daily reminder to put the new days in your calendar.'; renderSettings(); };
+
 /* ---------- settings, tabs, start ---------- */
-const SEL = ['lang', 'autob', 'trad', 'mstyle', 'sound', 'vib', 'rtime'];
+const SEL = ['lang', 'autob', 'trad', 'mstyle', 'sound', 'vib', 'rtime', 'etime'];
 SEL.forEach(id => $(id).onchange = () => { if (!$(id).value) return; setMeta(m => m.set[id] = $(id).value); renderAll(); if (id === 'autob') autoBackup(); });
-function renderSettings() { SEL.forEach(id => { if (document.activeElement !== $(id)) $(id).value = S.meta.set[id]; }); $('splace').textContent = 'Place: ' + city().name; $('lastb').textContent = S.meta.set.lastBackup ? (NATIVE ? 'Last copy saved: ' : 'Last Google backup: ') + new Date(S.meta.set.lastBackup).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : (NATIVE ? 'No copy saved yet.' : 'No Google backup yet.'); }
+function renderSettings() { SEL.forEach(id => { if (document.activeElement !== $(id)) $(id).value = S.meta.set[id]; }); $('rdays').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', rdays()[i] === '1')); $('splace').textContent = 'Place: ' + city().name; $('lastb').textContent = S.meta.set.lastBackup ? (NATIVE ? 'Last copy saved: ' : 'Last Google backup: ') + new Date(S.meta.set.lastBackup).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : (NATIVE ? 'No copy saved yet.' : 'No Google backup yet.'); }
 let tab = 'japa', tt;
 const toast = (t, undo) => { $('toast').textContent = t; if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { $('toast').hidden = true; undo(); }; $('toast').append(b); } $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, undo ? 9000 : 2200); };
 const draw = { japa: renderCount, panchang: renderPanchang, vrat: renderVrat, history: renderHistory, settings: () => { renderSettings(); renderWalls(); } };
 function go(v) { tab = v; document.querySelectorAll('.view').forEach(e => e.hidden = e.id !== 'v-' + v); document.querySelectorAll('nav button').forEach(b => b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); draw[v](); }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.v));
-function renderAll() { $('mname').innerHTML = esc(nameOf(cur())) + '<svg viewBox="0 0 14 14"><path d="M2 4l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>'; { const w = wordsHtml(cur()); $('mtext').innerHTML = w; $('mtext').hidden = !w; } applyWall(); renderSettings(); if (tab !== 'settings') draw[tab](); }
+function renderAll() { $('mname').innerHTML = esc(nameOf(cur())) + '<svg viewBox="0 0 14 14"><path d="M2 4l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>'; { const w = wordsHtml(cur()); $('mtext').innerHTML = w; $('mtext').hidden = !w; } applyWall(); renderSym(); renderSettings(); if (tab !== 'settings') draw[tab](); }
 // what the Android layer may use
-const API = { S, setMeta, cur, nameOf, city, upcoming, vdate, parTxt, dshort, addDays: P.addDays, renderSettings, msg: t => { $('rmsg').textContent = t; }, back: () => { if (!$('sheet').hidden) closeSheet(); else if (!$('diya').hidden) $('dx').click(); else if ($('app').classList.contains('focus')) focus(false); else if (tab !== 'japa') go('japa'); else return false; return true; } };
+const API = { S, setMeta, today, planned, rdays, daysText, doneToday, streak, cur, nameOf, city, upcoming, vdate, parTxt, dshort, addDays: P.addDays, renderSettings, msg: t => { $('rmsg').textContent = t; }, back: () => { if (!$('sheet').hidden) closeSheet(); else if (!$('diya').hidden) $('dx').click(); else if ($('app').classList.contains('focus')) focus(false); else if (tab !== 'japa') go('japa'); else return false; return true; } };
 $('about').onclick = () => sheet($('about-t').innerHTML); $('privacy').onclick = () => sheet($('privacy-t').innerHTML);
 renderAll(); setTimeout(tick, 30); setInterval(tick, 30000); connect();
 window.claude?.hot?.snapshot?.(() => ({ tab }));

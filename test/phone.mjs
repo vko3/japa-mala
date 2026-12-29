@@ -23,22 +23,26 @@ try {
   adb('settings put global hide_error_dialogs 1'); adb('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS'); await wait(20000); sh('adb logcat -c'); await open(); pic('01-first-open');
   ok('first open asks for a mantra', await js("!document.querySelector('#sheet').hidden"));
   log('     WebView ' + await js('navigator.userAgent.match(/Chrome.[0-9]+/)[0]') + ', screen ' + await js('innerWidth+"x"+innerHeight'));
-  await click('.mn'); await wait(300); pic('02-sankalp'); await click('#sk-s'); await js("for(let i=0;i<112;i++)document.querySelector('#tap').dispatchEvent(new PointerEvent('pointerdown',{button:0,bubbles:true}))"); await wait(3500); pic('03-japa');
+  await click('.mn'); await wait(300); pic('02-sankalp'); await click('#sk-s'); await js("for(let i=0;i<112;i++)document.querySelector('#tap').click()"); await wait(3500); pic('03-japa');
   ok('112 counted', await text('#n-today') === '112', await text('#n-today'));
   const r = JSON.parse(await js("(()=>{const q=s=>document.querySelector(s).getBoundingClientRect();return JSON.stringify([q('#mname').top,innerHeight-q('nav button').bottom,getComputedStyle(document.querySelector('nav')).paddingBottom,getComputedStyle(document.querySelector('#v-japa')).paddingTop])})()")); log('     edges ' + r);
   ok('fonts are bundled', await js("[...document.fonts].filter(f=>f.status==='loaded').length>2"));
   // a real finger tap at the middle of the mala
   const p = JSON.parse(await js("(()=>{const b=document.querySelector('#cnt').getBoundingClientRect();return JSON.stringify([(b.left+b.width/2)*devicePixelRatio,(b.top+b.height/2)*devicePixelRatio])})()")); adb(`input tap ${Math.round(p[0])} ${Math.round(p[1])}`); await wait(2500); ok('a real tap counts once', await text('#n-today') === '113', await text('#n-today'));
+  // taps beside the mala, in the corner of its area, and a swipe across it must not count
+  const side = JSON.parse(await js("(()=>{const t=document.querySelector('#tap').getBoundingClientRect(),d=devicePixelRatio;return JSON.stringify([(t.left+8)*d,(t.top+12)*d,(t.right-8)*d,(t.top+t.height/2)*d])})()")).map(Math.round); adb(`input tap ${side[0]} ${side[1]}`); await wait(600); adb(`input tap ${side[2]} ${side[1]}`); await wait(600); adb(`input swipe ${side[0] + 200} ${side[3]} ${side[2] - 200} ${side[3]} 250`); await wait(1200); ok('taps beside the mala and swipes do not count', await text('#n-today') === '113', await text('#n-today'));
   await stop(); await open(); ok('count is there after closing the app', await text('#n-today') === '113', await text('#n-today'));
   for (const v of ['panchang', 'vrat', 'history', 'settings']) { await click(`nav [data-v=${v}]`); await wait(900); pic('04-' + v); }
-  // reminders
+  // reminders. Today's is skipped once the sankalp is done, so check that first, then leave the mala unfinished
+  const MSG = /Ready to connect to the divine|Time for your japa|Your mala is waiting|A quiet moment for you|Begin with the divine name|Come, sit for a while|Pause and remember/;
+  await js("for(let i=0;i<10;i++)document.querySelector('#undo').click()");
   adb(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); adb(`appops set ${PKG} SCHEDULE_EXACT_ALARM allow`);
   const [h, m] = adb('date +%H:%M').trim().split(':').map(Number), q = h * 60 + m + 2, at = String(Math.floor(q / 60) % 24).padStart(2, '0') + ':' + String(q % 60).padStart(2, '0');
   await js(`(()=>{const e=document.querySelector('#rtime');e.value='${at}';e.dispatchEvent(new Event('change'))})()`); await click('#rday'); await wait(2500); ok('daily reminder accepted', /reminded every day/.test(await text('#rmsg')), await text('#rmsg'));
-  await click('#rek'); await wait(4000); ok('Ekadashi reminders accepted', /next 1[0-2] Ekadashis/.test(await text('#rmsg')), await text('#rmsg'));
-  const al = adb('dumpsys alarm').split('\n').filter(l => /RTC|ELAPSED/.test(l) && l.includes(PKG)).length; ok('phone holds the alarms', al >= 10, al);
-  adb('input keyevent KEYCODE_HOME'); let n = ''; for (let i = 0; i < 40; i++) { await wait(5000); n = adb('dumpsys notification --noredact'); if (/Time for japa/.test(n)) break; } ok('reminder arrives while the app is in the background', /Time for japa/.test(n)); adb('cmd statusbar expand-notifications'); await wait(1500); pic('05-reminder'); adb('cmd statusbar collapse');
-  await stop(); await open();
+  await click('#reve'); await wait(3000); ok('evening check accepted', /check every day/.test(await text('#rmsg')), await text('#rmsg')); await click('#rek'); await wait(4000); ok('Ekadashi reminders accepted', /next 1[0-2] Ekadashis/.test(await text('#rmsg')), await text('#rmsg'));
+  const al = adb('dumpsys alarm').split('\n').filter(l => /RTC|ELAPSED/.test(l) && l.includes(PKG)).length; ok('phone holds the alarms', al >= 100, al);
+  adb('input keyevent KEYCODE_HOME'); let n = ''; for (let i = 0; i < 40; i++) { await wait(5000); n = adb('dumpsys notification --noredact'); if (MSG.test(n)) break; } ok('reminder arrives while the app is in the background', MSG.test(n)); adb('cmd statusbar expand-notifications'); await wait(1500); pic('05-reminder'); adb('cmd statusbar collapse');
+  await stop(); await open(); await js("for(let i=0;i<10;i++)document.querySelector('#tap').click()"); await wait(2500);
   // diya, back button
   await click('#dopen'); await wait(400); pic('06-diya-choose'); await click('#dgo'); await wait(7500); pic('07-diya-lit'); ok('screen stays on for the diya', /KEEP_SCREEN_ON/.test(adb('dumpsys window windows | grep -A25 ' + PKG)), 'no flag');
   const back = async () => { adb('input keyevent KEYCODE_BACK'); await wait(1200); }; await back(); await back(); ok('back button closes the diya', await js("document.querySelector('#diya').hidden")); await click('nav [data-v=vrat]'); await back(); ok('back button returns to Japa', await js("!document.querySelector('#v-japa').hidden"));
