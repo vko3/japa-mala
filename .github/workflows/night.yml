@@ -1,5 +1,5 @@
 name: Overnight test
-# Hours locked and untouched, random touches, and older and newer Android versions. Started by hand, up to 5 hours.
+# Hours locked and untouched, random touches, and other Android versions. Android 13 and older start with an Android System WebView that is too old here, and the app then says how to update it. Started by hand, up to 5 hours.
 on: { workflow_dispatch: {} }
 permissions: { contents: write }
 concurrency: { group: night, cancel-in-progress: true }
@@ -7,7 +7,7 @@ jobs:
   person:
     runs-on: ubuntu-latest
     timeout-minutes: 330
-    strategy: { fail-fast: false, matrix: { include: [{ part: long, api: 35 }, { part: wild, api: 35 }, { part: ring1, api: 33 }, { part: ring1, api: 36 }, { part: ring1, api: 30 }, { part: phone, api: 30 }, { part: phone, api: 36 }, { part: days, api: 33 }] } }
+    strategy: { fail-fast: false, matrix: { include: [{ part: long, api: 35 }, { part: wild, api: 35 }, { part: ring1, api: 34 }, { part: phone, api: 34 }, { part: ring1, api: 36 }, { part: days, api: 36 }] } }
     steps:
       - uses: actions/checkout@v4
       - run: git fetch -q --depth 1 origin builds && git show FETCH_HEAD:japa-mala-test.apk > /tmp/app.apk && git log -1 --format=%s FETCH_HEAD && git fetch -q --depth 1 origin old-1-2-test-3-build && git show FETCH_HEAD:japa-mala-test.apk > /tmp/old.apk

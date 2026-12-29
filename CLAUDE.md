@@ -7,7 +7,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 
 - Web version (private Claude artifact): https://claude.ai/artifact/8GVgojpP1QWph3x4HgfCUc
 - Code: github.com/vko3/japa-mala, branch `main`. Finished files and phone test results: branch `builds`.
-- Android ID: com.japasadhana.mala (permanent after the first Play Store upload). Version 1.2.0, versionCode 4 (1.1.1 is kept on branch `old-1-1-1-build` to test updating). Targets Android 17, needs Android 8 or later.
+- Android ID: com.japasadhana.mala (permanent after the first Play Store upload). Version 1.2.0, versionCode 4 (1.1.1 is kept on branch `old-1-1-1-build` to test updating). Targets Android 17, needs Android 8 or later with an up-to-date Android System WebView (Google Play updates it by itself). With an old one the app says what to do, seen on Android 11 and 13.
 - Status: built, signed and passing on a virtual phone. Not uploaded to Google Play yet.
 
 ## Where things are
@@ -30,7 +30,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | build-www.py | Joins app/ and native.js for Android |
 | store/ | Icon, banner, screenshots, listing text, privacy policy |
 | Play Store guide.html | Upload steps |
-| test/ | Tests. phone.mjs runs on a virtual phone in every GitHub build. person.mjs uses the finished app like a person over several days (workflow person.yml, started by hand, results on branches person-days, person-phone, person-ring1 and person-ring2. The ring ones write down how late every reminder came). Workflow night.yml: hours locked, random touches, Android 11, 13 and 16, results on night-... branches |
+| test/ | Tests. phone.mjs runs on a virtual phone in every GitHub build. person.mjs uses the finished app like a person over several days (workflow person.yml, started by hand, results on branches person-days, person-phone, person-ring1 and person-ring2. The ring ones write down how late every reminder came). Workflow night.yml: hours locked, random touches, Android 14 and 16, results on night-... branches |
 
 ## Making a change
 1. Edit the files in app/. The web version and Android share them, so change both together.
