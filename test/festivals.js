@@ -1,0 +1,11 @@
+// Festival dates against published lists. 2026 and 2027 are for India (hindupad.com), 2028 for Lancaster, California (drikpanchang.com), to test a place far from India.
+const F = require('../app/festivals.js');
+const IN = { lat: 28.6139, lon: 77.209, tz: 'Asia/Kolkata' }, LA = { lat: 34.6868, lon: -118.1542, tz: 'America/Los_Angeles' };
+const WANT = [[2026, IN, 'makar 01-14, vasant 01-23, shivaratri 02-15, holika 03-03, holi 03-04, chaitra 03-19, ram 03-27, hanuman 04-02, akshaya 04-19, rath 07-16, guru 07-29, nag 08-17, rakhi 08-28, janma 09-04, ganesh 09-14, radha 09-19, navratri 10-11, ashtami 10-19, dussehra 10-20, karwa 10-29, dhanteras 11-06, diwali 11-08, govardhan 11-09, bhai 11-11, chhath 11-15, kartik 11-24, bhairav 12-01'],
+  [2027, IN, 'makar 01-15, vasant 02-11, shivaratri 03-06, holika 03-21, holi 03-22, chaitra 04-07, ram 04-15, hanuman 04-20, akshaya 05-09, rath 07-05, guru 07-18, nag 08-06, rakhi 08-17, janma 08-25, ganesh 09-04, radha 09-08, navratri 09-30, ashtami 10-07, dussehra 10-09, karwa 10-18, dhanteras 10-27, diwali 10-29, govardhan 10-30, bhai 10-31, chhath 11-04, kartik 11-14, bhairav 11-20'],
+  [2028, LA, 'makar 01-14, vasant 01-31, shivaratri 02-22, holika 03-09, holi 03-10, chaitra 03-26, ram 04-03, hanuman 04-08, akshaya 04-27, rath 06-24, guru 07-06, nag 07-25, rakhi 08-04, janma 08-12, ganesh 08-23, radha 08-26, navratri 09-19, ashtami 09-25, dussehra 09-27, karwa 10-06, dhanteras 10-15, diwali 10-17, govardhan 10-18, bhai 10-19, chhath 10-23, kartik 11-01, bhairav 11-09']];
+// known differences: published lists disagree with each other here
+const KNOWN = { 'govardhan 2026': '2026-11-10', 'ram 2026': '2026-03-26', 'janma 2027': '2027-08-24' };
+let bad = 0, n = 0; const t = (ms, c) => new Date(ms).toLocaleString('en-GB', { timeZone: c.tz });
+for (const [y, c, w] of WANT) { const l = F.list(Date.UTC(y, 0, 3), c, 13); for (const q of w.split(', ')) { const [id, d] = q.split(' '), x = l.find(v => v.id === id && v.date.startsWith(y)), want = KNOWN[id + ' ' + y] || y + '-' + d; n++; if (x?.date !== want) { bad++; console.log('FAIL', y, id, 'published', d, 'ours', x?.date, x?.start && t(x.start, c) + ' to ' + t(x.end, c)); } } }
+console.log(bad ? bad + ' FAILED' : 'PASS', n - bad, 'of', n, 'festival dates'); process.exit(bad ? 1 : 0);
