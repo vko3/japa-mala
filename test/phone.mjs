@@ -1,26 +1,6 @@
-// Runs the installed app on an Android emulator and checks it the way a person would use it.
-import { execSync } from 'node:child_process';
-import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
-const PKG = 'com.japasadhana.mala', OUT = 'phone-test'; mkdirSync(OUT, { recursive: true }); writeFileSync(OUT + '/result.txt', '');
-const sh = c => { try { return execSync(c, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 5e7 }); } catch (e) { return (e.stdout || '') + (e.stderr || ''); } };
-const adb = c => sh('adb shell ' + JSON.stringify(c)), wait = ms => new Promise(r => setTimeout(r, ms));
-let bad = 0; const log = t => { console.log(t); appendFileSync(OUT + '/result.txt', t + '\n'); };
-const ok = (n, c, x = '') => { if (!c) bad++; log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' -> ' + String(x).slice(0, 400))); };
-const pic = n => sh(`adb exec-out screencap -p > ${OUT}/${n}.png`);
-let ws, id = 0; const pend = new Map();
-async function attach() {
-  for (let i = 0; i < 40; i++) {
-    const pid = adb('pidof ' + PKG).trim(); if (pid) { sh(`adb forward tcp:9222 localabstract:webview_devtools_remote_${pid}`); try { const l = await (await fetch('http://127.0.0.1:9222/json')).json(), p = l.find(x => x.type === 'page' && x.url.includes('localhost')); if (p) { ws = new WebSocket(p.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; }); ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { pend.get(d.id)?.(d.result); pend.delete(d.id); } }; for (let k = 0; k < 30; k++) { if (await js("!!document.querySelector('.n')&&document.readyState==='complete'")) return; await wait(500); } } } catch (e) {} }
-    await wait(1000);
-  } throw new Error('app did not open: ' + sh('adb logcat -d -t 80'));
-}
-const js = e => new Promise((r, j) => { const n = ++id; pend.set(n, x => r(x?.result?.value)); ws.send(JSON.stringify({ id: n, method: 'Runtime.evaluate', params: { expression: e, awaitPromise: true, returnByValue: true, userGesture: true } })); setTimeout(() => r(undefined), 15000); });
-const click = s => js(`document.querySelector(${JSON.stringify(s)}).click()`), text = s => js(`document.querySelector(${JSON.stringify(s)}).textContent`);
-const open = async () => { adb(`am start -W -n ${PKG}/.MainActivity`); await attach(); await wait(1500); };
-const stop = async () => { try { ws.close(); } catch (e) {} adb('am force-stop ' + PKG); await wait(800); };
-
-// presses a button of the phone itself (save screen, widget question), found by its text
-const tapText = async (re, n = 8) => { for (let i = 0; i < n; i++) { adb('uiautomator dump /sdcard/ui.xml'); const x = adb('cat /sdcard/ui.xml'), l = [...x.matchAll(/<node [^>]*>/g)].map(m => m[0]).filter(e => re.test((/ text="([^"]*)"/.exec(e) || [])[1] || '') || re.test((/content-desc="([^"]*)"/.exec(e) || [])[1] || '')), b = l.length && /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(l.at(-1)); if (b) { adb(`input tap ${(+b[1] + +b[3]) >> 1} ${(+b[2] + +b[4]) >> 1}`); return true; } await wait(1000); } return false; };
+// Runs the installed app on an Android emulator and checks each feature. person.mjs then uses it over several days.
+import { PKG, OUT, state, sh, adb, wait, log, ok, pic, attach, js, click, text, open, stop, tapText, shut } from './lib.mjs';
+import { writeFileSync } from 'node:fs';
 
 try {
   adb('settings put global hide_error_dialogs 1'); adb('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS'); await wait(20000); sh('adb logcat -c'); await open(); pic('01-first-open');
@@ -53,7 +33,7 @@ try {
   adb(`pm grant ${PKG} android.permission.ACCESS_COARSE_LOCATION`); adb('settings put secure location_mode 3'); adb('appops set com.android.shell android:mock_location allow'); for (const v of ['network', 'gps', 'fused']) { adb('cmd location providers add-test-provider ' + v); adb(`cmd location providers set-test-provider-enabled ${v} true`); adb(`cmd location providers set-test-provider-location ${v} --location 28.6139,77.2090`); } for (let i = 0; i < 3; i++) { sh('adb emu geo fix 77.2090 28.6139'); await wait(700); } await click('#splace'); await click('#pl-g'); for (let i = 0; i < 25; i++) { sh('adb emu geo fix 77.2090 28.6139'); for (const v of ['network', 'gps', 'fused']) adb(`cmd location providers set-test-provider-location ${v} --location 28.6139,77.2090`); await wait(1000); if (await js("document.querySelector('#sheet').hidden")) break; } log('     location reason: ' + await js('window.LOCERR||""')); log('     location result: ' + await text('#splace') + ' / ' + await js("document.querySelector('#pl-gm')?.textContent||''")); ok('location finds Delhi', /Delhi/.test(await text('#splace')), await text('#splace')); await js("document.querySelector('#sx')?.click()");
   // a total from another app, then Android backup and restore
   await click('nav [data-v=history]'); await click('#htot'); await js("document.querySelector('#ot-n').value='60480';document.querySelector('#ot-s').click()"); await click('nav [data-v=japa]'); ok('total from another app is added', await text('#n-life') === '60,593', await text('#n-life'));
-  await wait(2500); adb('input keyevent KEYCODE_HOME'); await wait(4000); try { ws.close(); } catch (e) {} adb('bmgr enable true'); adb('settings put secure backup_enable_android_studio_mode 1'); const tr = adb('bmgr transport com.android.localtransport/.LocalTransport'); const bk = adb('bmgr backupnow ' + PKG); log('     ' + bk.trim().split('\n').slice(-2).join(' ')); sh('adb uninstall ' + PKG); sh('adb install -r -g ' + process.argv[2]); await open(); await wait(1500); ok('counts come back from Android backup after reinstalling', await text('#n-today') === '113', await text('#n-today') + ' ' + bk + tr); ok('and so does the total from another app', await text('#n-life') === '60,593', await text('#n-life')); pic('08-restored');
+  await wait(2500); adb('input keyevent KEYCODE_HOME'); await wait(4000); shut(); adb('bmgr enable true'); adb('settings put secure backup_enable_android_studio_mode 1'); const tr = adb('bmgr transport com.android.localtransport/.LocalTransport'); const bk = adb('bmgr backupnow ' + PKG); log('     ' + bk.trim().split('\n').slice(-2).join(' ')); sh('adb uninstall ' + PKG); sh('adb install -r -g ' + process.argv[2]); await open(); await wait(1500); ok('counts come back from Android backup after reinstalling', await text('#n-today') === '113', await text('#n-today') + ' ' + bk + tr); ok('and so does the total from another app', await text('#n-life') === '60,593', await text('#n-life')); pic('08-restored');
   // sharing a copy
   await click('nav [data-v=settings]'); await click('#fback'); await wait(3500); ok('share sheet opens with the copy', /Chooser|Resolver/i.test(adb('dumpsys activity activities | grep -iE "topResumed|ResumedActivity"')), adb('dumpsys activity activities | grep -iE "topResumed|ResumedActivity"')); pic('09-share'); adb('input keyevent KEYCODE_BACK'); await stop();
   // automatic backup: pick a place once, then leaving the app keeps that file up to date
@@ -71,5 +51,5 @@ try {
   // the shrunk release build must open too
   sh('adb uninstall ' + PKG); ok('release build installs', /Success/.test(sh('adb install -r ' + process.argv[3]))); adb(`am start -W -n ${PKG}/.MainActivity`); await wait(9000); pic('18-release');  ok('release build still running', adb('pidof ' + PKG).trim());
   const fatal = sh('adb logcat -d').split('\n').filter(l => /FATAL EXCEPTION|Process: com\.japasadhana/.test(l)); ok('no crashes', !fatal.some(l => l.includes(PKG)), fatal.join(' '));
-} catch (e) { bad++; log('FAIL stopped: ' + e.message.slice(0, 3000)); pic('error'); }
-writeFileSync(OUT + '/logcat.txt', sh('adb logcat -d -t 1500')); log(bad ? bad + ' FAILED' : 'ALL PASSED'); process.exit(bad ? 1 : 0);
+} catch (e) { state.bad++; log('FAIL stopped: ' + e.message.slice(0, 3000)); pic('error'); }
+writeFileSync(OUT + '/logcat.txt', sh('adb logcat -d -t 1500')); log(state.bad ? state.bad + ' FAILED' : 'ALL PASSED'); process.exit(state.bad ? 1 : 0);
