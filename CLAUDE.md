@@ -46,7 +46,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 - Malas from real beads are added in History, not on the main screen.
 - Android sets one alarm per day for 60 days (ids 1000 up for the daily reminder, 2000 up for the evening check) and renews them when the app opens. Once any sankalp for the day is complete, today's alarms are dropped.
 - Reminders play the shankh recording the owner chose (channel `japa-conch`, res/raw/conch.mp3 and the same file in app/conch.js), or the phone's own sound (channel `japa`). Android never changes the sound of a channel that exists, so a new sound needs a new channel id.
-- The recording is tagged "SOUNDWAVE PRODUCTION KOTA ... Free Use" and comes from https://youtu.be/7JLJPuSDuVM. That is not a proven licence. Do not make a Play Store build with it until the licence is confirmed. With CONCH empty, the app falls back to the phone's sound.
+- The recording is tagged "SOUNDWAVE PRODUCTION KOTA ... Free Use" and comes from https://youtu.be/7JLJPuSDuVM. Permission is unconfirmed: no licence was found. The owner was told and chose to use it on 29 Dec 2026. It is credited under About. If the maker objects, empty CONCH and the app falls back to the phone's sound.
 - Days in a row count any chanting in any mantra. Days left out of the reminders never break the run.
 - Maa Durga, Chamunda and Kali mantras use the three eyes (Durga is called Tryambake, the three-eyed). All symbols are original drawings. Do not use photos of deities from the web, because of copyright on the Play Store.
 
@@ -58,7 +58,6 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 ## Still to do
 - [ ] Try it on a real Oppo: sound, vibration, reminders with Oppo's battery limits
 - [ ] test/android-layer.py "fonts bundled" fails in a newer Chrome, before and after 1.1. The fonts are in the app, so the check needs a look
-- [ ] Confirm the licence of the shankh recording before any Play Store build
 - [ ] Hindi menus (suggested, waiting for a yes)
 - [ ] A pandit to check the mantra list
 - [ ] Google Drive and Calendar buttons in the web version, tried with a real account
