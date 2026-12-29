@@ -32,7 +32,7 @@ with sync_playwright() as p:
   c=b.new_context(viewport={'width':390,'height':800});c.add_init_script("try{localStorage.setItem('japa.v1','{broken')}catch(e){}");q=c.new_page();er=[];q.on('pageerror',lambda e:er.append(str(e)));q.goto(U,wait_until='domcontentloaded');q.wait_for_timeout(500);ok('damaged saved data still opens',not er and q.is_visible('#sheet'),er);c.close()
   c=b.new_context(viewport={'width':390,'height':800});c.add_init_script("Object.defineProperty(window,'localStorage',{get(){throw new Error('no')}})");q=c.new_page();er=[];q.on('pageerror',lambda e:er.append(str(e)));q.goto(U,wait_until='domcontentloaded');q.wait_for_timeout(500);ok('works with storage blocked',not er,er);c.close()
   # script injection through a mantra name
-  STORE['doc']=None;g=ctx(b);g.click('summary');g.fill('#own-n','<img src=x onerror=window.HACK=1>');g.click('#own-s');g.click('#sk-s');g.click('nav [data-v=history]');g.click('nav [data-v=japa]');g.click('#mname');g.wait_for_timeout(200);ok('mantra text cannot run code',not g.evaluate('window.HACK'));g.click('#sx')
+  STORE['doc']=None;g=ctx(b);g.click('#sbox summary');g.fill('#own-n','<img src=x onerror=window.HACK=1>');g.click('#own-s');g.click('#sk-s');g.click('nav [data-v=history]');g.click('nav [data-v=japa]');g.click('#mname');g.wait_for_timeout(200);ok('mantra text cannot run code',not g.evaluate('window.HACK'));g.click('#sx')
   # screens, sizes, overflow, accessibility
   g.evaluate(AX)
   for vp in[(320,568),(360,640),(390,800),(430,932),(820,1100),(1280,720),(740,360)]:
