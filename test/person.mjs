@@ -124,6 +124,15 @@ async function start() { // the very first minute after installing, many times o
   shut(); for (let i = 1; i <= 3; i++) { const v = await kept(BARE, '.Main'), a = await kept(PKG, '.MainActivity'); log(`     Play services restarted, ${i}: this app ${a}, the bare page app ${v}`); ok(`no worse than a bare page when Play services restarts, ${i}`, a === 'stays' || a === 'closed' && v === 'closed', a + ' ' + v); }
 }
 
+async function widget() { // one press of Add widget, once the page has settled, must bring Android's window every time
+  sh('adb root'); await wait(4000); sh('adb wait-for-device'); await calm();
+  for (let i = 1; i <= 6; i++) {
+    await fresh(); await open(); await tap('#ml .mn'); await until('#sk-s'); await tap('#sk-s'); await wait(1500); await tap('nav [data-v=settings]'); await until('#wadd');
+    const y = () => js("Math.round(document.querySelector('#wadd').getBoundingClientRect().top)"); await js("(()=>{window.__c=0;document.querySelector('#wadd').addEventListener('click',()=>__c++);document.querySelector('#wadd').scrollIntoView({block:'center'})})()"); const y0 = await y(); await wait(4000); const y1 = await y();
+    await tap('#wadd', 3000); const n = await js('__c'), came = await tapText(/add to home|add automatically|^add$/i, 4); ok(`one press of Add widget is enough, ${i}`, came, `button got ${n} presses`); log(`     button moved ${y1 - y0} while the page settled, got ${n} presses, window ${came}`); if (!came) pic('w' + i);
+  }
+}
+
 async function wild() { // thousands of random touches, swipes, keys and turns by Android's own tester
   await calm(); await ready(); await tap('nav [data-v=japa]');
   for (const seed of [11, 22, 33, 44, 55, 66]) { shut(); const o = adb(`monkey -p ${PKG} -s ${seed} --throttle 40 --pct-syskeys 0 --pct-anyevent 0 --pct-flip 0 --pct-appswitch 3 --ignore-security-exceptions --ignore-timeouts 6000 2>&1 | grep -iE 'crash|aborted|injected:|finished'`); ok('6,000 random touches, round ' + seed, /Events injected: 6000/.test(o) && !/crash|aborted/i.test(o), o); await unlock(); adb('settings put system user_rotation 0'); await stop(); await open(); const d = await js("(()=>{const a=['#n-today','#n-life'].map(q=>+document.querySelector(q).textContent.replace(/,/g,''));return a.every(x=>Number.isFinite(x)&&x>=0)&&a[1]>=0?a.join(' '):''})()"); ok('opens with real numbers', !!d, await nums()); log('     today and lifetime: ' + d); }
@@ -146,7 +155,7 @@ async function phone() {
   await stop(); await open(); await js("(()=>{const e=document.querySelector('#ui');e.value='en';e.dispatchEvent(new Event('change'))})()"); await quick(4); const a = await nums(); adb('settings put system accelerometer_rotation 0'); adb('settings put system user_rotation 1'); await wait(2500); pic('d1-sideways'); const s = await js('innerWidth+"x"+innerHeight'), lost = await nums(); adb('settings put system user_rotation 0'); await wait(2500); ok('turning the phone loses nothing', a === lost && a === await nums(), a + ' ' + lost + ' ' + s); log('     sideways ' + s);
   await click('#voice'); await wait(500); await click('#vt-b'); await wait(2500); pic('d2-mic-question'); const den = await tapText(/don.t allow/i, 4); await wait(1500); ok('saying no to the microphone gives a clear message', den && /microphone is off/i.test(await T('#vt-m')), den + ' ' + await T('#vt-m')); pic('d3-mic-no');
 }
-try { await ({ days, phone, ring1, ring2, long, wild, start })[PART](); } catch (e) { state.bad++; log('FAIL stopped: ' + e.stack.slice(0, 1500)); pic('error'); }
+try { await ({ days, phone, ring1, ring2, long, wild, start, widget })[PART](); } catch (e) { state.bad++; log('FAIL stopped: ' + e.stack.slice(0, 1500)); pic('error'); }
 const fatal = sh('adb logcat -d').split('\n').filter(l => /FATAL EXCEPTION|ANR in com\.japa|Process: com\.japasadhana/.test(l)); // "not responding" is told apart by its trace: waiting for the virtual phone's own graphics pipe (qemu_pipe), which no real phone has, is written down and not counted as the app's
 const mine = fatal.filter(l => l.includes(PKG)), anr = mine.filter(l => /ANR in/.test(l)), traces = sh("adb shell 'for f in /data/anr/*; do grep -q \"Cmd line: com.japasadhana.mala\" $f && (grep -q qemu_pipe_read $f && echo pipe || echo app); done'").trim().split('\n').filter(Boolean), pipe = anr.length && traces.length >= anr.length && traces.every(x => x === 'pipe');
 if (anr.length) log(`     not responding ${anr.length} times, waiting for: ${traces.join(', ')}`);

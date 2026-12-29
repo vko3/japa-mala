@@ -98,10 +98,9 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 - [ ] Voice counting on a real phone with a real voice
 - [ ] Backup to a real Google Drive from the app
 - [ ] A fluent reader to check app/hindi.js
-- [ ] New store screenshots for 1.2
 - [ ] A pandit to check the mantra list
 - [ ] Google Drive and Calendar buttons in the web version, tried with a real account
-- [ ] Privacy policy: add name, put it on a public page
+- [ ] Privacy policy: put it on a public page
 - [ ] Play Console: internal test, then 12 testers for 14 days if the account is personal and newer than 13 November 2023
 
 ## Bug log
@@ -127,6 +126,6 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | 29 Dec 2026 | Reminders for 10:40 pm came at about 10:42 without sound (owner, Oppo, Bluetooth connected, ringer on) | Cause not known yet. New category with vibration, a button that plays the sound at the notification volume, notes for silent, vibrate and Bluetooth |
 | 29 Dec 2026 | Virtual phone: with background use not allowed no reminder came, and the app still said all was well | Android holds back every alarm of such an app. The app now says so in amber with a Fix button (`held` in guard). Not known if this is what happened on the Oppo |
 | 29 Dec 2026 | Reminder buttons looked the same on and off (owner, Oppo) | Fixed, now switches |
-| 30 Dec 2026 | Virtual phone, Android 14: the app closed by itself within seconds of opening, 3 times in about 35 openings | A library asked Google Play services for an emoji font at every start. When Play services updates itself, Android closes the apps using it. The app does not need that font, so it no longer asks (AndroidManifest.xml). Test: part `start` in person.mjs |
+| 30 Dec 2026 | Virtual phone, Android 14: the app closed by itself within seconds of opening, when Google Play services restarted | Not our app: test/bare, an app that is nothing but one page, is closed the same way, by the WebView from May 2023 on that virtual phone. Android 15 and 16 with newer WebViews keep both open. No count is lost. The app also no longer asks Play services for an emoji font it never used (AndroidManifest.xml). Test: part `start` in person.mjs |
 
 When a bug is found, add a row here with the phone model, what was tapped and what happened.
