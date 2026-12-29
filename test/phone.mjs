@@ -1,5 +1,5 @@
 // Runs the installed app on an Android emulator and checks each feature. person.mjs then uses it over several days.
-import { PKG, OUT, state, sh, adb, wait, log, ok, pic, attach, js, click, text, open, stop, tapText, shut } from './lib.mjs';
+import { PKG, OUT, state, sh, adb, wait, log, ok, pic, attach, js, click, text, open, stop, tapText, top, shut } from './lib.mjs';
 import { writeFileSync } from 'node:fs';
 
 try {
@@ -11,9 +11,9 @@ try {
   const r = JSON.parse(await js("(()=>{const q=s=>document.querySelector(s).getBoundingClientRect();return JSON.stringify([q('#mname').top,innerHeight-q('nav button').bottom,getComputedStyle(document.querySelector('nav')).paddingBottom,getComputedStyle(document.querySelector('#v-japa')).paddingTop])})()")); log('     edges ' + r);
   ok('fonts are bundled', await js("[...document.fonts].filter(f=>f.status==='loaded').length>2"));
   // a real finger tap at the middle of the mala
-  const p = JSON.parse(await js("(()=>{const b=document.querySelector('#cnt').getBoundingClientRect();return JSON.stringify([(b.left+b.width/2)*devicePixelRatio,(b.top+b.height/2)*devicePixelRatio])})()")); adb(`input tap ${Math.round(p[0])} ${Math.round(p[1])}`); await wait(2500); ok('a real tap counts once', await text('#n-today') === '113', await text('#n-today'));
+  const p = JSON.parse(await js("(()=>{const b=document.querySelector('#cnt').getBoundingClientRect();return JSON.stringify([(b.left+b.width/2)*devicePixelRatio,(b.top+b.height/2)*devicePixelRatio])})()")); const dy = await top(); adb(`input tap ${Math.round(p[0])} ${Math.round(p[1] + dy)}`); await wait(2500); ok('a real tap counts once', await text('#n-today') === '113', await text('#n-today'));
   // taps beside the mala, in the corner of its area, and a swipe across it must not count
-  const side = JSON.parse(await js("(()=>{const t=document.querySelector('#tap').getBoundingClientRect(),d=devicePixelRatio;return JSON.stringify([(t.left+8)*d,(t.top+12)*d,(t.right-8)*d,(t.top+t.height/2)*d])})()")).map(Math.round); adb(`input tap ${side[0]} ${side[1]}`); await wait(600); adb(`input tap ${side[2]} ${side[1]}`); await wait(600); adb(`input swipe ${side[0] + 200} ${side[3]} ${side[2] - 200} ${side[3]} 250`); await wait(1200); ok('taps beside the mala and swipes do not count', await text('#n-today') === '113', await text('#n-today'));
+  const side = JSON.parse(await js("(()=>{const t=document.querySelector('#tap').getBoundingClientRect(),d=devicePixelRatio;return JSON.stringify([(t.left+8)*d,(t.top+12)*d,(t.right-8)*d,(t.top+t.height/2)*d])})()")).map(Math.round); side[1] += dy; side[3] += dy; adb(`input tap ${side[0]} ${side[1]}`); await wait(600); adb(`input tap ${side[2]} ${side[1]}`); await wait(600); adb(`input swipe ${side[0] + 200} ${side[3]} ${side[2] - 200} ${side[3]} 250`); await wait(1200); ok('taps beside the mala and swipes do not count', await text('#n-today') === '113', await text('#n-today'));
   await stop(); await open(); ok('count is there after closing the app', await text('#n-today') === '113', await text('#n-today'));
   for (const v of ['panchang', 'vrat', 'history', 'settings']) { await click(`nav [data-v=${v}]`); await wait(900); pic('04-' + v); }
   // reminders. Today's is skipped once the sankalp is done, so check that first, then leave the mala unfinished

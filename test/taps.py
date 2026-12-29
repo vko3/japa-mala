@@ -13,7 +13,7 @@ with sync_playwright() as p:
     def tap(x,y,gap=140):T('touchStart',[(x,y)]);T('touchEnd',[]);g.wait_for_timeout(gap)
     n=lambda:int(g.inner_text('#n-today'));r=g.evaluate("(()=>{const t=document.querySelector('#mala').getScreenCTM(),b=document.querySelector('#tap').getBoundingClientRect();return [t.e+180*t.a,t.f+172*t.a,t.a,b.left,b.top,b.right,b.bottom]})()");x,y,k=r[:3]
     tap(x,y);ok(f'{w}: middle of the mala counts',n()==1,n());tap(x+158*k,y);ok('a bead counts',n()==2,n())
-    for q in((r[3]+4,r[4]+4),(r[5]-4,r[4]+4),(r[3]+4,r[6]-4),(r[5]-4,r[6]-4),(x,y+300*k)):
+    for q in((r[3]+4,r[4]+4),(r[5]-4,r[4]+4),(r[3]+4,r[6]-4),(r[5]-4,r[6]-4),(x,min(y+300*k,r[6]-2) if y+300*k<r[6] else r[6]-2)):
       if q[1]<h-60:tap(*q)
     ok('corners and below the mala do not count',n()==2,n())
     for _ in range(30):tap(x,y,110)
