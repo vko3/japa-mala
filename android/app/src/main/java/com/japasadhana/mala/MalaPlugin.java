@@ -3,6 +3,7 @@ package com.japasadhana.mala;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.AlarmManager;
+import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.appwidget.AppWidgetManager;
@@ -233,9 +234,11 @@ public class MalaPlugin extends Plugin {
                 .put("bt", bt)
                 .put("came", came)
                 .put("notify", n.areNotificationsEnabled())
-                .put("channel", ch == null || (ch.getImportance() >= NotificationManager.IMPORTANCE_DEFAULT && ch.getSound() != null))
+                // the app plays the shankh by itself in that category, so only a category turned off matters there
+                .put("channel", ch == null || (still(ch) ? ch.getImportance() != NotificationManager.IMPORTANCE_NONE : ch.getImportance() >= NotificationManager.IMPORTANCE_DEFAULT && ch.getSound() != null))
+                .put("own", ch != null && Conch.CHANNEL.equals(ch.getId()))
                 .put("alarm", Build.VERSION.SDK_INT < Build.VERSION_CODES.S || c.getSystemService(AlarmManager.class).canScheduleExactAlarms())
-                .put("quiet", a.getRingerMode() != AudioManager.RINGER_MODE_NORMAL || a.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0)
+                .put("quiet", a.getRingerMode() != AudioManager.RINGER_MODE_NORMAL || a.getStreamVolume(ch != null && Conch.CHANNEL.equals(ch.getId()) ? AudioManager.STREAM_ALARM : AudioManager.STREAM_NOTIFICATION) == 0)
                 .put("dnd", filter != NotificationManager.INTERRUPTION_FILTER_ALL && filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN)
                 .put("free", c.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(c.getPackageName()))
                 .put("strict", strict)
@@ -247,6 +250,21 @@ public class MalaPlugin extends Plugin {
         );
     }
 
+    private static boolean still(NotificationChannel ch) {
+        return ch.getId().equals(Conch.CHANNEL) || ch.getId().equals("japa-still");
+    }
+
+    /** A category that shows and vibrates but has no sound. The reminder library can only make ones with a sound. */
+    @PluginMethod
+    public void category(PluginCall call) {
+        NotificationChannel ch = new NotificationChannel(call.getString("id", Conch.CHANNEL), call.getString("name", "Reminders"), NotificationManager.IMPORTANCE_HIGH);
+        ch.setSound(null, null);
+        ch.enableVibration(true);
+        ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        getContext().getSystemService(NotificationManager.class).createNotificationChannel(ch);
+        call.resolve();
+    }
+
     private Ringtone ringing;
 
     /** Plays the reminder's own sound the way the phone plays it for a notification, so the same volume and the same speaker count. */
@@ -255,6 +273,18 @@ public class MalaPlugin extends Plugin {
         Context c = getContext();
         AudioManager a = c.getSystemService(AudioManager.class);
         NotificationChannel ch = c.getSystemService(NotificationManager.class).getNotificationChannel(call.getString("channel", ""));
+        if (ch != null && Conch.CHANNEL.equals(ch.getId())) {
+            boolean ok = Conch.may(c) && Conch.play(c, () -> {});
+            call.resolve(
+                new JSObject()
+                    .put("sound", true)
+                    .put("own", true)
+                    .put("quiet", !ok)
+                    .put("volume", a.getStreamVolume(AudioManager.STREAM_ALARM))
+                    .put("max", a.getStreamMaxVolume(AudioManager.STREAM_ALARM))
+            );
+            return;
+        }
         Uri sound = ch == null ? null : ch.getSound();
         if (ringing != null) ringing.stop();
         ringing = sound == null ? null : RingtoneManager.getRingtone(c, sound);

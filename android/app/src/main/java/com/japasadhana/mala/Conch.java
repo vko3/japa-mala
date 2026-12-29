@@ -1,0 +1,126 @@
+package com.japasadhana.mala;
+
+import android.app.Notification;
+import android.app.NotificationManager;
+import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.content.res.AssetFileDescriptor;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.media.MediaPlayer;
+import android.os.Build;
+import android.os.IBinder;
+import android.os.PowerManager;
+import android.util.Log;
+
+/**
+ * Plays the shankh when a reminder comes, as an alarm sound of the app's own. Some phones (Oppo) start new apps with notifications
+ * set to silent, and then the notification's own sound is never heard. The notification itself is posted by the reminder library,
+ * which then tells Ring (one added line, see build-www.py). It stays quiet when the whole phone is on silent, vibrate or Do Not Disturb,
+ * and during a call.
+ */
+public class Conch extends Service {
+
+    /** Reminders in this category have no sound of their own: the app plays it. */
+    static final String CHANNEL = "japa-shankh";
+
+    private static MediaPlayer playing;
+
+    static boolean may(Context c) {
+        AudioManager a = c.getSystemService(AudioManager.class);
+        int f = c.getSystemService(NotificationManager.class).getCurrentInterruptionFilter();
+        boolean dnd = f != NotificationManager.INTERRUPTION_FILTER_ALL && f != NotificationManager.INTERRUPTION_FILTER_UNKNOWN;
+        return a.getRingerMode() == AudioManager.RINGER_MODE_NORMAL && a.getMode() == AudioManager.MODE_NORMAL && !dnd;
+    }
+
+    static synchronized boolean play(Context c, Runnable done) {
+        stop();
+        MediaPlayer p = new MediaPlayer();
+        try (AssetFileDescriptor f = c.getResources().openRawResourceFd(R.raw.conch)) {
+            p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            p.setWakeMode(c.getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
+            p.setDataSource(f.getFileDescriptor(), f.getStartOffset(), f.getLength());
+            p.setOnCompletionListener(x -> {
+                Log.i("Conch", "played to the end");
+                stop();
+                done.run();
+            });
+            p.setOnErrorListener((x, what, extra) -> {
+                Log.w("Conch", "sound error " + what + " " + extra);
+                stop();
+                done.run();
+                return true;
+            });
+            p.prepare();
+            p.start();
+            playing = p;
+            Log.i("Conch", "playing");
+            return true;
+        } catch (Exception e) {
+            Log.w("Conch", "could not play", e);
+            p.release();
+            return false;
+        }
+    }
+
+    private static synchronized void stop() {
+        if (playing != null) playing.release();
+        playing = null;
+    }
+
+    /** Told by the reminder library right after it has shown a notification. */
+    public static class Ring extends BroadcastReceiver {
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public void onReceive(Context c, Intent i) {
+            Notification n = i.getParcelableExtra("notification");
+            int id = i.getIntExtra("id", 0);
+            NotificationManager m = c.getSystemService(NotificationManager.class);
+            if (n == null || id == 0 || !CHANNEL.equals(n.getChannelId()) || !m.areNotificationsEnabled()) return;
+            if (m.getNotificationChannel(CHANNEL) == null || m.getNotificationChannel(CHANNEL).getImportance() == NotificationManager.IMPORTANCE_NONE) return;
+            if (!may(c)) {
+                Log.i("Conch", "phone is quiet, no sound");
+                return;
+            }
+            try {
+                c.startForegroundService(new Intent(c, Conch.class).putExtra("id", id).putExtra("notification", n));
+            } catch (RuntimeException e) {
+                // not allowed to start a service right now: play here, the phone gives a receiver a few seconds
+                Log.w("Conch", "no service", e);
+                PendingResult r = goAsync();
+                if (!play(c, r::finish)) r.finish();
+            }
+        }
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public int onStartCommand(Intent i, int flags, int start) {
+        Notification n = i.getParcelableExtra("notification");
+        // the reminder itself is the service's notification, so nothing extra appears and nothing buzzes twice
+        n.flags |= Notification.FLAG_ONLY_ALERT_ONCE;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) startForeground(i.getIntExtra("id", 1), n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED);
+            else startForeground(i.getIntExtra("id", 1), n);
+        } catch (RuntimeException e) {
+            Log.w("Conch", "not in the foreground", e);
+        }
+        if (!play(this, this::end)) end();
+        return START_NOT_STICKY;
+    }
+
+    /** The sound is over. The reminder stays where it is until the person taps it or swipes it away. */
+    private void end() {
+        stopForeground(STOP_FOREGROUND_DETACH);
+        stopSelf();
+    }
+
+    @Override
+    public IBinder onBind(Intent i) {
+        return null;
+    }
+}

@@ -42,13 +42,13 @@ with sync_playwright() as p:
       o=g.evaluate("(()=>{const v=document.querySelector('.view:not([hidden])');const w=v.clientWidth;const bad=[...v.querySelectorAll('*')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&!e.closest('#malas')&&!e.closest('svg')&&(r.right>v.getBoundingClientRect().right+1||r.left<v.getBoundingClientRect().left-1)});return [v.scrollWidth>w,bad.length,bad[0]&&bad[0].outerHTML.slice(0,80)]})()")
       if o[0] or o[1]:ok(f'layout {vp} {t}',False,o)
     g.click('nav [data-v=japa]');r=g.evaluate("(()=>{const m=document.querySelector('#mala').getBoundingClientRect(),n=document.querySelector('#nums').getBoundingClientRect(),v=document.querySelector('#v-japa');return [Math.round(m.height),Math.round(n.top-m.bottom),v.scrollHeight-v.clientHeight]})()");print('  mala',vp,r)
-    g.click('#more');g.click('#dopen');g.wait_for_timeout(60);r=g.evaluate("(()=>{const e=document.querySelector('#diya'),b=document.querySelector('#dgo').getBoundingClientRect();return [e.scrollHeight-e.clientHeight,Math.round(b.bottom),innerHeight,e.scrollWidth>e.clientWidth]})()");print('  diya',vp,r);g.click('#dx')
+    g.click('#dhome');g.wait_for_timeout(60);r=g.evaluate("(()=>{const e=document.querySelector('#diya'),b=document.querySelector('#dgo').getBoundingClientRect();return [e.scrollHeight-e.clientHeight,Math.round(b.bottom),innerHeight,e.scrollWidth>e.clientWidth]})()");print('  diya',vp,r);g.click('#dx')
   g.set_viewport_size({'width':390,'height':800})
   seen={}
   def ax(n):
     for v in g.evaluate("axe.run(document,{runOnly:['wcag2a','wcag2aa']}).then(r=>r.violations.map(v=>[v.id,v.impact,v.nodes.length,v.nodes[0].target.join(' '),v.nodes[0].failureSummary.slice(0,220)]))"):print('  A11Y',n,v)
   for t in['japa','panchang','vrat','history','settings']:g.click(f'nav [data-v={t}]');g.wait_for_timeout(80);ax(t)
-  g.click('nav [data-v=japa]');g.click('#mname:visible,#mtext:visible');ax('mantra');g.click('#sx');g.click('#mset');ax('picker');g.click('#sx');g.click('#sank');ax('sankalp');g.click('#sx');g.click('#more');ax('more');g.click('#reset');ax('reset');g.click('#sx');g.click('#more');g.click('#dopen');ax('diya');g.click('#dx')
+  g.click('nav [data-v=japa]');g.click('#mname:visible,#mtext:visible');ax('mantra');g.click('#sx');g.click('#mset');ax('picker');g.click('#sx');g.click('#sank');ax('sankalp');g.click('#sx');g.click('#more');ax('more');g.click('#reset');ax('reset');g.click('#sx');g.click('#dhome');ax('diya');g.click('#dx')
   # speed on a slow phone
   cd=g.context.new_cdp_session(g);cd.send('Emulation.setCPUThrottlingRate',{'rate':6});
   for t in['panchang','vrat','history','settings']:print('  slow phone',t,g.evaluate(f"(()=>{{const a=performance.now();document.querySelector('nav [data-v={t}]').click();document.body.offsetHeight;return Math.round(performance.now()-a)}})()"),'ms')

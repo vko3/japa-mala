@@ -171,8 +171,8 @@ function undoable(text, f) {
 }
 $('dhome').onclick = openDiya;
 $('more').onclick = () => {
-  sheet(`<h2>More</h2><div class="opt"><button id="dopen"><b>Dhyan</b><br><span class="sm dim">Calm breathing with a flame, before you chant.</span></button></div><div class="opt"><button id="reset"><b>Reset</b><br><span class="sm dim">Start a round again, or clear a count.</span></button></div>`);
-  $('dopen').onclick = () => { closeSheet(); openDiya(); }; $('reset').onclick = resetSheet;
+  sheet(`<h2>More</h2><div class="opt"><button id="dchant"><b>Chant with eyes closed</b><br><span class="sm dim">Dark screen. Tap anywhere to count.</span></button></div><div class="opt"><button id="reset"><b>Reset</b><br><span class="sm dim">Start a round again, or clear a count.</span></button></div>`);
+  $('dchant').onclick = () => { closeSheet(); focus(true); }; $('reset').onclick = resetSheet;
 };
 function resetSheet() {
   unhold(); const m = cur(), a = act(m), t = got(m, today()), p = pos(a), clear = x => { if (x.set.off) for (const i of ids(m)) delete x.set.off[i]; };
@@ -260,7 +260,7 @@ function dset() { for (const [id, k] of [['dmin', 'dmin'], ['dpat', 'dpat'], ['d
 for (const k of ['dmin', 'dpat', 'ddr']) $(k).onclick = e => { const b = e.target.closest('button'); if (b) { setMeta(m => m.set[k] = b.dataset.n); dset(); } };
 function openDiya() { $('diya').hidden = false; $('dsay').textContent = ''; dset(); $('dgo').focus({ preventScroll: true }); }
 function light() {
-  $('diya').classList.add('lit'); $('dwave').innerHTML = wave(PAT[S.meta.set.dpat] ? S.meta.set.dpat : 'calm', true); $('dwave').hidden = false; $('ddot').setAttribute('cx', 8); $('ddot').setAttribute('cy', 46); $('dset').hidden = true; $('dsub').hidden = true; $('dchant').hidden = true; $('dgo').hidden = true; $('dx').textContent = 'Put out the diya';
+  $('diya').classList.add('lit'); $('dwave').innerHTML = wave(PAT[S.meta.set.dpat] ? S.meta.set.dpat : 'calm', true); $('dwave').hidden = false; $('ddot').setAttribute('cx', 8); $('ddot').setAttribute('cy', 46); $('dset').hidden = true; $('dsub').hidden = true; $('dgo').hidden = true; $('dx').textContent = 'Put out the diya';
   const me = dio = { t0: Date.now(), len: +S.meta.set.dmin * 60, pat: PAT[S.meta.set.dpat] || PAT.calm, say: '' }; dbell(); if (S.meta.set.ddr === '1') startDrone(); (async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch (e) {} })();
   const cyc = me.pat.reduce((a, p) => a + p[1], 0);
   const run = () => {
@@ -275,10 +275,9 @@ function light() {
 }
 function endDiya(done) {
   if (dio) { const min = done ? Math.round(dio.len / 60) : Math.floor((Date.now() - dio.t0) / 60000); dio = null; if (min) add('_diya', today(), min); stopDrone(); try { lock?.release(); } catch (e) {} lock = null; if (done) dbell(); if (min) toast(min + (min === 1 ? ' minute' : ' minutes') + ' of breathing saved'); }
-  $('diya').classList.remove('lit'); $('dtip').textContent = ''; $('dwave').hidden = true; for (const i of ['dset', 'dsub', 'dchant', 'dgo']) $(i).hidden = false; $('dx').textContent = 'Close'; $('dsay').textContent = done ? 'ॐ शान्तिः' : ''; dset();
+  $('diya').classList.remove('lit'); $('dtip').textContent = ''; $('dwave').hidden = true; for (const i of ['dset', 'dsub', 'dgo']) $(i).hidden = false; $('dx').textContent = 'Close'; $('dsay').textContent = done ? 'ॐ शान्तिः' : ''; dset();
 }
 $('dgo').onclick = light; $('dx').onclick = () => { if (dio) endDiya(false); else $('diya').hidden = true; };
-$('dchant').onclick = () => { $('diya').hidden = true; focus(true); };
 
 /* ---------- panchang view ---------- */
 let pkey = null, chNight = false;
@@ -702,18 +701,18 @@ function lastCame(l) {
 async function renderGuard() {
   if (!NATIVE || !$('rchk')) return; let g; try { g = await NATIVE.guard(); } catch (e) { return; } guarded = g; renderNext(); lastCame(g.came);
   const seen = localStorage.getItem('japa.batt'), l = [
-    !g.notify && ['notify', 'Notifications are off for this app.'], g.notify && !g.channel && ['channel', 'The reminder notification is off or silent.'], g.notify && g.channel && g.oppo && (g.muted || !heard()) && ['notify', SILENT], g.held && ['app', HELD + ' Tap Fix, open the battery page, then allow background use.'], !g.alarm && ['alarm', LATE],
-    g.quiet && ['sound', 'The phone is on silent or vibrate, or its notification volume is zero, so reminders come without sound.'], g.dnd && ['sound', 'Do Not Disturb is on.'], g.bt && ['sound', 'A Bluetooth device is connected, so the sound may play there and not on the phone.'], g.strict && !g.free && !g.held && !seen && ['app', 'This phone may stop reminders to save battery. Tap Fix, open Battery usage, then allow background activity. Allow auto launch too, if you see it.'] ].filter(Boolean);
+    !g.notify && ['notify', 'Notifications are off for this app.'], g.notify && !g.channel && ['channel', 'The reminder notification is off or silent.'], g.notify && g.channel && g.oppo && !g.own && (g.muted || !heard()) && ['notify', SILENT], g.held && ['app', HELD + ' Tap Fix, open the battery page, then allow background use.'], !g.alarm && ['alarm', LATE],
+    g.quiet && ['sound', 'The phone is on silent or vibrate, or its ' + (g.own ? 'alarm' : 'notification') + ' volume is zero, so reminders come without sound.'], g.dnd && ['sound', 'Do Not Disturb is on.'], g.bt && !g.own && ['sound', 'A Bluetooth device is connected, so the sound may play there and not on the phone.'], g.strict && !g.free && !g.held && !seen && ['app', 'This phone may stop reminders to save battery. Tap Fix, open Battery usage, then allow background activity. Allow auto launch too, if you see it.'] ].filter(Boolean);
   const h = l.map(x => `<div class="chk"><span>${x[1]}</span><button class="b" data-fix="${x[0]}">Fix</button></div>`).join('') || '<p class="sm dim msg">Notifications, sound and alarms are allowed on this phone.</p>'; if ($('rchk').dataset.h !== h) { $('rchk').dataset.h = h; $('rchk').innerHTML = h; }
 }
 const openFix = w => { if (w === 'app') try { localStorage.setItem('japa.batt', '1'); } catch (e) {} return NATIVE?.fix(w).catch(() => {}); };
 $('rchk').onclick = e => { const b = e.target.closest('[data-fix]'); if (b) openFix(b.dataset.fix); }; $('rbat').onclick = () => openFix('app');
 $('rplay').onclick = async () => {
-  if (!NATIVE) return; let r; try { r = await NATIVE.play(); } catch (e) { r = {}; } $('rtm').textContent = !r.sound ? 'The reminder has no sound on this phone. Check it in the list below.' : r.quiet ? 'The phone is on silent or vibrate, so you hear nothing. Turn the ringer on.' : !r.volume ? 'The notification volume is zero. Press a volume key and turn it up.' : `Played at notification volume ${r.volume} of ${r.max}. If it was too soft, turn that volume up.`; renderGuard();
+  if (!NATIVE) return; let r; try { r = await NATIVE.play(); } catch (e) { r = {}; } $('rtm').textContent = S.meta.set.nsound === 'none' ? 'You chose no sound, so reminders only vibrate.' : !r.sound ? 'The reminder has no sound on this phone. Check it in the list below.' : r.quiet ? 'The phone is on silent or vibrate, so you hear nothing. Turn the ringer on.' : !r.volume ? (r.own ? 'The alarm volume is zero. Press a volume key and turn it up.' : 'The notification volume is zero. Press a volume key and turn it up.') : r.own ? `Played at alarm volume ${r.volume} of ${r.max}. If it was too soft, turn that volume up.` : `Played at notification volume ${r.volume} of ${r.max}. If it was too soft, turn that volume up.`; renderGuard();
 };
 $('rtest').onclick = e => { $('rhear').hidden = true; NATIVE?.test(API, e.currentTarget); };
 $('rhy').onclick = () => { hear('1'); $('rhear').hidden = true; $('rtm').textContent = 'Good. Your reminders will sound like that.'; renderGuard(); };
-$('rhn').onclick = () => { hear('0'); $('rhear').hidden = true; if (guarded?.oppo) { $('rtm').textContent = SILENT; askSilent(); } else $('rtm').textContent = 'Check the sound in the list below. If nothing is listed there, turn up the notification volume and send the test again.'; renderGuard(); };
+$('rhn').onclick = () => { hear('0'); $('rhear').hidden = true; if (guarded?.own) $('rtm').textContent = 'Check the list below. If nothing is listed there, turn up the alarm volume and send the test again.'; else if (guarded?.oppo) { $('rtm').textContent = SILENT; askSilent(); } else $('rtm').textContent = 'Check the sound in the list below. If nothing is listed there, turn up the notification volume and send the test again.'; renderGuard(); };
 const rrule = () => rdays() === '1111111' ? 'FREQ=DAILY' : 'FREQ=WEEKLY;BYDAY=' + ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'].filter((_, i) => rdays()[i] === '1').join(',');
 const CALTXT = ['Ready to connect to the divine?', 'Spend a few moments in bliss.'];
 const plus15 = (d, t) => new Date(Date.parse(d + 'T' + t + ':00Z') + 9e5).toISOString().slice(0, 19);

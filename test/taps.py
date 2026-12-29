@@ -24,7 +24,7 @@ with sync_playwright() as p:
     g.evaluate("([x,y])=>{const t=document.querySelector('#tap'),f=(e,i)=>t.dispatchEvent(new PointerEvent(e,{pointerId:i,button:0,bubbles:true,clientX:x,clientY:y}));f('pointerdown',50);f('pointerup',50);f('pointerdown',51);f('pointerup',51)}",[x,y]);g.wait_for_timeout(150);ok('a bounce counts once',n()==34,n())
     T('touchStart',[(x,y)]);g.wait_for_timeout(900);T('touchEnd',[]);g.wait_for_timeout(150);ok('a slow press counts once',n()==35,n())
     g.keyboard.press('Space');ok('space key counts',n()==36,n());ok('no +1 mala button',not g.query_selector('#plus'))
-    g.click('#more');g.click('#dopen');g.click('#dchant');g.wait_for_timeout(100);tap(r[3]+20,h-60);ok('dimmed screen counts anywhere',n()==37,n());g.click('#unfocus')
+    g.click('#more');g.click('#dchant');g.wait_for_timeout(100);tap(r[3]+20,h-60);ok('dimmed screen counts anywhere',n()==37,n());g.click('#unfocus')
     if w==390:
       g.click('nav [data-v=history]');g.click('#hreal');g.fill('#rm-n','2');g.click('#rm-s');g.click('nav [data-v=japa]');ok('malas from real beads',n()==37+216,n());g.click('#toast button');ok('and undo',n()==37,n())
       M=g.evaluate("Object.fromEntries(MANTRAS.map(m=>[m.en,SYMBOLS.guess(m.hi)]))");

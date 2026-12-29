@@ -43,6 +43,16 @@
                 android:resource="@xml/mala_widget" />
         </receiver>
 
+        <!-- Plays the shankh for a few seconds when a reminder comes. systemExempted is the kind Android gives to apps with the
+             person's "Alarms & reminders" permission, for the sound of an alarm. -->
+        <service
+            android:name=".Conch"
+            android:exported="false"
+            android:foregroundServiceType="systemExempted" />
+        <receiver
+            android:name=".Conch$Ring"
+            android:exported="false" />
+
         <!-- Without this, a library asks Google Play services for an emoji font at every start, which the app never uses.
              Android then closes the app whenever Play services restarts or updates itself in those seconds. -->
         <provider
@@ -70,6 +80,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
     <!-- Only when the person taps Use my location. Approximate, used on the phone. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Only while the person has voice counting on. Worked out on the phone, never recorded or sent. -->

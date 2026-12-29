@@ -34,9 +34,10 @@
   const allowed = async ask => { let p = await Notify.checkPermissions(); if (p.display !== 'granted' && ask) p = await Notify.requestPermissions(); return p.display === 'granted'; };
   // Android fixes a channel's sound when it is made, so the conch and the phone's own sound each have a channel
   const channel = async () => {
-    const conch = !!window.CONCH && api.S.meta.set.nsound !== 'phone', id = conch ? 'japa-conch-2' : 'japa-2';
+    const want = api.S.meta.set.nsound, conch = !!window.CONCH && want !== 'phone' && want !== 'none', id = want === 'none' ? 'japa-still' : !conch ? 'japa-2' : await canExact() ? 'japa-shankh' : 'japa-conch-2';
     if (!channel.tidy) { channel.tidy = true; for (const old of ['japa-conch', 'japa']) await Notify.deleteChannel({ id: old }).catch(() => {}); } // made without vibration, and a channel can't be changed later
-   
+    // with the alarm permission the app plays the shankh by itself, so a phone that starts new apps on silent (Oppo) can't mute it. Without it, the notification brings the sound
+    if (id === 'japa-shankh' || id === 'japa-still') { await Mala.category({ id, name: tr(id === 'japa-still' ? 'Reminders without sound' : 'Reminders with conch') }); return id; }
     await Notify.createChannel({ id, name: tr(conch ? 'Reminders with conch' : 'Reminders with your phone\'s sound'), importance: 4, visibility: 1, vibration: true, ...(conch ? { sound: 'conch.mp3' } : {}) }); return id;
   };
   const drop = ids => Notify.cancel({ notifications: ids.map(id => ({ id })) });
@@ -80,7 +81,7 @@
     const channelId = await channel(), out = [];
     for (const v of api.upcoming('ekadashi').slice(0, EKN)) {
       const k = api.vdate(v), [y, m, d] = api.addDays(k, -1).split('-').map(Number), at = new Date(y, m - 1, d, 20, 0, 0);
-      if (at > new Date()) out.push({ id: EK + out.length, channelId, title: tr('Tomorrow is ' + v.name), body: tr('Fast on ' + api.dshort(k) + '. Break it ' + api.parTxt(v)) + ', ' + tr(api.city().name), schedule: { at, allowWhileIdle: true }, isExactNotification: false });
+      if (at > new Date()) out.push({ id: EK + out.length, channelId, title: tr('Tomorrow is ' + v.name), body: tr('Fast on ' + api.dshort(k) + '. Break it ' + api.parTxt(v)) + ', ' + tr(api.city().name), schedule: { at, allowWhileIdle: true }, isExactNotification: exact });
     }
     await put(out, ekIds); return out.length;
   }
@@ -90,7 +91,7 @@
     const channelId = await channel(), out = [];
     for (const v of api.upcoming('fest').slice(0, FEN)) {
       const [y, m, d] = api.addDays(v.date, -1).split('-').map(Number), at = new Date(y, m - 1, d, 18, 0, 0);
-      if (at > new Date()) out.push({ id: FE + out.length, channelId, title: tr('Tomorrow is ' + v.name), body: tr(v.note) + (v.sug ? '. ' + v.sug : ''), schedule: { at, allowWhileIdle: true }, isExactNotification: false });
+      if (at > new Date()) out.push({ id: FE + out.length, channelId, title: tr('Tomorrow is ' + v.name), body: tr(v.note) + (v.sug ? '. ' + v.sug : ''), schedule: { at, allowWhileIdle: true }, isExactNotification: exact });
     }
     await put(out, feIds); return out.length;
   }
@@ -141,7 +142,7 @@
 
   // Oppo's own "Set as silent" switch: asked about once when a reminder is turned on, after the alarm permission if that was missing too
   let silentNext = false;
-  const silent = async () => { silentNext = false; let done = true; try { done = api.heard() || localStorage.getItem('japa.silent'); } catch (e) {} if (done) return; const g = await NATIVE.guard().catch(() => ({})); if (!g.oppo) return; try { localStorage.setItem('japa.silent', '1'); } catch (e) {} api.askSilent(); };
+  const silent = async () => { silentNext = false; let done = true; try { done = api.heard() || localStorage.getItem('japa.silent'); } catch (e) {} if (done) return; const g = await NATIVE.guard().catch(() => ({})); if (!g.oppo || g.own) return; try { localStorage.setItem('japa.silent', '1'); } catch (e) {} api.askSilent(); };
 
   // reminder changes run one after another, so an update and a press never set the same alarm twice
   const inTurn = f => { const r = chain.then(f); chain = r.catch(() => {}); return r; };
@@ -201,6 +202,7 @@
       await canExact(); const s = api.S.meta.set, key = keyOf();
       if (key === last || (!s.nDaily && !s.nEve && !s.nEk && !s.nFe)) return;
       if (!await allowed(false)) return; if (s.nDaily) await setDaily(false); if (s.nEve) await setEvening(false); if (s.nEk) await setEkadashi(); if (s.nFe) await setFestivals(); last = key;
+      const now = await channel(); for (const old of ['japa-shankh', 'japa-conch-2', 'japa-2', 'japa-still']) if (old !== now) await Notify.deleteChannel({ id: old }).catch(() => {}); // only the one in use shows in the phone's settings
     }).catch(() => {});
   }
   App.addListener('backButton', () => { if (!api || !api.back()) App.minimizeApp(); });

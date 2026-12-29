@@ -21,4 +21,10 @@ a = '<script src="hindi.js">'; assert h.count(a) == 1; h = h.replace(a, '<script
 open(out + '/index.html', 'w').write(h)
 assert 'https://' not in re.sub(r'http://www\.w3\.org\S*', '', h), 'the app must not load anything from the internet'
 open(out + '/update.html', 'w').write('<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="margin:0;background:#0d2233;color:#fff;font:18px/1.5 sans-serif;padding:80px 24px"><h1 style="font-size:28px">One quick update is needed</h1><p>Japa Mala uses Android System WebView, and the one on this phone is too old. Open the Play Store, search for Android System WebView, update it, then open Japa Mala again. Your counts are safe.</p>')
+# The reminder library shows the notification; this one added line then tells the app, which plays the shankh (Conch.java)
+k = nm + '@capacitor/local-notifications/android/src/main/kotlin/com/capacitorjs/plugins/localnotifications/TimedNotificationPublisher.kt'
+t = open(k).read(); line = '        notificationManager.notify(id, notification)\n'
+if 'Conch' not in t:
+    assert t.count(line) == 1, 'the reminder library changed, look at Conch.java again'
+    open(k, 'w').write(t.replace(line, line + '        context.sendBroadcast(Intent().setClassName(context, "com.japasadhana.mala.Conch\\$Ring").addFlags(Intent.FLAG_RECEIVER_FOREGROUND).putExtra("id", id).putExtra("notification", notification))\n'))
 print('www ready')
