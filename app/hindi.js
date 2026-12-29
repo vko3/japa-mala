@@ -490,6 +490,7 @@ Your voice is saved for this mantra. = इस मंत्र के लिए �
 Voice hasn't learned this mantra. Tap for it = यह मंत्र अभी सिखाया नहीं है। इसे छूकर गिनें
 One sounded different. Chant once more, the same way. = एक अलग लगा। उसी तरह एक बार और जपें।
 Tap after one more chant = एक और जप के बाद छुएँ
+I hear you, but it doesn't match. Stop, then Teach again = आवाज़ आ रही है, पर मेल नहीं खा रही। रोकें, फिर सिखाएँ
 Teach my voice again = मेरी आवाज़ फिर सिखाएँ
 Ready for now, but this device had no room to remember it. = अभी तैयार है, पर याद रखने के लिए इस फ़ोन में जगह नहीं थी।
 Tap after chant # of # = जप $1 के बाद छुएँ ($2 में से)

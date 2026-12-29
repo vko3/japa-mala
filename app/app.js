@@ -643,14 +643,15 @@ $('rdays').onclick = e => { const b = e.target.closest('button'); if (!b) return
 /* ---------- counting by voice ----------
    Voice prints are kept in this device's own storage under the mantra's words. They are not in backups and are never sent. */
 const VKEY = 'japa.voice', TEACH = 4; let prints = {}; try { prints = JSON.parse(localStorage.getItem(VKEY)) || {}; } catch (e) {}
-const taught = a => prints[a.name], lists = m => m.items ? live(m) : [m];
+const taught = a => prints[a.name]?.v === 2 && prints[a.name], // lessons from before v 2 were heard through the phone's noise filter
+  lists = m => m.items ? live(m) : [m];
 let mic = null, ear = null; // mic: the open microphone. ear: what is being counted
 const micErr = e => e?.name === 'NotFoundError' ? 'No microphone was found.' : NATIVE ? 'The microphone is off for this app. Allow it in your phone\'s settings, then try again.' : 'The microphone isn\'t available here. Open this page in Chrome and allow the microphone, or use the Android app.';
 async function openMic(onSound) {
   closeMic(); const me = mic = { onSound };
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw { name: 'NotAllowedError' };
-    const st = me.st = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, noiseSuppression: true, echoCancellation: false, autoGainControl: false } }); if (mic !== me) { st.getTracks().forEach(t => t.stop()); return false; }
+    const st = me.st = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, noiseSuppression: false, echoCancellation: false, autoGainControl: false } }); if (mic !== me) { st.getTracks().forEach(t => t.stop()); return false; }
     const c = me.c = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: Voice.RATE }), src = c.createMediaStreamSource(st); await c.resume();
     try { await c.audioWorklet.addModule('mic.js'); me.n = new AudioWorkletNode(c, 'mic', { numberOfOutputs: 0 }); me.n.port.onmessage = e => { if (mic === me) me.onSound(e.data); }; src.connect(me.n); }
     catch (e) { me.n = c.createScriptProcessor(1024, 1, 1); me.n.onaudioprocess = q => { if (mic === me) me.onSound(q.inputBuffer.getChannelData(0).slice()); }; src.connect(me.n); me.n.connect(c.destination); }
@@ -690,7 +691,7 @@ function teach(a) {
 const QUIET = 5 * 60e3; // stops by itself after five minutes without a chant, so the microphone is never left on
 async function listen() {
   go('japa'); const m = cur(), me = ear = { id: m.id, last: Date.now(), t: 0 };
-  const aim = () => { const c = cur(); if (!hold) voiceTurn(c); const i = after(), a = lists(c).find(x => x.id === i) || act(c); me.a = a.id; $('earmsg').textContent = taught(a) ? 'Listening. Chant aloud' : 'Voice hasn\'t learned this mantra. Tap for it'; me.l = !taught(a) ? { feed() {} } : Voice.listener(taught(a), () => { if (ear !== me) return; me.last = Date.now(); count(true); const x = after(); if (x !== me.a) aim(); }, db => { if (++me.t % 6 === 0) $('ear').style.setProperty('--lv', lvl(db).toFixed(2)); }); };
+  const aim = () => { const c = cur(); if (!hold) voiceTurn(c); const i = after(), a = lists(c).find(x => x.id === i) || act(c); me.a = a.id; $('earmsg').textContent = taught(a) ? 'Listening. Chant aloud' : 'Voice hasn\'t learned this mantra. Tap for it'; me.v = 0; me.far = Math.max(900, taught(a) && taught(a).mid * 5); me.l = !taught(a) ? { feed() {} } : Voice.listener(taught(a), () => { if (ear !== me) return; me.last = Date.now(); if (me.v > me.far) $('earmsg').textContent = 'Listening. Chant aloud'; me.v = 0; count(true); const x = after(); if (x !== me.a) aim(); }, (db, on) => { if (on && ++me.v === me.far + 1) $('earmsg').textContent = 'I hear you, but it doesn\'t match. Stop, then Teach again'; if (++me.t % 6 === 0) $('ear').style.setProperty('--lv', lvl(db).toFixed(2)); }); };
   me.aim = aim; aim(); $('ear').hidden = false; $('v-japa').classList.add('ears'); $('earmsg').textContent = 'Starting';
   try { if (!await openMic(x => { if (ear === me) me.l.feed(x); })) return; } catch (e) { stopEar(); toast(micErr(e)); return; }
   aim(); try { me.lock = await navigator.wakeLock?.request('screen'); } catch (e) {}

@@ -32,6 +32,8 @@ with sync_playwright() as p:
   g.screenshot(path='/tmp/voice2.png')
   for k in (1,1.1,.9,1,1.05):g.evaluate("k=>chant('vasu',k)",k)
   g.wait_for_timeout(400);ok('5 chants count 5',n('b')==5,n('b'))
+  g.click('#earstop');g.click('#voice');g.click('#sbox [data-go="1"]');g.wait_for_timeout(300);g.evaluate("(async()=>{for(let i=0;i<6;i++){chant('vasu',[1,1.1,.9][i%3]);await new Promise(r=>setTimeout(r,1760*[1,1.1,.9][i%3]+30))}})()");g.wait_for_timeout(700)
+  ok('chanting at once, with no gaps, counts every one',n('b')==11,n('b'));X("add('b',today(),-6);renderAll()")
   g.evaluate("chant('odd')");g.wait_for_timeout(900);ok('another sound does not count',n('b')==5,n('b'))
   g.click('#tap');ok('a tap counts while listening',n('b')==6)
   g.evaluate("for(let i=6;i<108;i++)document.querySelector('#tap').click()");g.wait_for_timeout(1900)

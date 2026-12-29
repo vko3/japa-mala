@@ -2,7 +2,7 @@
    shape of sound. It keeps numbers that describe the sound, never a recording, and sends nothing anywhere.
    Method: 12 mel-cepstral numbers for every 16 ms of voice (quiet moments are skipped), matched with subsequence dynamic time warping. */
 (function (root) {
-  const RATE = 16000, WIN = 512, HOP = 256, NF = 26, NC = 12, DEEP = 1e-4, RISE = 6, CUT = 1, LO = +(root.LO || 1.75), HI = +(root.HI || 2.15), MINL = .55, GAP = .6, ODD = 1.8;
+  const RATE = 16000, WIN = 512, HOP = 256, NF = 26, NC = 12, DEEP = 1e-4, RISE = 6, CUT = 1, LO = +(root.LO || 2.1), HI = +(root.HI || 2.2), MINL = .55, GAP = .6, ODD = 1.8;
   const mel = f => 2595 * Math.log10(1 + f / 700), hz = m => 700 * (10 ** (m / 2595) - 1);
   const ham = Float32Array.from({ length: WIN }, (_, i) => .54 - .46 * Math.cos(2 * Math.PI * i / (WIN - 1)));
   const bank = (() => { const lo = mel(120), hi = mel(6000), p = Array.from({ length: NF + 2 }, (_, i) => hz(lo + (hi - lo) * i / (NF + 1)) * WIN / RATE); return Array.from({ length: NF }, (_, i) => { const o = []; for (let k = Math.ceil(p[i]); k < p[i + 2]; k++) o.push([k, k < p[i + 1] ? (k - p[i]) / (p[i + 1] - p[i]) : (p[i + 2] - k) / (p[i + 2] - p[i + 1])]); return o; }); })();
@@ -56,7 +56,7 @@
     if (chants.length < 2 || chants.some(c => c.length < 14)) return { bad: 'short' };
     const len = chants.map(c => c.length), mid = [...len].sort((a, b) => a - b)[len.length >> 1]; if (Math.max(...len) > mid * 1.7 || Math.min(...len) < mid * .55) return { bad: 'uneven' };
     const top = chants.map(c => Math.max(...c.map(f => Math.max(...f.p)))), q = x => Math.min(140, Math.round(-20 * Math.log10(Math.max(1e-7, x))));
-    const print = { v: 1, mid, l: chants.map((c, i) => c.map(f => Array.from(f.p, x => q(x / top[i])))), noise: Array.from({ length: NF }, (_, j) => q(chants.reduce((a, c, i) => a + c[c.length >> 1].noise[j] / top[i], 0) / chants.length)) };
+    const print = { v: 2, mid, l: chants.map((c, i) => c.map(f => Array.from(f.p, x => q(x / top[i])))), noise: Array.from({ length: NF }, (_, j) => q(chants.reduce((a, c, i) => a + c[c.length >> 1].noise[j] / top[i], 0) / chants.length)) };
     const k = fit(print, null); return k.own > ODD ? { bad: 'different' } : print;
   }
   // the same, but one odd chant (a cough, a late tap) doesn't spoil the rest: the 3 that agree best are enough
@@ -72,19 +72,26 @@
     const mu = mean(T.flat()); T = T.map(c => sub(c, mu)); const p = []; T.forEach((a, i) => T.forEach((b, j) => { if (i !== j) p.push(best(a, b)); })); p.sort((a, b) => a - b);
     return { T, mu, lift: had.map((x, j) => noise ? Math.max(0, x - noise[j]) : 0), own: p[p.length >> 1], worst: p[p.length - 1], mid: T.map(c => c.length).sort((a, b) => a - b)[T.length >> 1] };
   }
+  /* Two ears on the same sound: one keeps the taught chants as they were, one has today's room noise added. Either may count a chant.
+     The second alone was not enough: a click or a chant straight after Start gave it a wrong idea of the room, and it then heard nothing. */
   function listener(print, onHit, onLevel, k = 1) {
-    let f, ms, eps, mu, t = 0, hit = null, was = null, quiet = 0, first = 0, lastT = -1e9;
-    const tune = rel => { f = fit(print, rel); ms = f.T.map(matcher); if (!rel) eps = Math.min(HI, Math.max(LO, Math.min(f.own * 1.94, f.worst * 1.69))) * k; mu = f.mu.slice(); was = rel; };
-    const room = fr => Array.from(fr.noise, x => x / fr.top), moved = r => !was || Math.abs(10 * Math.log10((r.reduce((a, b) => a + b, 0) + DEEP * NF) / (was.reduce((a, b) => a + b, 0) + DEEP * NF))) > 1.5;
-    tune(null);
+    let t = 0, hit = null, was = null, quiet = 0, voiced = 0, lastT = -1e9;
+    const ear = rel => { const f = fit(print, rel); return { f, ms: f.T.map(matcher), mu: f.mu.slice() }; };
+    const clean = ear(null), mid = clean.f.mid, eps = Math.min(HI, Math.max(LO, Math.min(clean.f.own * 1.94, clean.f.worst * 1.69))) * k; let noisy = null;
+    const room = fr => Array.from(fr.noise, x => x / fr.top), sum = r => r.reduce((a, b) => a + b, 0) + DEEP * NF;
+    const tune = fr => { const r = room(fr); if (!was || Math.abs(10 * Math.log10(sum(r) / sum(was))) > 1.5) { noisy = ear(r); was = r; } };
+    const hear = (e, fr) => {
+      const raw = ceps(fr.p, j => fr.top * (e.f.lift[j] + DEEP)), v = raw.map((x, i) => x - e.mu[i]); for (let i = 0; i < NC; i++) e.mu[i] += (raw[i] - e.mu[i]) * .0008;
+      for (const m of e.ms) { const r = m.step(v, t); if (r && r.c < eps && t - lastT > mid * GAP && (!hit || r.c < hit.c)) hit = r; }
+    };
+    const done = back => { const h = hit; hit = null; for (const e of [clean, noisy]) e?.ms.forEach(m => m.clear(h.t - back)); lastT = h.t; onHit(h); };
     const feed = bands(fr => {
-      onLevel?.(fr.db, fr.on); if (!fr.on) { if (++quiet === 25 && !hit && fr.top > 1e-6) { const r = room(fr); if (moved(r)) tune(r); } return; } quiet = 0;
-      if (++first === 12) { const r = room(fr); if (moved(r)) tune(r); }
-      const raw = ceps(fr.p, j => fr.top * (f.lift[j] + DEEP)); const v = raw.map((x, i) => x - mu[i]); for (let i = 0; i < NC; i++) mu[i] += (raw[i] - mu[i]) * .0008;
-      t++; for (const m of ms) { const r = m.step(v, t); if (r && r.c < eps && t - lastT > f.mid * GAP && (!hit || r.c < hit.c)) hit = r; }
-      if (hit && t - hit.t >= Math.max(5, f.mid * .12)) { const h = hit; hit = null; ms.forEach(m => m.clear(h.t - 2)); const r = room(fr); if (moved(r)) tune(r); lastT = h.t; onHit(h); }
+      onLevel?.(fr.db, fr.on); if (!fr.on) { if (++quiet === 25 && !hit && fr.top > 1e-6) tune(fr); return; } quiet = 0;
+      if (++voiced === 12 || voiced % 250 === 0 && !hit) tune(fr);
+      t++; hear(clean, fr); if (noisy) hear(noisy, fr);
+      if (hit && t - hit.t >= Math.max(5, mid * .12)) { done(2); tune(fr); }
     });
-    return { feed, flush() { if (hit) { const h = hit; hit = null; ms.forEach(m => m.clear(h.t)); onHit(h); } } };
+    return { feed, flush() { if (hit) done(0); } };
   }
   root.Voice = { RATE, bands, learn, gather, listener, fit };
 })(typeof window !== 'undefined' ? window : globalThis);

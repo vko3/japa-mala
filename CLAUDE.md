@@ -50,7 +50,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 - An entry of `S.meta.mantras` is one mantra, or a set: `items` chanted in order (n malas each), with one total for all of them. The next mantra follows by itself after each mala.
 - The owner chants a personal set of mantras. Do not put that set in the public mantra list, screenshots or videos.
 - Voice in a set: one taught mantra is enough to start, and the Voice page lists only taught ones, with the rest behind Teach another mantra. Listening goes only through the taught ones, unless the person picks another. If one of the 4 chants is odd, the best 3 are used, else it asks for one more (up to 8). test/voice.py checks this with made-up sounds.
-- Voice: the person chants a mantra 4 times to teach it. Patterns are matched on the device, nothing is recorded. With computer-made Hindi voices: about 97% right in quiet, 95% in noise, and a different mantra chanted in noise is often counted. Not yet measured on real voices.
+- Voice: the person chants a mantra 4 times to teach it. Patterns are matched on the device, nothing is recorded. The listener needs both ears (see voice.js): with only the noise-adjusted one, chanting straight after Start or without gaps counted 3 of 14.
 - Backup on Android: the person picks a place once on Android's own save screen (Google Drive is one of them), then the app rewrites that one file when it is left. The place is stored in prefs `MalaLocal`, which Android's backup leaves out.
 - Festival dates follow the common Smarta calendars. Published lists differ by a day for Govardhan 2026, Ram Navami 2026 and Janmashtami 2027.
 - Contact address for the app, policy and listing: japamala108.app@gmail.com. Never use the owner's own address.
@@ -98,5 +98,6 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | 29 Dec 2026 | Taps anywhere around the mala added to the count (phone model not given) | Fixed in 1.1, checked with touch tests, not yet on a real phone |
 | 29 Dec 2026 | Very small phones: a line of text showed under the diya buttons | Fixed in 1.1 |
 | 29 Dec 2026 | After uninstall and restore, counts could land under another mantra | Fixed in 1.1.1, see test/restore.py |
+| 29 Dec 2026 | Voice taught, then no chant counted (owner, Mac preview) | Listener lost its way when chanting began at once or had no gaps. Fixed, checked with computer voices, not yet on the owner's voice |
 
 When a bug is found, add a row here with the phone model, what was tapped and what happened.
