@@ -1,0 +1,124 @@
+     new install 1: open in 13.2 s, asked to wait 0 times so far
+     new install 2: open in 9.4 s, asked to wait 0 times so far
+     new install 3: open in 9.1 s, asked to wait 0 times so far
+     new install 4: open in 8.3 s, asked to wait 0 times so far
+     new install 5: open in 8.1 s, asked to wait 0 times so far
+     normal: 412x842, letters 14px
+PASS normal en japa
+PASS normal en panchang
+PASS normal en vrat
+PASS normal en history
+PASS normal en settings
+PASS normal en diya
+PASS normal en mantra page
+PASS normal en list page
+PASS normal en voice page
+PASS normal hi japa
+PASS normal hi panchang
+PASS normal hi vrat
+PASS normal hi history
+PASS normal hi settings
+PASS normal hi diya
+PASS normal hi mantra page
+PASS normal hi list page
+PASS normal hi voice page
+     bigger-letters: 412x842, letters 15.6884px
+PASS bigger-letters en japa
+PASS bigger-letters en panchang
+PASS bigger-letters en vrat
+PASS bigger-letters en history
+PASS bigger-letters en settings
+PASS bigger-letters en diya
+PASS bigger-letters en mantra page
+PASS bigger-letters en list page
+PASS bigger-letters en voice page
+PASS bigger-letters hi japa
+PASS bigger-letters hi panchang
+PASS bigger-letters hi vrat
+PASS bigger-letters hi history
+PASS bigger-letters hi settings
+PASS bigger-letters hi diya
+PASS bigger-letters hi mantra page
+PASS bigger-letters hi list page
+PASS bigger-letters hi voice page
+     biggest-letters: 412x842, letters 15.687px
+PASS biggest-letters en japa
+PASS biggest-letters en panchang
+PASS biggest-letters en vrat
+PASS biggest-letters en history
+PASS biggest-letters en settings
+PASS biggest-letters en diya
+PASS biggest-letters en mantra page
+PASS biggest-letters en list page
+PASS biggest-letters en voice page
+PASS biggest-letters hi japa
+PASS biggest-letters hi panchang
+PASS biggest-letters hi vrat
+PASS biggest-letters hi history
+PASS biggest-letters hi settings
+PASS biggest-letters hi diya
+PASS biggest-letters hi mantra page
+PASS biggest-letters hi list page
+PASS biggest-letters hi voice page
+     small: 360x582, letters 14px
+PASS small en japa
+PASS small en panchang
+PASS small en vrat
+PASS small en history
+PASS small en settings
+PASS small en diya
+PASS small en mantra page
+PASS small en list page
+PASS small en voice page
+PASS small hi japa
+PASS small hi panchang
+PASS small hi vrat
+PASS small hi history
+PASS small hi settings
+PASS small hi diya
+PASS small hi mantra page
+PASS small hi list page
+PASS small hi voice page
+     small-bigger-letters: 360x582, letters 15.6884px
+PASS small-bigger-letters en japa
+PASS small-bigger-letters en panchang
+PASS small-bigger-letters en vrat
+PASS small-bigger-letters en history
+PASS small-bigger-letters en settings
+PASS small-bigger-letters en diya
+PASS small-bigger-letters en mantra page
+PASS small-bigger-letters en list page
+PASS small-bigger-letters en voice page
+PASS small-bigger-letters hi japa
+PASS small-bigger-letters hi panchang
+PASS small-bigger-letters hi vrat
+PASS small-bigger-letters hi history
+PASS small-bigger-letters hi settings
+PASS small-bigger-letters hi diya
+PASS small-bigger-letters hi mantra page
+PASS small-bigger-letters hi list page
+PASS small-bigger-letters hi voice page
+     very-small: 320x515, letters 14px
+PASS very-small en japa
+PASS very-small en panchang
+PASS very-small en vrat
+PASS very-small en history
+PASS very-small en settings
+PASS very-small en diya
+PASS very-small en mantra page
+PASS very-small en list page
+PASS very-small en voice page
+PASS very-small hi japa
+PASS very-small hi panchang
+PASS very-small hi vrat
+PASS very-small hi history
+PASS very-small hi settings
+PASS very-small hi diya
+PASS very-small hi mantra page
+PASS very-small hi list page
+PASS very-small hi voice page
+PASS turning the phone loses nothing
+     sideways 412x842
+PASS saying no to the microphone gives a clear message
+PASS no crashes
+ALL PASSED
