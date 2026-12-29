@@ -1,13 +1,12 @@
 name: Use it like a person
 # Takes the newest finished app from the builds branch and uses it over several days on virtual phones. Started by hand, about 20 minutes.
-on: { workflow_dispatch: {} }
+on: { push: { branches: [person-test] }, workflow_dispatch: {} }
 permissions: { contents: write }
-concurrency: { group: person, cancel-in-progress: true }
 jobs:
   person:
     runs-on: ubuntu-latest
     timeout-minutes: 100
-    strategy: { fail-fast: false, matrix: { part: [days, phone, ring1, ring2] } }
+    strategy: { fail-fast: false, matrix: { part: [days, wild] } }
     steps:
       - uses: actions/checkout@v4
       - run: git fetch -q --depth 1 origin builds && git show FETCH_HEAD:japa-mala-test.apk > /tmp/app.apk && git log -1 --format=%s FETCH_HEAD && git fetch -q --depth 1 origin old-1-2-test-3-build && git show FETCH_HEAD:japa-mala-test.apk > /tmp/old.apk
