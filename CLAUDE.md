@@ -111,5 +111,6 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | 29 Dec 2026 | Last chants could be lost if the phone closed the app during fast chanting | Fixed in 1.2, see person.mjs |
 | 29 Dec 2026 | Widget could show yesterday's count for up to an hour after midnight | Fixed in 1.2, see person.mjs |
 | 29 Dec 2026 | "App not installed" when putting 1.2 over the first 1.0 test copy (owner, Oppo) | The 1.0 copy had another signing key. Save a copy, uninstall it, install 1.2, restore |
+| 29 Dec 2026 | Virtual phone twice said the app was not responding while opening | App and Android's own Home screen both waited for the virtual phone's graphics, no app code involved. Watch for it on a real phone |
 
 When a bug is found, add a row here with the phone model, what was tapped and what happened.
