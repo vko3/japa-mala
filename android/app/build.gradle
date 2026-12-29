@@ -39,6 +39,11 @@ android {
         }
     }
     buildTypes {
+        // the test app is shrunk the same way as the store version, so tests cover it
+        debug {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
         release {
             minifyEnabled true
             if (keyFile.exists()) { signingConfig signingConfigs.release }

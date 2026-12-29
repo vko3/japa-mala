@@ -63,7 +63,7 @@
       if (!await allowed(true)) { a.msg('Notifications are off for this app. Turn them on in your phone\'s settings, then try again.'); return; }
       const n = await setEkadashi(); a.setMeta(m => m.set.nEk = 1); a.msg('On for the next ' + n + ' Ekadashis, at about 8 pm the evening before. Opening the app keeps this going.');
     }),
-    async where() { const p = await Geo.getCurrentPosition({ enableHighAccuracy: false, timeout: 20000, maximumAge: 600000 }); return { lat: p.coords.latitude, lon: p.coords.longitude }; }
+    async where() { let p; try { p = await Geo.getCurrentPosition({ enableHighAccuracy: false, timeout: 20000, maximumAge: 3600000 }); } catch (e) { window.LOCERR = (e.code || '') + ' ' + e.message; throw e; } return { lat: p.coords.latitude, lon: p.coords.longitude }; }
   };
   // keep scheduled reminders in step with the chosen time, mantra, place and calendar
   let last = '';
