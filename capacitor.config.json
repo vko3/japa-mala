@@ -1,0 +1,3 @@
+{ "appId": "com.japasadhana.mala", "appName": "Japa Mala", "webDir": "www", "backgroundColor": "#0d2233",
+  "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false },
+  "plugins": { "SystemBars": { "style": "DARK", "insetsHandling": "native" }, "SplashScreen": { "launchShowDuration": 500, "launchAutoHide": true, "backgroundColor": "#0d2233" }, "LocalNotifications": { "smallIcon": "ic_stat_japa", "iconColor": "#FF6B4A" } } }

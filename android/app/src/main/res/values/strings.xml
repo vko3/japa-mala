@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Japa Mala</string>
+    <string name="title_activity_main">Japa Mala</string>
+    <string name="package_name">com.japasadhana.mala</string>
+    <string name="custom_url_scheme">com.japasadhana.mala</string>
+</resources>

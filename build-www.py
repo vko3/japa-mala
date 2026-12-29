@@ -1,0 +1,23 @@
+"""Copies the shared app into www/ and adds the Android layer and bundled fonts. Run before `npx cap sync android`."""
+import os, re, shutil, sys
+here = os.path.dirname(os.path.abspath(__file__)); src = os.path.join(here, 'app'); out = os.path.join(here, 'www')
+shutil.rmtree(out, ignore_errors=True); shutil.copytree(src, out); os.makedirs(out + '/fonts')
+nm = here + '/node_modules/'
+css = []
+def font(pkg, fam, sub, w, rng):
+    f = f'{pkg}-{sub}-{w}-normal.woff2'; shutil.copy(f'{nm}@fontsource/{pkg}/files/{f}', out + '/fonts/' + f)
+    css.append(f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{w};font-display:swap;src:url(fonts/{f}) format('woff2');unicode-range:{rng}}}")
+DEV = 'U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+20F0,U+25CC,U+A830-A839,U+A8E0-A8FF'
+LAT = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212'
+for w in (400, 500, 600, 700):
+    font('mukta', 'Mukta', 'devanagari', w, DEV); font('mukta', 'Mukta', 'latin', w, LAT)
+font('tiro-devanagari-hindi', 'Tiro Devanagari Hindi', 'devanagari', 400, DEV); font('tiro-devanagari-hindi', 'Tiro Devanagari Hindi', 'latin', 400, LAT)
+open(out + '/fonts.css', 'w').write('\n'.join(css))
+shutil.copy(nm + '@capacitor/core/dist/capacitor.js', out + '/capacitor.js'); shutil.copy(here + '/native.js', out + '/native.js')
+h = open(out + '/index.html').read()
+h, n = re.subn(r'<link rel="stylesheet" href="https://fonts\.googleapis[^>]*>', '<link rel="stylesheet" href="fonts.css">', h); assert n == 1
+h = re.sub(r'<meta name="claude:search"[^>]*>\n', '', h)
+a = '<script src="astronomy.js">'; assert h.count(a) == 1; h = h.replace(a, '<script src="capacitor.js"></script><script src="native.js"></script>' + a)
+open(out + '/index.html', 'w').write(h)
+assert 'https://' not in re.sub(r'http://www\.w3\.org\S*', '', h), 'the app must not load anything from the internet'
+print('www ready')

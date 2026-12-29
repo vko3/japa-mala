@@ -1,0 +1,469 @@
+{
+const NATIVE = window.NATIVE || null; // set only inside the Android app
+const $ = id => document.getElementById(id), P = window.Panchang, KEY = 'japa.v1', BEADS = 108;
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const nf = n => Number(n).toLocaleString('en-IN');
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const clone = o => JSON.parse(JSON.stringify(o));
+
+/* ---------- state: saved counts (base) + changes not yet saved (delta) ---------- */
+const guess = () => { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; return CITIES.find(c => c.tz === tz) || CITIES.find(c => c.tz.split('/')[0] === tz.split('/')[0]) || CITIES[0]; };
+const DEF = { at: 0, cur: 'm1', mantras: [{ id: 'm1', name: 'ॐ नमः शिवाय', goal: 1, target: 125000, carry: 0 }], set: { wall: 'kailash', sound: 'both', vib: '1', trad: 'smarta', mstyle: 'pm', lang: 'both', autob: '0', off: {}, dmin: '10', dpat: 'calm', ddr: '1', rtime: '06:00', city: null, lastBackup: 0, reminded: {} } };
+let S = { base: {}, delta: {}, meta: clone(DEF) };
+try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.meta) S = { base: x.base || {}, delta: x.delta || {}, meta: { ...clone(DEF), ...x.meta, set: { ...DEF.set, ...x.meta.set } } }; } catch (e) {}
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const city = () => S.meta.set.city || guess();
+const cur = () => S.meta.mantras.find(m => m.id === S.meta.cur) || S.meta.mantras[0];
+const get = (id, d) => Math.max(0, (S.base[id]?.[d] || 0) + (S.delta[id]?.[d] || 0));
+const add = (id, d, n) => { n = Math.max(n, -get(id, d)); (S.delta[id] ||= {})[d] = (S.delta[id][d] || 0) + n; changed(); };
+const daysOf = id => [...new Set([...Object.keys(S.base[id] || {}), ...Object.keys(S.delta[id] || {})])].filter(d => get(id, d) > 0).sort().reverse();
+const life = m => (m.carry || 0) + daysOf(m.id).reduce((a, d) => a + get(m.id, d), 0);
+const allDays = () => { const o = {}; for (const id of new Set([...Object.keys(S.base), ...Object.keys(S.delta)])) { o[id] = {}; for (const d of daysOf(id)) o[id][d] = get(id, d); } return o; };
+const setMeta = f => { f(S.meta); S.meta.at = Date.now(); changed(); NATIVE?.changed?.(); };
+
+/* ---------- saving to the account ---------- */
+let doc = null, ready = false, pushing = false, dirty = false, timer, retry;
+function changed() { keep(); dirty = true; clearTimeout(timer); timer = setTimeout(push, 1200); }
+async function push() {
+  if (!doc || !ready || pushing || !dirty) return;
+  pushing = true; dirty = false;
+  try {
+    // read the saved copy first, so counts added on another device are kept and ours are added on top
+    const now = await doc.get(); if (now.metadata.fromCache) throw { code: 'unavailable' };
+    if (now.exists) { const q = clone(now.data()); S.base = q.days || {}; if ((q.meta?.at || 0) > S.meta.at) S.meta = { ...clone(DEF), ...q.meta, set: { ...DEF.set, ...q.meta.set } }; }
+    const sent = clone(S.delta), days = allDays(), meta = clone(S.meta);
+    await doc.set({ v: 1, days, meta }); S.base = days;
+    for (const id in sent) for (const d in sent[id]) { S.delta[id][d] -= sent[id][d]; if (!S.delta[id][d]) delete S.delta[id][d]; }
+    keep(); if (tab === 'japa') renderCount(); syncMsg(OKMSG);
+  } catch (e) { dirty = true; syncMsg('Not saved to your account yet. Counts are safe on this device and will be retried.'); clearTimeout(retry); retry = setTimeout(push, 15000); }
+  pushing = false; if (dirty) { clearTimeout(timer); timer = setTimeout(push, 1200); }
+}
+const OKMSG = NATIVE ? 'Counts are saved on this phone, and work without internet. If backup is on in your phone\'s settings, Android also keeps a copy in your Google account and brings it back on a new phone.' : 'Counts save to your Claude account as you go, and stay in step on every device.';
+const syncMsg = t => { $('syncmsg').textContent = t; };
+addEventListener('online', () => push());
+addEventListener('visibilitychange', () => { if (document.hidden) push(); else tick(); });
+async function connect() {
+  try {
+    const [db, user] = await Promise.all([window.claude?.use('db'), window.claude?.use('user')]); const id = await user?.id();
+    if (!db || !id) throw 0;
+    doc = db.doc('data/users/' + id + '/japa');
+    doc.onSnapshot(s => {
+      if (s.metadata.fromCache || s.metadata.hasPendingWrites || pushing) return;
+      const r = s.exists ? clone(s.data()) : null, first = !ready; ready = true;
+      if (r) { S.base = r.days || {}; if ((r.meta?.at || 0) > S.meta.at) S.meta = { ...clone(DEF), ...r.meta, set: { ...DEF.set, ...r.meta.set } }; keep(); renderAll(); }
+      if (Object.values(S.delta).some(o => Object.keys(o).length) || S.meta.at > (r?.meta?.at || 0)) { dirty = true; push(); }
+      else syncMsg(OKMSG);
+      if (first) { autoBackup(); if (!r) welcome(); NATIVE?.start(API); }
+    }, () => { ready = false; syncMsg('Account saving stopped. Counts are kept on this device. Reopen the app to reconnect.'); });
+  } catch (e) { syncMsg('Counts are kept on this device only here. Use a backup so you don\'t lose them.'); welcome(); }
+}
+
+/* ---------- sound ---------- */
+let ac;
+function tone(f, len, vol, type = 'sine') { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len); }
+function sound(bell) {
+  const s = S.meta.set.sound; if (s === 'off' || (!bell && s !== 'both')) return;
+  try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); if (bell) [[528, 3.2, .22], [1062, 2.4, .12], [1589, 1.6, .07], [2350, .9, .04]].forEach(a => tone(...a)); else tone(820, .05, .12, 'triangle'); } catch (e) {}
+}
+const buzz = p => { if (S.meta.set.vib === '1') try { navigator.vibrate?.(p); } catch (e) {} };
+
+/* ---------- mala ---------- */
+{
+  let o = `<defs><radialGradient id="dg" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="var(--d1)"/><stop offset="1" stop-color="var(--d2)"/></radialGradient></defs><circle cx="180" cy="172" r="140" fill="url(#dg)"/><circle cx="180" cy="172" r="158" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.4"/>`;
+  for (let i = 0; i < BEADS; i++) { const a = Math.PI / 2 + (i + 1) * 2 * Math.PI / (BEADS + 1); o += `<circle class="bd" cx="${(180 + 158 * Math.cos(a)).toFixed(1)}" cy="${(172 + 158 * Math.sin(a)).toFixed(1)}" r="${(i + 1) % 27 ? 4.3 : 6}"/>`; }
+  o += `<path d="M180 338V352" stroke="var(--ac)" stroke-width="4"/><path d="M172 352H188L193 398Q180 404 167 398Z" fill="var(--ac)"/><path d="M174 360L171 398M180 358V400M186 360L189 398" stroke="rgba(0,0,0,.3)" stroke-width="1.2"/><circle cx="180" cy="330" r="10" fill="var(--ac)" stroke="rgba(0,0,0,.35)"/><text class="n" x="180" y="196" id="cnt">0</text><text class="u" x="180" y="226" id="cntu">of 108</text>`;
+  $('mala').innerHTML = o;
+}
+const beads = [...document.querySelectorAll('.bd')];
+// beads run from the last "start the round again"; a finished mala shows full for a moment, then goes back to 0
+let full = 0, fullT;
+const offs = m => { const o = S.meta.set.off?.[m.id]; return o && o.d === today() ? o.n : 0; };
+const pos = m => { const p = (get(m.id, today()) - offs(m)) % BEADS; return p < 0 ? p + BEADS : p; };
+const short = n => n.length > 22 ? n.slice(0, 21) + '…' : n;
+const need = m => m.goal > 0 ? m.goal : 0;
+function renderMalas() {
+  const h = S.meta.mantras.map(m => { const r = Math.floor(get(m.id, today()) / BEADS); return `<button data-id="${esc(m.id)}" aria-pressed="${m.id === cur().id}"><span class="hi">${esc(short(nameOf(m)))}</span><span>${need(m) ? r + '/' + m.goal : r}</span></button>`; }).join('') + '<button id="addm">Add mala</button>';
+  if ($('malas').dataset.h === h) return; $('malas').dataset.h = h; $('malas').innerHTML = h;
+  $('malas').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { full = 0; if (b.dataset.id === cur().id) return pickMantra(); setMeta(x => x.cur = b.dataset.id); renderAll(); }); $('addm').onclick = () => pickMantra(); { const w = $('malas'), c = w.querySelector('[aria-pressed=true]'); if (c) w.scrollLeft = c.offsetLeft - w.offsetLeft - (w.clientWidth - c.offsetWidth) / 2; }
+}
+function renderCount() {
+  const m = cur(), t = get(m.id, today()), b = full ? BEADS : pos(m), malas = Math.floor(t / BEADS), k = skDay(m);
+  beads.forEach((e, i) => e.setAttribute('class', 'bd' + (i < b ? ' on' : '') + (i === b - 1 ? ' cur' : '')));
+  $('cnt').textContent = b; $('cntu').textContent = b === BEADS ? 'mala complete' : 'of 108';
+  $('n-today').textContent = nf(t); 
+  $('n-goal').textContent = need(m) ? malas + ' of ' + m.goal : malas; $('n-gl').textContent = (need(m) ? 'rounds' : 'rounds, all day') + (k ? ', day ' + k + ' of ' + m.sk.days : ' today').replace(need(m) ? '' : ' today', ''); renderMalas(); $('n-life').textContent = nf(life(m));
+}
+function count() {
+  clearTimeout(fullT); full = 0; const m = cur(), before = Math.floor(get(m.id, today()) / BEADS); add(m.id, today(), 1); const rounds = Math.floor(get(m.id, today()) / BEADS), done = pos(m) === 0;
+  if (done) { full = 1; fullT = setTimeout(() => { full = 0; renderCount(); }, 1500); } renderCount();
+  if (need(m) && rounds > before && rounds === m.goal) toast('Today\'s sankalp is complete');
+  if (done) { sound(true); buzz([90, 60, 160]); } else { sound(false); buzz(14); }
+}
+$('tap').addEventListener('pointerdown', e => { if (e.button) return; count(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('sheet').hidden) closeSheet(); else if (!$('diya').hidden) $('dx').click(); } if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && (e.target === $('tap') || e.target === document.body) && tab === 'japa' && $('sheet').hidden && $('diya').hidden) { e.preventDefault(); count(); } });
+$('undo').onclick = () => { full = 0; add(cur().id, today(), -1); renderCount(); };
+$('plus').onclick = () => { add(cur().id, today(), BEADS); renderCount(); toast('Added 108'); };
+/* reset: every choice can be undone from the message that follows */
+function undoable(text, f) {
+  const m = cur(), had = Object.fromEntries(daysOf(m.id).map(d => [d, get(m.id, d)])), carry = m.carry, off = clone(S.meta.set.off || {}); full = 0; f(m); closeSheet(); renderAll();
+  toast(text, () => { for (const d of new Set([...Object.keys(had), ...daysOf(m.id)])) { const n = (had[d] || 0) - get(m.id, d); if (n) add(m.id, d, n); } setMeta(x => { const q = x.mantras.find(z => z.id === m.id); if (q) q.carry = carry; x.set.off = off; }); renderAll(); });
+}
+$('reset').onclick = () => {
+  const m = cur(), t = get(m.id, today()), p = pos(m);
+  sheet(`<h2>Reset</h2><p class="sm dim hi">${esc(nameOf(m))}</p>
+  <div class="opt"><button id="r0"><b>Beads back to 0</b><br><span class="sm dim">Start a new round. Today's ${nf(t)} stays counted.</span></button></div>
+  ${p ? `<div class="opt"><button id="r1"><b>Remove this unfinished round</b><br><span class="sm dim">Takes the last ${p} off today's count.</span></button></div>` : ''}
+  <div class="opt"><button id="r2"><b>Today back to 0</b><br><span class="sm dim">Removes today's ${nf(t)}. Other days stay.</span></button></div>
+  <div class="opt"><button id="r3"><b>Everything for this mantra back to 0</b><br><span class="sm dim">Removes all ${nf(life(m))} in its lifetime count.</span></button></div>`);
+  $('r0').onclick = () => undoable('Beads are at 0', () => setMeta(x => (x.set.off ||= {})[m.id] = { d: today(), n: t }));
+  if (p) $('r1').onclick = () => undoable('Unfinished round removed', () => add(m.id, today(), -p));
+  $('r2').onclick = () => undoable('Today is back to 0', () => { add(m.id, today(), -t); setMeta(x => { if (x.set.off) delete x.set.off[m.id]; }); });
+  $('r3').onclick = e => { const b = e.currentTarget; if (!b.dataset.ok) { b.dataset.ok = 1; b.firstChild.textContent = 'Tap again to clear all ' + nf(life(m)); return; } undoable('This mantra is back to 0', () => { for (const d of daysOf(m.id)) add(m.id, d, -get(m.id, d)); setMeta(x => { x.mantras.find(q => q.id === m.id).carry = 0; if (x.set.off) delete x.set.off[m.id]; }); }); };
+};
+
+/* sankalp: rounds a day, or all day with no limit, for as many days as they choose */
+const skDay = m => { if (!m.sk?.days) return 0; const n = Math.round((Date.parse(today()) - Date.parse(m.sk.start)) / 864e5) + 1; return n >= 1 && n <= m.sk.days ? n : 0; };
+const kept = (m, d) => get(m.id, d) >= (need(m) || 1) * (need(m) ? BEADS : 1);
+const PATHS = {
+  daily: ['Daily', [1, 3, 5, 7, 11, 21, 51, 108], 'Many people start with 1 round and grow to 3, 5, then 11. There is no single rule for every family.'],
+  hk: ['Hare Krishna', [1, 2, 4, 8, 16, 32, 64], 'Rounds are grouped in fours. 16 is the daily number in ISKCON, and 64 is the older full standard. Start with what you can keep, then increase.'],
+  anu: ['Anushthan', [], 'A fixed total in a fixed number of days, taken as a vow. The daily rounds come to a little more than the total. These are the Gayatri Pariwar counts, and other mantras can differ, so follow your guru if you have one.'],
+  own: ['My own', [], 'Choose any number. Keep it the same each day, and raise it when it feels steady.'] };
+const ANU = [[27, 9, '24,000 in 9 days'], [33, 40, '1,25,000 in 40 days'], [66, 365, '24,00,000 in a year']];
+function sankalp() {
+  const m = cur(); let g = need(m), days = m.sk?.days || 0, path = ANU.some(a => a[0] === g && a[1] === days) ? 'anu' : /कृष्ण|krishna/i.test(m.name) ? 'hk' : 'daily'; if (path !== 'anu' && g && !PATHS[path][1].includes(g)) path = 'own';
+  sheet(`<h2>Your sankalp</h2><p class="hi">${esc(nameOf(m))}</p><p class="sm dim">1 round is 1 mala of 108. Changes go up one full mala at a time.</p><div class="seg" id="sk-p">${Object.entries(PATHS).map(([k, p]) => `<button data-n="${k}">${p[0]}</button>`).join('')}</div><p class="sm" id="sk-w"></p>
+  <p class="msg" style="font-weight:600">Each day I will chant</p><div class="seg" id="sk-g"></div><p id="sk-t"></p>
+  <p class="msg" style="font-weight:600">For</p><div class="seg" id="sk-d"></div><div class="seg"><button id="sk-s" style="background:var(--ac);color:var(--acInk);font-weight:600">Take this sankalp</button></div>`);
+  const rd = n => nf(n) + (n === 1 ? ' round' : ' rounds');
+  const mark = () => {
+    $('sk-p').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === path)); $('sk-g').querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-pressed', path === 'anu' ? +b.dataset.g === g && +b.dataset.d === days : +b.dataset.g === g)); $('sk-d').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === days));
+    $('sk-t').textContent = g ? `${rd(g)} is ${nf(g * BEADS)} chants a day${days ? `, ${nf(g * BEADS * days)} in ${days} days` : ''}.` : 'Chant whenever you can. Every bead is counted and there is no target.';
+  };
+  const draw = () => {
+    $('sk-w').textContent = PATHS[path][2]; const all = '<button data-g="0">All day, no limit</button>';
+    $('sk-g').innerHTML = path === 'anu' ? ANU.map(([n, d, t]) => `<button data-g="${n}" data-d="${d}">${t}<br><span class="sm">${n} rounds a day</span></button>`).join('') : path === 'own' ? `<button id="sk-m" aria-label="One round fewer" style="font-size:24px">−</button><input class="in" id="sk-n" type="number" inputmode="numeric" min="1" max="1000" aria-label="Rounds a day" style="width:110px;text-align:center" value="${g || 1}"><button id="sk-u" aria-label="One round more" style="font-size:24px">+</button>` : PATHS[path][1].map(n => `<button data-g="${n}">${rd(n)}</button>`).join('') + all;
+    $('sk-d').innerHTML = [...new Set([0, 9, 11, 21, 40, 108, ...(days ? [days] : [])])].sort((a, b) => a - b).map(n => `<button data-n="${n}">${n ? n + ' days' : 'No end date'}</button>`).join('');
+    if (path === 'own') { g ||= 1; const put = (n, k) => { g = Math.min(1000, Math.max(1, Math.round(n) || 1)); if (!k) $('sk-n').value = g; mark(); }; $('sk-m').onclick = () => put(g - 1); $('sk-u').onclick = () => put(g + 1); $('sk-n').oninput = e => put(+e.target.value, true); }
+    mark();
+  };
+  $('sk-p').onclick = e => { const b = e.target.closest('button'); if (b) { path = b.dataset.n; draw(); } };
+  $('sk-g').onclick = e => { const b = e.target.closest('[data-g]'); if (b) { g = +b.dataset.g; if (b.dataset.d) { days = +b.dataset.d; draw(); } else mark(); } };
+  $('sk-d').onclick = e => { const b = e.target.closest('button'); if (b) { days = +b.dataset.n; mark(); } };
+  $('sk-s').onclick = () => { setMeta(x => { const q = x.mantras.find(z => z.id === m.id), same = q.sk?.days === days && q.goal === g; q.goal = g; q.sk = days ? { days, start: same ? q.sk.start : today() } : null; }); closeSheet(); renderAll(); toast('Sankalp set'); }; draw();
+}
+$('sank').onclick = $('ssank').onclick = sankalp;
+let lock;
+const focus = async on => { $('app').classList.toggle('focus', on); $('unfocus').hidden = !on; try { if (on) lock = await navigator.wakeLock?.request('screen'); else { lock?.release(); lock = null; } } catch (e) {} };
+$('unfocus').onclick = () => focus(false);
+
+/* ---------- diya breathing ---------- */
+$('dart').innerHTML = `<svg viewBox="0 0 400 420" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><defs><radialGradient id="dg1"><stop offset="0" stop-color="#ffb347" stop-opacity=".75"/><stop offset=".45" stop-color="#e8691f" stop-opacity=".25"/><stop offset="1" stop-color="#e8691f" stop-opacity="0"/></radialGradient><linearGradient id="dg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a2a"/><stop offset=".6" stop-color="#ffc648"/><stop offset="1" stop-color="#fff0b0"/></linearGradient><linearGradient id="dg3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9803f"/><stop offset=".5" stop-color="#a94e25"/><stop offset="1" stop-color="#5c2512"/></linearGradient></defs>
+<g id="dgl"><circle id="dhalo" cx="200" cy="215" r="200" fill="url(#dg1)"/></g>
+<ellipse cx="200" cy="396" rx="150" ry="14" fill="#000" opacity=".6"/><path d="M70 312C78 374 134 398 200 398S322 374 330 312C300 330 250 336 200 336S100 330 70 312Z" fill="url(#dg3)"/><ellipse cx="200" cy="312" rx="131" ry="24" fill="#c86f35"/><ellipse cx="200" cy="313" rx="114" ry="17" fill="#3a170b"/><ellipse cx="200" cy="316" rx="106" ry="12" fill="#8a4a16"/><path d="M98 316Q150 328 200 328T302 316" stroke="#f1b04b" stroke-width="2" fill="none" opacity=".7"/>${[...Array(9)].map((_, i) => { const x = 104 + i * 24, y = 356 + 12 * Math.sin(i / 8 * Math.PI); return `<path d="M${x - 8} ${y}Q${x} ${y - 16} ${x + 8} ${y}Q${x} ${y + 9} ${x - 8} ${y}Z" fill="#f1c27a" opacity="${.9 - i * .06}"/>`; }).join('')}
+<path d="M196 316C194 300 204 296 200 280" stroke="#efe3cc" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M200 286V279" stroke="#2a1208" stroke-width="7" stroke-linecap="round"/>
+<g id="dfl"><g id="dflame"><path d="M0 0C-34-8-40-50-20-86C-10-106-4-122 0-150C6-120 14-104 24-84C40-50 34-8 0 0Z" fill="url(#dg2)"/><path d="M0-4C-18-10-20-36-9-58C-4-68-1-78 0-90C3-76 7-68 12-56C20-36 18-10 0-4Z" fill="#fff8dc"/><ellipse cy="-6" rx="9" ry="8" fill="#5b8bd0" opacity=".5"/></g></g></svg>`;
+const PAT = { calm: [['Breathe in', 4], ['Breathe out', 6]], even: [['Breathe in', 5], ['Breathe out', 5]], box: [['Breathe in', 4], ['Hold gently', 4], ['Breathe out', 4], ['Rest', 4]] };
+const PINFO = {
+  calm: ['Calm', '4 in, 6 out', 'Breathe in through your nose while you count 1 to 4. Breathe out slowly while you count 1 to 6. The longer breath out helps you settle. Best for beginners.'],
+  even: ['Even', '5 in, 5 out', 'Breathe in through your nose while you count 1 to 5. Breathe out while you count 1 to 5. Both breaths are the same length, for a steady rhythm.'],
+  box: ['Box', '4, 4, 4, 4', 'Breathe in for 4, hold gently for 4, breathe out for 4, then rest for 4 before the next breath. If holding feels hard, use Calm instead.'] };
+// the pattern as a line: up = in, flat = hold, down = out, with seconds on each part
+const hgt = (w, q) => { const e = .5 - .5 * Math.cos(Math.PI * q); return w === 'Breathe in' ? e : w === 'Hold gently' ? 1 : w === 'Rest' ? 0 : 1 - e; };
+const wx = (p, s) => 8 + s / p.reduce((a, x) => a + x[1], 0) * 104, wy = h => 46 - h * 30;
+function wave(k, dot) {
+  const p = PAT[k]; let s0 = 0, d = '', t = '';
+  p.forEach(([w, n]) => { for (let i = d ? 1 : 0; i <= 12; i++) d += (d ? 'L' : 'M') + wx(p, s0 + n * i / 12).toFixed(1) + ' ' + wy(hgt(w, i / 12)).toFixed(1); t += `<text x="${wx(p, s0 + n / 2).toFixed(1)}" y="62" text-anchor="middle" font-size="13" fill="currentColor">${{ 'Breathe in': 'in', 'Breathe out': 'out', 'Hold gently': 'hold', Rest: 'rest' }[w]}</text><text x="${wx(p, s0 + n / 2).toFixed(1)}" y="11" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">${n}</text>`; s0 += n; });
+  return `<svg viewBox="0 0 120 66" aria-hidden="true"><path d="${d}" fill="none" stroke="#f08a2c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${t}${dot ? '<circle id="ddot" r="5" fill="#fff8dc" stroke="#e8691f" stroke-width="1.500"/>' : ''}</svg>`;
+}
+$('dpat').innerHTML = Object.entries(PINFO).map(([k, [n, l]]) => `<button data-n="${k}"><b>${n}</b>${wave(k)}${l}</button>`).join('');
+let dio = null, drone = null, still = matchMedia('(prefers-reduced-motion:reduce)');
+function flame(k, t) { const w = still.matches ? 0 : Math.sin(t * 7) * .012 + Math.sin(t * 11.3) * .01; if (still.matches) k = .6; $('dflame').setAttribute('transform', `translate(200 284) rotate(${(w * 90).toFixed(2)}) scale(${(.72 + k * .34 + w).toFixed(3)} ${(.62 + k * .62 + w * 2).toFixed(3)})`); $('dhalo').setAttribute('r', (150 + k * 66).toFixed(0)); }
+function startDrone() { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); const g = ac.createGain(), n = []; g.gain.setValueAtTime(.0001, ac.currentTime); g.gain.exponentialRampToValueAtTime(.09, ac.currentTime + 4); g.connect(ac.destination); [[110, .5], [110.4, .4], [165, .28], [220, .3], [220.7, .2], [330, .08]].forEach(([f, v], i) => { const o = ac.createOscillator(), a = ac.createGain(), l = ac.createOscillator(), d = ac.createGain(); o.type = i < 2 ? 'triangle' : 'sine'; o.frequency.value = f; a.gain.value = v; l.frequency.value = .11 + i * .043; d.gain.value = v * .35; l.connect(d).connect(a.gain); o.connect(a).connect(g); o.start(); l.start(); n.push(o, l); }); drone = { g, n }; } catch (e) {} }
+function stopDrone() { if (!drone) return; const { g, n } = drone; drone = null; try { g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(.0001, ac.currentTime, .6); n.forEach(o => o.stop(ac.currentTime + 3)); } catch (e) {} }
+const dbell = () => { if (S.meta.set.sound !== 'off') sound(true); };
+function dset() { for (const [id, k] of [['dmin', 'dmin'], ['dpat', 'dpat'], ['ddr', 'ddr']]) $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === S.meta.set[k])); $('dhow').textContent = (PINFO[S.meta.set.dpat] || PINFO.calm)[2]; $('dtitle').textContent = S.meta.set.dmin + ' min breathing'; $('dtime').textContent = ''; }
+for (const k of ['dmin', 'dpat', 'ddr']) $(k).onclick = e => { const b = e.target.closest('button'); if (b) { setMeta(m => m.set[k] = b.dataset.n); dset(); } };
+function openDiya() { $('diya').hidden = false; $('dsay').textContent = ''; dset(); $('dgo').focus({ preventScroll: true }); }
+function light() {
+  $('diya').classList.add('lit'); $('dwave').innerHTML = wave(PAT[S.meta.set.dpat] ? S.meta.set.dpat : 'calm', true); $('dwave').hidden = false; $('ddot').setAttribute('cx', 8); $('ddot').setAttribute('cy', 46); $('dset').hidden = true; $('dsub').hidden = true; $('dchant').hidden = true; $('dgo').hidden = true; $('dx').textContent = 'Put out the diya';
+  const me = dio = { t0: Date.now(), len: +S.meta.set.dmin * 60, pat: PAT[S.meta.set.dpat] || PAT.calm, say: '' }; dbell(); if (S.meta.set.ddr === '1') startDrone(); (async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch (e) {} })();
+  const cyc = me.pat.reduce((a, p) => a + p[1], 0);
+  const run = () => {
+    if (dio !== me) return; const t = (Date.now() - me.t0) / 1000, left = me.len + 3 - t; if (left <= 0) return endDiya(true);
+    if (t < 3) { flame(t / 6, t); say('Settle in'); tip(0); } else { let u = (t - 3) % cyc, i = 0; while (u >= me.pat[i][1]) u -= me.pat[i++][1]; const [w, n] = me.pat[i], h = hgt(w, u / n); flame(h, t); $('ddot').setAttribute('cx', wx(me.pat, (t - 3) % cyc)); $('ddot').setAttribute('cy', wy(h)); say(w, Math.floor(u) + 1); tip(t - 3); }
+    const s = Math.min(me.len, Math.ceil(left)), x = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' left'; if ($('dtime').textContent !== x) $('dtime').textContent = x; requestAnimationFrame(run);
+  };
+  // guidance: flame first, then eyes closed, then back
+  const tip = t => { const p = t / me.len, x = me.len - t < 25 ? 'Slowly open your eyes and come back to the flame.' : p < .2 ? 'Rest your eyes on the flame. Let everything else fade.' : p < .4 ? 'Feeling steady? Close your eyes and follow only your breath.' : p < .7 ? 'Mind wandering? Open your eyes, look at the flame, then close them again.' : 'Nothing to do now. Just breathe.'; if (me.tip !== x) { me.tip = x; $('dtip').textContent = x; } };
+  const cue = w => { if (S.meta.set.ddr !== '1' || !ac) return; try { const f = { 'Breathe in': 330, 'Breathe out': 220 }[w]; if (!f) return; const o = ac.createOscillator(), g = ac.createGain(), c = ac.currentTime; o.frequency.value = f; g.gain.setValueAtTime(.0001, c); g.gain.exponentialRampToValueAtTime(.12, c + .15); g.gain.exponentialRampToValueAtTime(.0001, c + 1.6); o.connect(g).connect(ac.destination); o.start(c); o.stop(c + 1.7); } catch (e) {} };
+  const say = (w, c) => { const x = c ? w + ' ' + c : w; if ($('dsay').textContent !== x) $('dsay').textContent = x; if (me.say !== w) { me.say = w; cue(w); if (w === 'Breathe in') buzz(20); else if (w === 'Breathe out') buzz([20, 80, 20]); } }; run();
+}
+function endDiya(done) {
+  if (dio) { const min = done ? Math.round(dio.len / 60) : Math.floor((Date.now() - dio.t0) / 60000); dio = null; if (min) add('_diya', today(), min); stopDrone(); try { lock?.release(); } catch (e) {} lock = null; if (done) dbell(); if (min) toast(min + (min === 1 ? ' minute' : ' minutes') + ' of breathing saved'); }
+  $('diya').classList.remove('lit'); $('dtip').textContent = ''; $('dwave').hidden = true; for (const i of ['dset', 'dsub', 'dchant', 'dgo']) $(i).hidden = false; $('dx').textContent = 'Close'; $('dsay').textContent = done ? 'ॐ शान्तिः' : ''; dset();
+}
+$('dopen').onclick = openDiya; $('dgo').onclick = light; $('dx').onclick = () => { if (dio) endDiya(false); else $('diya').hidden = true; };
+$('dchant').onclick = () => { $('diya').hidden = true; focus(true); };
+
+/* ---------- panchang view ---------- */
+let pkey = null, chNight = false;
+const tf = (ms, ref) => { if (!ms) return 'none'; const c = city(), s = new Date(ms).toLocaleTimeString('en-AU', { timeZone: c.tz, hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s/g, '\u00a0'); return ref && P.localKey(ms, c.tz) !== ref ? s + ', ' + dshort(P.localKey(ms, c.tz)) : s; };
+const D0 = k => new Date(k + 'T00:00:00Z');
+const dshort = k => D0(k).toLocaleDateString('en-AU', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+const dlong = k => D0(k).toLocaleDateString('en-AU', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const range = (x, ref) => { const a = tf(x.start, ref), b = tf(x.end, ref); return (a.slice(-2) === b.slice(-2) && a.length < 9 && b.length < 9 ? a.slice(0, -3) : a) + ' to ' + b; };
+const mname = m => (m.adhik ? 'Adhik ' : '') + P.MONTH[S.meta.set.mstyle === 'am' ? m.am : m.pm];
+const cityNow = () => P.localKey(Date.now(), city().tz);
+function moonSvg(deg) { // lit fraction from sun-moon angle; south of the equator the disc is mirrored
+  const w = deg < 180, k = Math.cos(deg * Math.PI / 180), r = 48, rx = Math.abs(k) * r, f = city().lat < 0 ? 'scale(-1 1)' : '';
+  const outer = w ? 1 : 0, inner = w ? (k > 0 ? 0 : 1) : (k > 0 ? 1 : 0);
+  return `<svg viewBox="-54 -54 108 108" role="img" aria-label="Moon phase"><g transform="${f}"><circle r="${r}" fill="rgba(255,255,255,.13)"/><path d="M0 ${-r}A${r} ${r} 0 0 ${outer} 0 ${r}A${rx} ${r} 0 0 ${inner} 0 ${-r}Z" fill="#f4eeda"/><g fill="#8b8a7c" opacity=".28"><circle cx="-14" cy="-16" r="10"/><circle cx="12" cy="-4" r="7"/><circle cx="-6" cy="18" r="8"/><circle cx="20" cy="20" r="5"/></g></g></svg>`;
+}
+function renderPanchang() {
+  const c = city(), now = Date.now(), k = pkey || cityNow(), isT = k === cityNow();
+  $('pdate').textContent = (isT ? 'Today, ' : '') + D0(k).toLocaleDateString('en-AU', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }); $('pplace').textContent = c.name; $('pinput').value = k;
+  const d = P.day(k, c); if (!d) { $('pbody').innerHTML = '<p>The sun doesn\'t both rise and set here on this date, so a panchang can\'t be worked out.</p>'; return; }
+  const ti = isT ? d.tithi.find(x => now < x.end) || d.tithi[0] : d.tithi[0], deg = P.F.tithi(isT ? now : d.rise);
+  const L = d.set - d.rise, y = t => ((t - d.rise) / L * 100).toFixed(2) + '%', h = x => ((x.end - x.start) / L * 100).toFixed(2) + '%';
+  const blk = (n, x, cl = '') => `<i class="${cl}" style="top:${y(x.start)};height:${h(x)}"><b>${n}</b><span>${range(x)}</span></i>`;
+  const ln = (l, extra) => l.map(x => `<div>${esc(x.name)} <small>until ${tf(x.end, k)}</small></div>`).join('') + (extra || '');
+  const Q = { Amrit: ['#b7dd8a', 'best'], Shubh: ['#b7dd8a', 'good'], Labh: ['#b7dd8a', 'gain'], Char: ['#f1d489', 'fine for travel'], Rog: ['#e86a52', 'avoid'], Kaal: ['#e86a52', 'avoid'], Udveg: ['#e86a52', 'avoid'] };
+  $('pbody').innerHTML = `<div id="hero">${moonSvg(deg)}<div><p class="t">${ti.hi}</p><p><b>${ti.paksha} ${ti.name}</b> until ${tf(ti.end, k)}</p><p class="dim sm">${mname(d.month)}, Vikram Samvat ${d.vikram}, Shaka ${d.shaka}</p></div></div>
+  <h2>Rahu Kaal ${range(d.rahu)}</h2><div class="hd"><span></span><span>Avoid new work</span><span>Good time</span></div>
+  <div class="tl"><div class="ax"><span style="top:0;transform:none">${tf(d.rise)}</span><span style="top:25%">${tf(d.rise + L / 4)}</span><span style="top:50%">${tf(d.rise + L / 2)}</span><span style="top:75%">${tf(d.rise + L * .75)}</span><span style="top:100%;transform:translateY(-100%)">${tf(d.set)}</span></div>
+  <div class="bad">${blk('Rahu Kaal', d.rahu, 'r')}${blk('Yamaganda', d.yama)}${blk('Gulika Kaal', d.gulika)}</div><div class="good">${d.abhijit ? blk('Abhijit', d.abhijit).replace(range(d.abhijit), tf(d.abhijit.start)) : ''}${blk('Vijaya', d.vijaya).replace(range(d.vijaya), tf(d.vijaya.start))}</div>${isT && now > d.rise && now < d.set ? `<i id="nowline" style="top:${y(now)};left:54px" title="Now"></i>` : ''}</div>
+  <h2>Muhurat</h2><dl><div><dt>Brahma</dt><dd>${range(d.brahma, k)}</dd></div><div><dt>Abhijit</dt><dd>${d.abhijit ? range(d.abhijit, k) : 'Not used on Wednesdays'}</dd></div><div><dt>Vijaya</dt><dd>${range(d.vijaya, k)}</dd></div><div><dt>Nishita</dt><dd>${range(d.nishita, k)}<br><small>midnight Shiva puja</small></dd></div>${d.bhadra.length ? `<div><dt>Bhadra</dt><dd>${d.bhadra.map(x => range(x, k)).join('<br>')}<br><small>avoid auspicious starts</small></dd></div>` : ''}</dl>
+  <h2>Panchang</h2><dl><div><dt>Tithi</dt><dd>${ln(d.tithi.map(x => ({ ...x, name: x.paksha + ' ' + x.name })))}</dd></div><div><dt>Nakshatra</dt><dd>${ln(d.nakshatra)}</dd></div><div><dt>Yoga</dt><dd>${ln(d.yoga)}</dd></div><div><dt>Karana</dt><dd>${ln(d.karana)}</dd></div><div><dt>Sun</dt><dd>${tf(d.rise)} to ${tf(d.set)}<br><small>in ${d.sunSign}</small></dd></div><div><dt>Moon</dt><dd>Rises ${d.moonrise ? tf(d.moonrise) : 'not today'}, sets ${d.moonset ? tf(d.moonset) : 'not today'}<br><small>in ${d.moonSign}</small></dd></div></dl>
+  <h2>Choghadiya</h2><div class="seg"><button data-ch="0" aria-pressed="${!chNight}">Day</button><button data-ch="1" aria-pressed="${chNight}">Night</button></div>${d.chog.filter(x => x.night === chNight).map(x => `<div class="ch ${isT && now >= x.start && now < x.end ? 'on' : ''}" style="--q:${Q[x.name][0]}"><span>${x.name} <span class="dim sm">${Q[x.name][1]}</span></span><span>${range(x)}</span></div>`).join('')}`;
+  $('pbody').querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { chNight = b.dataset.ch === '1'; renderPanchang(); });
+}
+const step = n => { pkey = P.addDays(pkey || cityNow(), n); if (pkey === cityNow()) pkey = null; renderPanchang(); };
+$('pprev').onclick = () => step(-1); $('pnext').onclick = () => step(1); $('pdate').onclick = () => { pkey = null; renderPanchang(); };
+$('pinput').onchange = e => { if (e.target.value) { pkey = e.target.value === cityNow() ? null : e.target.value; renderPanchang(); } };
+
+function tick() { // strip on the japa screen
+  if (tab === 'japa') renderCount();
+  try {
+    const c = city(), now = Date.now(); let k = cityNow(), d = P.day(k, c); if (!d) return;
+    const ti = d.tithi.find(x => now < x.end) || d.tithi[0], r = d.rahu, on = now >= r.start && now < r.end; let nx = d;
+    if (now >= r.end) nx = P.day(P.addDays(k, 1), c) || d;
+    $('strip').innerHTML = `<span><b>${ti.paksha} ${ti.name}</b> until ${tf(ti.end, k)}</span><span class="${on ? 'now' : ''}"><b>Rahu Kaal</b> ${on ? 'now, until ' + tf(r.end) : (nx === d ? '' : 'tomorrow ') + range(nx.rahu)}</span>`;
+  } catch (e) { $('strip').textContent = 'Open panchang'; }
+}
+$('strip').onclick = () => { pkey = null; go('panchang'); };
+
+/* ---------- vrats ---------- */
+let vrats = [], vfor = '', vfilter = 'ekadashi';
+function loadVrats() {
+  const c = city(), id = [c.lat, c.lon, c.tz, cityNow()].join(); if (vfor === id) return vrats; vfor = id; vrats = [];
+  let t = Date.now() - 20 * 864e5; for (let i = 0; i < 14; i++) { const l = P.lunation(t, c); vrats.push(...l.items); t = l.next; } return vrats;
+}
+const vdate = v => v.kind === 'ekadashi' ? v[S.meta.set.trad] : v.date;
+const upcoming = f => { const k = cityNow(); return loadVrats().filter(v => v.kind === f && vdate(v) >= k).sort((a, b) => vdate(a) < vdate(b) ? -1 : 1).slice(0, f === 'ekadashi' ? 25 : 26); };
+const par = v => S.meta.set.trad === 'vaish' ? v.pVaish : v.pSmarta;
+const parTxt = v => { const p = par(v); return dshort(P.localKey(p.start, city().tz)) + ', ' + (p.end ? range(p) : 'after sunrise at ' + tf(p.start)); };
+function renderVrat() {
+  $('vnote').textContent = 'For ' + city().name + ', next 12 months. ' + (S.meta.set.trad === 'vaish' ? 'Vaishnava temple dates.' : 'The dates most households in India keep.');
+  const list = upcoming(vfilter), e = upcoming('ekadashi')[0];
+  if (e) { const n = Math.round((D0(vdate(e)) - D0(cityNow())) / 864e5); $('nextek').innerHTML = `<p>${n === 0 ? 'Ekadashi is today' : n === 1 ? 'Ekadashi is tomorrow' : 'Next Ekadashi in ' + n + ' days'}</p><p class="big">${e.name}</p><p><b>${dlong(vdate(e))}</b></p><p>Break the fast ${parTxt(e)}</p>`; }
+  let mon = ''; $('vlist').innerHTML = list.map(v => { const k = vdate(v), m = D0(k).toLocaleDateString('en-AU', { timeZone: 'UTC', month: 'long', year: 'numeric' }), h = m !== mon ? `<p class="mon">${mon = m}</p>` : '';
+    const other = v.kind === 'ekadashi' && v.smarta !== v.vaish ? `<p class="sm">${S.meta.set.trad === 'vaish' ? 'Most households keep' : 'Vaishnava temples keep'} ${dshort(S.meta.set.trad === 'vaish' ? v.smarta : v.vaish)}</p>` : '';
+    return h + `<div class="vr"><div class="d"><b>${+k.slice(8)}</b>${D0(k).toLocaleDateString('en-AU', { timeZone: 'UTC', weekday: 'short' })}</div><div><h3>${v.name}</h3>${v.kind === 'ekadashi' ? `<p class="sm dim">${mname(v.month)}, ${v.paksha} paksha</p>` : ''}<p class="sm dim">Tithi ${tf(v.start, k)} to ${tf(v.end, k)}</p>${v.kind === 'ekadashi' ? `<p class="sm">Break fast ${parTxt(v)}</p>` : ''}${other}</div></div>`; }).join('');
+}
+$('vf').onclick = e => { const f = e.target.dataset.f; if (!f) return; vfilter = f; $('vf').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e.target)); renderVrat(); };
+
+/* ---------- history ---------- */
+function skCard(m) {
+  const k = skDay(m), t = today(), br = daysOf('_diya'), min = br.reduce((a, d) => a + get('_diya', d), 0); let kd = 0; if (m.sk?.days) for (let i = 0; i < m.sk.days; i++) { const d = P.addDays(m.sk.start, i); if (d > t) break; if (kept(m, d)) kd++; }
+  return `<h2>Sankalp</h2><p>${need(m) ? `${nf(m.goal)} ${m.goal === 1 ? 'round' : 'rounds'} a day, ${nf(m.goal * BEADS)} chants` : 'All day, no limit'}</p>${m.sk?.days ? `<div class="prog"><i style="width:${(kd / m.sk.days * 100).toFixed(1)}%"></i></div><p class="sm">${k ? `Day ${k} of ${m.sk.days}` : 'This sankalp has finished'}, kept on ${kd} ${kd === 1 ? 'day' : 'days'}</p>` : ''}<button class="b" id="hsk" style="margin:10px 0 20px">Change sankalp</button>${min ? `<p class="sm" style="margin-bottom:20px">Diya breathing: ${nf(min)} minutes over ${br.length} ${br.length === 1 ? 'day' : 'days'}</p>` : ''}`;
+}
+function renderHistory() {
+  const m = cur(), ds = daysOf(m.id), t = today(), L = life(m), last = [...Array(14)].map((_, i) => P.addDays(t, i - 13)), mx = Math.max(BEADS, ...last.map(d => get(m.id, d)));
+  let streak = 0, d = get(m.id, t) ? t : P.addDays(t, -1); while (get(m.id, d)) { streak++; d = P.addDays(d, -1); }
+  const wk = last.slice(-7).filter(x => get(m.id, x)), avg = wk.length ? wk.reduce((a, x) => a + get(m.id, x), 0) / wk.length : 0, left = Math.max(0, m.target - L);
+  const best = ds.reduce((a, x) => Math.max(a, get(m.id, x)), 0);
+  $('hname').textContent = nameOf(m);
+  $('hbody').innerHTML = `<div class="two"><div><b>${nf(L)}</b><span>lifetime, ${nf(Math.floor(L / BEADS))} malas</span></div><div><b>${streak}</b><span>${streak === 1 ? 'day' : 'days'} in a row</span></div><div><b>${nf(Math.round(avg))}</b><span>average per day this week</span></div><div><b>${nf(best)}</b><span>best day here</span></div></div>
+  ${skCard(m)}<h2>Lifetime goal of ${nf(m.target)}</h2><div class="prog"><i style="width:${Math.min(100, L / m.target * 100).toFixed(1)}%"></i></div><p class="sm">${left ? nf(left) + ' to go' + (avg ? '. At this pace you finish around ' + D0(P.addDays(t, Math.min(36500, Math.ceil(left / avg)))).toLocaleDateString('en-AU', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }) + '.' : '.') : 'Complete.'} <button class="b" id="hedit" style="margin-top:10px">Change goal</button></p>
+  <h2 style="margin-top:22px">Last 14 days</h2><div id="bars">${last.map(x => `<div class="${x === t ? 't' : ''}" title="${dshort(x)}: ${get(m.id, x)}"><i style="height:${(get(m.id, x) / mx * 84).toFixed(1)}%"></i>${+x.slice(8)}</div>`).join('')}</div>
+  <h2>Every day</h2>${ds.length ? ds.slice(0, 400).map(x => `<button class="hr" data-d="${x}"><span>${D0(x).toLocaleDateString('en-AU', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span><span class="dim">${+(get(m.id, x) / BEADS).toFixed(1)} malas</span><b>${nf(get(m.id, x))}</b></button>`).join('') : '<p class="dim">Your days will list here once you start counting.</p>'}<div class="seg" style="margin-top:14px"><button id="hadd">Add a past day</button><button id="hback">Google backup</button></div>`;
+  $('hsk').onclick = sankalp; $('hback').onclick = () => { go('settings'); $('gback').scrollIntoView({ block: 'center' }); };
+  $('hedit').onclick = () => editMantra(m); $('hadd').onclick = () => editDay(P.addDays(t, -1)); $('hbody').querySelectorAll('[data-d]').forEach(b => b.onclick = () => editDay(b.dataset.d));
+}
+
+/* ---------- sheets ---------- */
+let back;
+function sheet(html) { if ($('sheet').hidden) back = document.activeElement; $('sbox').innerHTML = html + '<div style="margin-top:16px"><button class="b" id="sx">Close</button></div>'; $('sheet').hidden = false; $('sx').onclick = closeSheet; $('sbox').scrollTop = 0; }
+function closeSheet() { if ($('sheet').hidden) return; $('sheet').hidden = true; try { back?.focus({ preventScroll: true }); } catch (e) {} }
+$('sheet').onclick = e => { if (e.target === $('sheet')) closeSheet(); };
+const LIB = Object.fromEntries(MANTRAS.map(x => [x.hi, x])), lang = () => S.meta.set.lang || 'both';
+const nameOf = m => lang() === 'en' ? (m.en || LIB[m.name]?.en || m.name) : m.name;
+const words = m => m.text || LIB[m.name]?.w || '';
+// what to show under the title: Hindi words, English letters, or both
+function wordsHtml(m) {
+  const l = LIB[m.name], h = words(m), own = m.text && (!l || m.text !== l.w), e = m.we || (own ? '' : l?.we) || (lang() === 'both' ? m.en || l?.en || '' : ''), L = lang();
+  return (L !== 'en' || !e ? esc(h) : '') + (L !== 'hi' && e ? `<span class="e">${esc(e)}</span>` : '');
+}
+$('mname').onclick = $('smantra').onclick = () => pickMantra();
+let asked = false;
+function welcome() { // someone new, with nothing saved: ask which mantra they chant
+  if (asked || S.meta.at || Object.values(allDays()).some(o => Object.keys(o).length)) return; asked = true; pickMantra(true);
+}
+function useMantra(full, first, eng) {
+  full = full.trim(); const flat = full.replace(/\s+/g, ' '); let name = flat, text; if (flat.length > 44 || /\n/.test(full)) { text = full; name = flat.slice(0, 34).replace(/\s+\S*$/, '') + '…'; }
+  const more = { ...(text ? { text } : {}), ...(eng ? (text || eng.length > 44 ? { we: eng, en: eng.replace(/\s+/g, ' ').slice(0, 34).replace(/\s+\S*$/, '') + '…' } : { en: eng }) : {}) }; // same name: switch to it. Untouched starter: replace it. Otherwise add it with its own count.
+  setMeta(x => { const h = x.mantras.find(m => m.name === name); if (h) { x.cur = h.id; return; } if (first) { x.mantras[0].name = name; Object.assign(x.mantras[0], more); return; } const id = 'm' + Date.now().toString(36); x.mantras.push({ id, name, ...more, goal: 1, target: 125000, carry: 0 }); x.cur = id; });
+  closeSheet(); renderAll(); sankalp();
+}
+const MG = [['top', 'Popular'], ['shiva', 'Shiva'], ['krishna', 'Krishna'], ['vishnu', 'Vishnu and Ram'], ['maa', 'Maa'], ['other', 'Ganesh, Hanuman, Surya'], ['peace', 'Guru and peace']];
+let mg = 'top';
+function pickMantra(first) {
+  const mine = first ? '' : `<h2>Your mantras</h2>${S.meta.mantras.map(m => `<div class="opt"><button data-m="${esc(m.id)}" aria-current="${m.id === S.meta.cur}"><span class="hi">${esc(nameOf(m))}</span><br><span class="sm dim">${nf(life(m))} lifetime</span></button><button class="b" data-e="${esc(m.id)}">Edit</button></div>`).join('')}`;
+  sheet(`${mine}<h2 style="margin-top:${first ? 0 : 18}px">${first ? 'Which mantra do you chant?' : 'Use another mantra'}</h2><p class="sm dim">${first ? 'You can change it any time by tapping its name.' : 'Each one is its own mala, with its own count and sankalp.'}</p>
+  <details style="margin-top:12px"><summary style="min-height:44px;font-weight:600;cursor:pointer">Add your own mantra</summary><label class="fld"><span>The mantra, in any language</span><textarea class="in hi" id="own-n" maxlength="600" rows="2"></textarea></label><label class="fld"><span>In English letters (optional)</span><textarea class="in" id="own-e" maxlength="600" rows="2"></textarea></label><div class="seg"><button id="own-s" style="background:var(--ac);color:var(--acInk);font-weight:600">Use my mantra</button></div></details>
+  <label class="fld"><span>Search in Hindi or English</span><input class="in" id="mq" autocomplete="off"></label><div class="seg" id="mg">${MG.map(([k, n]) => `<button data-n="${k}">${n}</button>`).join('')}</div><div id="ml"></div>`);
+  const fold = t => t.toLowerCase().replace(/\s+/g, ' ').replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/sh/g, 's').replace(/w/g, 'v');
+  const list = () => { const q = fold($('mq').value.trim()); $('mg').hidden = !!q; $('mg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === mg));
+    const l = MANTRAS.filter(x => q ? fold([x.hi, x.en, x.w, x.we, x.m].join(' ')).includes(q) : mg === 'top' ? x.top : x.g === mg);
+    $('ml').innerHTML = l.map(x => `<button class="mn" data-p="${x.hi}"><b>${x.hi}</b><span style="font-weight:600">${x.en}</span>${x.w ? `<span class="hi" style="margin-top:4px">${x.w}</span><span class="sm">${x.we}</span>` : ''}<span class="sm dim" style="margin-top:3px">${x.m}</span></button>`).join('') || '<p class="msg">Not in the list. Use Add your own mantra above.</p>';
+    $('ml').querySelectorAll('[data-p]').forEach(b => b.onclick = () => useMantra(b.dataset.p, first)); };
+  $('mq').oninput = list; $('mg').onclick = e => { const b = e.target.closest('button'); if (b) { mg = b.dataset.n; list(); } }; list();
+  $('sbox').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { setMeta(x => x.cur = b.dataset.m); closeSheet(); renderAll(); });
+  $('sbox').querySelectorAll('[data-e]').forEach(b => b.onclick = () => editMantra(S.meta.mantras.find(m => m.id === b.dataset.e)));
+  $('own-s').onclick = () => { const n = $('own-n').value.trim() || $('own-e').value.trim(); if (n) useMantra(n, first, $('own-e').value.trim()); else $('own-n').focus(); };
+}
+function editMantra(m) {
+  sheet(`<h2>${m ? 'Edit mantra' : 'Add a mantra'}</h2><label class="fld"><span>Name</span><input class="in hi" id="em-n" maxlength="200" value="${esc(m?.name || '')}"></label><label class="fld"><span>Full words, shown while you chant (optional)</span><textarea class="in hi" id="em-w" maxlength="600" rows="3">${esc(m ? words(m) : '')}</textarea></label><label class="fld"><span>In English letters (optional)</span><textarea class="in" id="em-e" maxlength="600" rows="2">${esc(m ? m.we || m.en || LIB[m.name]?.we || LIB[m.name]?.en || '' : '')}</textarea></label>
+  <label class="fld"><span>Lifetime goal, in counts</span><input class="in" id="em-t" type="number" inputmode="numeric" min="108" value="${m?.target || 125000}"></label>
+  <label class="fld"><span>Counted before this app</span><input class="in" id="em-c" type="number" inputmode="numeric" min="0" value="${m?.carry || 0}"></label><div class="seg" style="margin-top:16px"><button class="b p" id="em-s" style="background:var(--ac)">Save</button>${m && S.meta.mantras.length > 1 ? '<button class="b" id="em-d">Remove from list</button>' : ''}</div>`);
+  const num = (id, lo, df) => Math.max(lo, Math.round(+$(id).value) || df);
+  $('em-s').onclick = () => { const name = $('em-n').value.trim(); if (!name) { $('em-n').focus(); return; } const v = { name, text: $('em-w').value.trim(), ...(e => e.length > 44 || /\n/.test(e) ? { we: e, en: LIB[name]?.en || e.replace(/\s+/g, ' ').slice(0, 34).replace(/\s+\S*$/, '') + '…' } : { we: '', en: e })($('em-e').value.trim()), target: num('em-t', 108, 125000), carry: num('em-c', 0, 0) };
+    setMeta(x => { if (m) Object.assign(x.mantras.find(q => q.id === m.id), v); else { const id = 'm' + Date.now().toString(36); x.mantras.push({ id, goal: 1, ...v }); x.cur = id; } }); closeSheet(); renderAll(); };
+  if ($('em-d')) $('em-d').onclick = e => { if (!e.target.dataset.ok) { e.target.dataset.ok = 1; e.target.textContent = 'Tap again to remove'; return; } setMeta(x => { x.mantras = x.mantras.filter(q => q.id !== m.id); x.cur = x.mantras[0].id; }); closeSheet(); renderAll(); };
+}
+function editDay(d) {
+  const m = cur(); sheet(`<h2>Set a day's count</h2><label class="fld"><span>Date</span><input class="in" type="date" id="ed-d" max="${today()}" value="${d}"></label><label class="fld"><span>Count (one mala is 108)</span><input class="in" type="number" inputmode="numeric" min="0" id="ed-n" value="${get(m.id, d)}"></label><div class="seg" style="margin-top:16px"><button class="b" id="ed-s" style="background:var(--ac);color:var(--acInk)">Save</button></div>`);
+  $('ed-d').onchange = () => { $('ed-n').value = get(m.id, $('ed-d').value); };
+  $('ed-s').onclick = () => { const k = $('ed-d').value, n = Math.max(0, Math.round(+$('ed-n').value) || 0); if (!k || k > today()) return; add(m.id, k, n - get(m.id, k)); closeSheet(); renderAll(); };
+}
+document.querySelectorAll('[data-sheet=place]').forEach(b => b.onclick = pickPlace);
+function pickPlace() {
+  const c = city(); let zones = []; try { zones = Intl.supportedValuesOf('timeZone'); } catch (e) { zones = [...new Set(CITIES.map(x => x.tz))]; } if (!zones.includes(c.tz)) zones.unshift(c.tz);
+  sheet(`<h2>Your place</h2><p class="sm dim">Sunrise, Rahu Kaal and Ekadashi change with the place.</p>${NATIVE ? '<div class="seg"><button id="pl-g">Use my location</button></div><p class="msg" id="pl-gm"></p>' : ''}<label class="fld"><span>Search city</span><input class="in" id="pl-q" autocomplete="off"></label><div id="pl-l"></div>
+  <details style="margin-top:14px"><summary style="min-height:44px">My town isn't listed</summary><label class="fld"><span>Name</span><input class="in" id="pl-n" value="${esc(c.name)}"></label><label class="fld"><span>Latitude (south is minus)</span><input class="in" id="pl-a" value="${c.lat}"></label><label class="fld"><span>Longitude (west is minus)</span><input class="in" id="pl-o" value="${c.lon}"></label><label class="fld"><span>Time zone</span><select class="in" id="pl-z">${zones.map(z => `<option ${z === c.tz ? 'selected' : ''}>${z}</option>`).join('')}</select></label><div class="seg"><button id="pl-s">Use this place</button></div><p class="msg" id="pl-m"></p></details>`);
+  const use = x => { setMeta(m => m.set.city = { name: x.name, lat: x.lat, lon: x.lon, tz: x.tz }); closeSheet(); renderAll(); tick(); };
+  const list = () => { const q = $('pl-q').value.trim().toLowerCase(), l = CITIES.filter(x => (x.name + ' ' + x.country).toLowerCase().includes(q)).sort((a, b) => (b.tz === c.tz) - (a.tz === c.tz)).slice(0, q ? 20 : 8); $('pl-l').innerHTML = l.map(x => `<div class="opt"><button data-i="${CITIES.indexOf(x)}" aria-current="${x.name === c.name}">${x.name} <span class="dim">${x.country}</span></button></div>`).join('') || '<p class="msg">No match. Add it below by latitude and longitude.</p>'; $('pl-l').querySelectorAll('[data-i]').forEach(b => b.onclick = () => use(CITIES[+b.dataset.i])); };
+  $('pl-q').oninput = list; list();
+  if ($('pl-g')) $('pl-g').onclick = async () => { $('pl-gm').textContent = 'Finding your place'; try { const g = await NATIVE.where(), d = x => Math.hypot(x.lat - g.lat, (x.lon - g.lon) * Math.cos(g.lat * Math.PI / 180)) * 111, n = CITIES.reduce((a, x) => d(x) < d(a) ? x : a); if (Math.abs(g.lat) > 66) throw 0; use({ name: d(n) < 40 ? n.name : 'My location', lat: +g.lat.toFixed(2), lon: +g.lon.toFixed(2), tz: tzHere() }); } catch (x) { $('pl-gm').textContent = 'Your location isn\'t available. Allow location for this app, or choose a city below.'; } };
+  $('pl-s').onclick = () => { const lat = parseFloat($('pl-a').value), lon = parseFloat($('pl-o').value); if (!(Math.abs(lat) <= 66) || !(Math.abs(lon) <= 180)) { $('pl-m').textContent = 'Latitude must be between -66 and 66, longitude between -180 and 180.'; return; } use({ name: $('pl-n').value.trim() || 'My place', lat, lon, tz: $('pl-z').value }); };
+}
+
+/* ---------- wallpaper ---------- */
+let photo = null; try { photo = localStorage.getItem('japa.photo'); } catch (e) {}
+function applyWall() {
+  let id = S.meta.set.wall; if (id === 'own' && !photo) id = 'kailash'; const w = id === 'own' ? OWN : WALLS.find(x => x.id === id) || WALLS[0], r = document.documentElement.style;
+  for (const [k, v] of Object.entries({ bg: w.bg, ac: w.ac, acInk: w.acInk, bead: w.bead, lit: w.lit, d1: w.disc[0], d2: w.disc[1], dink: w.ink })) r.setProperty('--' + k, v);
+  if ($('wall').dataset.id === id && id !== 'own') return; $('wall').dataset.id = id;
+  if (id === 'own') { const i = new Image(); i.alt = ''; i.src = photo; $('wall').replaceChildren(i); } else $('wall').innerHTML = w.svg();
+}
+let wfilter = 'all'; const thumbs = {}, thumb = w => thumbs[w.id] ||= 'data:image/svg+xml,' + encodeURIComponent(w.svg('t'));
+function renderWalls() {
+  const card = w => `<button data-w="${w.id}" aria-pressed="${S.meta.set.wall === w.id}"><span class="th"><img alt="" src="${thumb(w)}"><u style="background:${w.disc[0]}"></u></span>${w.name}</button>`;
+  $('wf').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.n === wfilter); b.onclick = () => { wfilter = b.dataset.n; renderWalls(); }; });
+  $('walls').innerHTML = WALLS.filter(w => wfilter === 'all' || w.group === wfilter).map(card).join('') + `<button data-w="own" aria-pressed="${S.meta.set.wall === 'own'}"><span class="th" style="display:grid;place-items:center">${photo ? '' : '<svg viewBox="0 0 24 24" style="width:34px;height:34px"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2"/></svg>'}</span>My photo</button>`;
+  if (photo) { const i = new Image(); i.alt = ''; i.src = photo; $('walls').lastElementChild.firstElementChild.append(i); }
+  $('walls').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.w === 'own') { if (!photo || S.meta.set.wall === 'own') return $('photo').click(); } setMeta(m => m.set.wall = b.dataset.w); applyWall(); $('walls').querySelectorAll('button').forEach(q => q.setAttribute('aria-pressed', q === b)); });
+}
+$('photo').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const u = URL.createObjectURL(f), i = new Image();
+  i.onload = () => { const s = Math.min(1, 1600 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = i.width * s; c.height = i.height * s; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); photo = c.toDataURL('image/jpeg', .8); URL.revokeObjectURL(u); let ok = true; try { localStorage.setItem('japa.photo', photo); } catch (x) { ok = false; } setMeta(m => m.set.wall = 'own'); applyWall(); renderWalls(); toast(ok ? 'Wallpaper set' : 'Set for now, but too large to remember'); };
+  i.onerror = () => toast('That picture couldn\'t be opened. Try a JPG or PNG.'); i.src = u; };
+
+/* ---------- backup ---------- */
+const FILE = 'Japa mala backup', DRIVE = 'Google Drive', CAL = 'Google Calendar';
+const backup = () => JSON.stringify({ app: 'japa-mala', v: 1, saved: new Date().toISOString(), days: allDays(), meta: S.meta }, null, 1);
+function restore(b) { // never lowers a count: keeps the higher number for each day
+  if (b?.app !== 'japa-mala' || !b.days || !Array.isArray(b.meta?.mantras)) throw new Error('bad');
+  setMeta(m => { for (const q of b.meta.mantras) { const h = m.mantras.find(x => x.id === q.id), v = { id: String(q.id), name: String(q.name).slice(0, 200), ...(typeof q.text === 'string' ? { text: q.text.slice(0, 600) } : {}), ...(typeof q.en === 'string' ? { en: q.en.slice(0, 200) } : {}), ...(typeof q.we === 'string' ? { we: q.we.slice(0, 600) } : {}), goal: Math.max(0, +q.goal || 0), sk: q.sk?.days ? { days: +q.sk.days || 0, start: String(q.sk.start).slice(0, 10) } : null, target: +q.target || 125000, carry: +q.carry || 0 }; if (h) h.carry = Math.max(h.carry || 0, v.carry); else m.mantras.push(v); } });
+  for (const id in b.days) for (const d in b.days[id]) { const n = +b.days[id][d]; if (/^\d{4}-\d\d-\d\d$/.test(d) && n > get(id, d)) add(id, d, n - get(id, d)); }
+  renderAll();
+}
+const errText = (e, app) => ({ server_not_connected: `Connect ${app} to Claude first, in Claude's settings under connectors. Then try again.`, needs_reauth: `${app} needs you to sign in again in Claude's connector settings.`, approval_required: `${app} wasn't allowed. Try again and choose Allow.`, blocked_by_policy: `${app} is blocked for this account.` }[e?.code] || (e?.message ? `${app} said: ${String(e.message).slice(0, 140)}` : `${app} can't be reached from here.`));
+async function call(app, tool, input) { const m = await window.claude?.use('mcp'); if (!m) throw { code: 'none' }; return m.callTool(app, tool, input); }
+const texts = r => { const o = []; if (r?.payload !== undefined) o.push(r.payload); for (const c of r?.content || r?.result?.content || []) if (c?.text) o.push(c.text); return o; };
+function find(v, test, depth = 0) { // look through a reply for the first value that passes
+  if (depth > 7 || v == null) return; const hit = test(v); if (hit !== undefined) return hit;
+  if (typeof v === 'string') { if (/^\s*[{[]/.test(v)) try { return find(JSON.parse(v), test, depth + 1); } catch (e) {} return; }
+  if (typeof v === 'object') for (const x of Object.values(v)) { const h = find(x, test, depth + 1); if (h !== undefined) return h; }
+}
+async function driveBackup(quiet) {
+  if (!quiet) $('bmsg').textContent = 'Saving to Google Drive';
+  try { await call(DRIVE, 'create_file', { title: `${FILE} ${today()}.json`, textContent: backup(), contentMimeType: 'application/json', disableConversionToGoogleType: true }); setMeta(m => m.set.lastBackup = Date.now()); renderSettings(); $('bmsg').textContent = `Saved to Google Drive as "${FILE} ${today()}.json".`; }
+  catch (e) { $('bmsg').textContent = errText(e, DRIVE) + (quiet ? '' : ' You can save a backup file instead.'); }
+}
+function autoBackup() { if (NATIVE) return; const n = +S.meta.set.autob; if (n && Date.now() - (S.meta.set.lastBackup || 0) > (n - .15) * 864e5) driveBackup(true); }
+$('gback').onclick = async e => { e.target.disabled = true; await driveBackup(); e.target.disabled = false; };
+$('grest').onclick = async e => {
+  e.target.disabled = true; $('bmsg').textContent = 'Looking in Google Drive';
+  try {
+    const r = await call(DRIVE, 'search_files', { query: `title contains '${FILE}'`, orderBy: 'modifiedTime desc', pageSize: 5, excludeContentSnippets: true });
+    const id = find(texts(r), v => typeof v === 'object' && !Array.isArray(v) && typeof v.id === 'string' && String(v.title || v.name || '').startsWith(FILE) ? v.id : undefined);
+    if (!id) $('bmsg').textContent = 'No backup found in your Google Drive yet.';
+    else {
+      const d = await call(DRIVE, 'download_file_content', { fileId: id });
+      const b = find(texts(d), v => { if (v && v.app === 'japa-mala') return v; if (typeof v === 'string' && /^[A-Za-z0-9+/_=\s-]{40,}$/.test(v)) try { const x = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(v.replace(/-/g, '+').replace(/_/g, '/').replace(/\s/g, '')), c => c.charCodeAt(0)))); if (x.app === 'japa-mala') return x; } catch (x) {} });
+      restore(b); $('bmsg').textContent = 'Restored the latest backup. The higher count was kept for each day.';
+    }
+  } catch (x) { $('bmsg').textContent = x?.message === 'bad' ? 'That backup couldn\'t be read.' : errText(x, DRIVE); }
+  e.target.disabled = false;
+};
+async function save(name, data, el) { try { const d = await window.claude?.use('downloads'); if (!d) throw 0; await d.save({ filename: name, data }); el.textContent = NATIVE ? 'Copy made: ' + name : 'File ready: ' + name; if (NATIVE && /backup/.test(name)) setMeta(m => m.set.lastBackup = Date.now()); renderSettings(); } catch (e) { el.textContent = NATIVE ? 'No copy was saved.' : 'The file wasn\'t saved. Try again, or open the app in a browser.'; } }
+$('nback')?.addEventListener('click', () => $('fback').click());
+$('fback').onclick = () => save(`japa-backup-${today()}.json`, backup(), $('bmsg'));
+$('frest').onclick = () => $('ffile').click();
+$('ffile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { restore(JSON.parse(await f.text())); $('bmsg').textContent = 'Restored. The higher count was kept for each day.'; } catch (x) { $('bmsg').textContent = 'That isn\'t a Japa mala backup file.'; } };
+
+/* ---------- reminders ---------- */
+const tzHere = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+const firstDay = t => { const n = new Date(), hm = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'); return t > hm ? today() : P.addDays(today(), 1); };
+const plus15 = (d, t) => new Date(Date.parse(d + 'T' + t + ':00Z') + 9e5).toISOString().slice(0, 19);
+$('rday').onclick = async e => {
+  if (NATIVE) return NATIVE.daily(API, e.target);
+  const t = S.meta.set.rtime || '06:00', d = firstDay(t), old = S.meta.set.reminded.daily; if (old === t) { $('rmsg').textContent = 'The daily reminder at this time is already in your calendar.'; return; }
+  e.target.disabled = true; $('rmsg').textContent = 'Adding to Google Calendar';
+  try { await call(CAL, 'create_event', { summary: 'Japa: ' + cur().name, startTime: d + 'T' + t + ':00', endTime: plus15(d, t), timeZone: tzHere(), recurrenceData: ['RRULE:FREQ=DAILY'], availability: 'AVAILABILITY_FREE', overrideReminders: [{ method: 'popup', minutes: 0 }] }); setMeta(m => m.set.reminded.daily = t); $('rmsg').textContent = `Added every day at ${t}.` + (old ? ` Delete the old ${old} one in Google Calendar.` : ''); }
+  catch (x) { $('rmsg').textContent = errText(x, CAL) + ' The calendar file works without it.'; }
+  e.target.disabled = false;
+};
+$('rek').onclick = async e => {
+  if (NATIVE) return NATIVE.ekadashi(API, e.target);
+  const l = upcoming('ekadashi').slice(0, 6).filter(v => !S.meta.set.reminded[vdate(v)]); if (!l.length) { $('rmsg').textContent = 'The next 6 Ekadashis are already in your calendar.'; return; }
+  e.target.disabled = true; let n = 0;
+  try { for (const v of l) { $('rmsg').textContent = `Adding ${n + 1} of ${l.length}`; const k = vdate(v); await call(CAL, 'create_event', { summary: v.name + ' vrat', description: 'Break the fast: ' + parTxt(v) + ' (' + city().name + ')', startTime: k + 'T00:00:00', endTime: P.addDays(k, 1) + 'T00:00:00', allDay: true, availability: 'AVAILABILITY_FREE', overrideReminders: [{ method: 'popup', minutes: 240 }] }); n++; setMeta(m => m.set.reminded[k] = 1); } $('rmsg').textContent = `Added ${n}. You'll be reminded at 8 pm the evening before each one.`; }
+  catch (x) { $('rmsg').textContent = (n ? `Added ${n}, then stopped. ` : '') + errText(x, CAL); }
+  e.target.disabled = false;
+};
+$('rics').onclick = () => {
+  const T = s => s.replace(/[-:]/g, ''), st = new Date().toISOString().replace(/[-:]|\.\d+/g, ''), t = S.meta.set.rtime || '06:00', d = firstDay(t), x = s => s.replace(/[\\;,]/g, c => '\\' + c), al = tr => `BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Reminder\r\nTRIGGER:${tr}\r\nEND:VALARM\r\n`;
+  let o = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Japa mala//EN\r\nBEGIN:VEVENT\r\nUID:japa-daily-${T(t)}@japa\r\nDTSTAMP:${st}\r\nDTSTART:${T(d + 'T' + t + ':00')}\r\nDURATION:PT15M\r\nRRULE:FREQ=DAILY\r\nSUMMARY:${x('Japa: ' + cur().name)}\r\n${al('PT0M')}END:VEVENT\r\n`;
+  for (const v of upcoming('ekadashi')) { const k = vdate(v); o += `BEGIN:VEVENT\r\nUID:ek-${k}@japa\r\nDTSTAMP:${st}\r\nDTSTART;VALUE=DATE:${T(k)}\r\nDTEND;VALUE=DATE:${T(P.addDays(k, 1))}\r\nSUMMARY:${v.name} vrat\r\nDESCRIPTION:${x('Break the fast: ' + parTxt(v))}\r\n${al('-PT4H')}END:VEVENT\r\n`; }
+  save('japa-reminders.ics', o + 'END:VCALENDAR\r\n', $('rmsg'));
+};
+
+/* ---------- settings, tabs, start ---------- */
+const SEL = ['lang', 'autob', 'trad', 'mstyle', 'sound', 'vib', 'rtime'];
+SEL.forEach(id => $(id).onchange = () => { if (!$(id).value) return; setMeta(m => m.set[id] = $(id).value); renderAll(); if (id === 'autob') autoBackup(); });
+function renderSettings() { SEL.forEach(id => { if (document.activeElement !== $(id)) $(id).value = S.meta.set[id]; }); $('splace').textContent = 'Place: ' + city().name; $('lastb').textContent = S.meta.set.lastBackup ? (NATIVE ? 'Last copy saved: ' : 'Last Google backup: ') + new Date(S.meta.set.lastBackup).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : (NATIVE ? 'No copy saved yet.' : 'No Google backup yet.'); }
+let tab = 'japa', tt;
+const toast = (t, undo) => { $('toast').textContent = t; if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { $('toast').hidden = true; undo(); }; $('toast').append(b); } $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, undo ? 9000 : 2200); };
+const draw = { japa: renderCount, panchang: renderPanchang, vrat: renderVrat, history: renderHistory, settings: () => { renderSettings(); renderWalls(); } };
+function go(v) { tab = v; document.querySelectorAll('.view').forEach(e => e.hidden = e.id !== 'v-' + v); document.querySelectorAll('nav button').forEach(b => b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); draw[v](); }
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.v));
+function renderAll() { $('mname').innerHTML = esc(nameOf(cur())) + '<svg viewBox="0 0 14 14"><path d="M2 4l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>'; { const w = wordsHtml(cur()); $('mtext').innerHTML = w; $('mtext').hidden = !w; } applyWall(); renderSettings(); if (tab !== 'settings') draw[tab](); }
+// what the Android layer may use
+const API = { S, setMeta, cur, nameOf, city, upcoming, vdate, parTxt, dshort, addDays: P.addDays, renderSettings, msg: t => { $('rmsg').textContent = t; }, back: () => { if (!$('sheet').hidden) closeSheet(); else if (!$('diya').hidden) $('dx').click(); else if ($('app').classList.contains('focus')) focus(false); else if (tab !== 'japa') go('japa'); else return false; return true; } };
+$('about').onclick = () => sheet($('about-t').innerHTML); $('privacy').onclick = () => sheet($('privacy-t').innerHTML);
+renderAll(); setTimeout(tick, 30); setInterval(tick, 30000); connect();
+window.claude?.hot?.snapshot?.(() => ({ tab }));
+window.claude?.hot?.ready?.(d => { if (d?.tab && draw[d.tab] && d.tab !== 'japa') go(d.tab); });
+}

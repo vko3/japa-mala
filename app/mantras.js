@@ -1,0 +1,46 @@
+// g: group, hi: name in Devanagari, en: name in English letters, w / we: full words when longer than the name, m: simple meaning, top: shown under Popular
+window.MANTRAS = [
+  { g: 'krishna', top: 1, hi: 'हरे कृष्ण महामंत्र', en: 'Hare Krishna Maha Mantra', w: 'हरे कृष्ण हरे कृष्ण कृष्ण कृष्ण हरे हरे\nहरे राम हरे राम राम राम हरे हरे', we: 'Hare Krishna Hare Krishna Krishna Krishna Hare Hare\nHare Rama Hare Rama Rama Rama Hare Hare', m: 'A call to the Lord and His divine energy, by the names Hare, Krishna and Rama.' },
+  { g: 'krishna', hi: 'ॐ क्लीं कृष्णाय नमः', en: 'Om Kleem Krishnaya Namah', m: 'I bow to Lord Krishna.' },
+  { g: 'krishna', hi: 'श्रीकृष्णः शरणं मम', en: 'Shri Krishnah Sharanam Mama', m: 'Shri Krishna is my refuge.' },
+  { g: 'krishna', hi: 'कृष्णाय वासुदेवाय', en: 'Krishnaya Vasudevaya', w: 'ॐ कृष्णाय वासुदेवाय हरये परमात्मने\nप्रणतक्लेशनाशाय गोविन्दाय नमो नमः', we: 'Om Krishnaya Vasudevaya Haraye Paramatmane\nPranata Kleshanashaya Govindaya Namo Namah', m: 'I bow again and again to Krishna, son of Vasudeva, who removes the troubles of those who bow to Him.' },
+  { g: 'krishna', top: 1, hi: 'राधे राधे', en: 'Radhe Radhe', m: 'The name of Shri Radha.' },
+  { g: 'krishna', hi: 'जय जय राम कृष्ण हरि', en: 'Jai Jai Ram Krishna Hari', m: 'Victory to Ram, Krishna and Hari. The Vitthal chant of the Varkari saints.' },
+
+  { g: 'shiva', top: 1, hi: 'ॐ नमः शिवाय', en: 'Om Namah Shivaya', m: 'I bow to Lord Shiva.' },
+  { g: 'shiva', top: 1, hi: 'ॐ नमः पार्वती पतये हर हर महादेव', en: 'Om Namah Parvati Pataye Har Har Mahadev', m: 'I bow to the Lord of Parvati. Glory to Mahadev.' },
+  { g: 'shiva', top: 1, hi: 'महामृत्युंजय मंत्र', en: 'Maha Mrityunjaya Mantra', w: 'ॐ त्र्यम्बकं यजामहे सुगन्धिं पुष्टिवर्धनम्\nउर्वारुकमिव बन्धनान्मृत्योर्मुक्षीय मामृतात्', we: 'Om Tryambakam Yajamahe Sugandhim Pushtivardhanam\nUrvarukamiva Bandhanan Mrityor Mukshiya Maamritat', m: 'We worship the three-eyed Lord who nourishes all. May He free us from death, as a ripe cucumber leaves its vine, but not from immortality.' },
+  { g: 'shiva', hi: 'शिव गायत्री', en: 'Shiva Gayatri', w: 'ॐ तत्पुरुषाय विद्महे महादेवाय धीमहि\nतन्नो रुद्रः प्रचोदयात्', we: 'Om Tatpurushaya Vidmahe Mahadevaya Dhimahi\nTanno Rudrah Prachodayat', m: 'We meditate on Mahadev. May Rudra guide our minds.' },
+  { g: 'shiva', hi: 'कर्पूरगौरं', en: 'Karpura Gauram', w: 'कर्पूरगौरं करुणावतारं संसारसारं भुजगेन्द्रहारम्\nसदा वसन्तं हृदयारविन्दे भवं भवानीसहितं नमामि', we: 'Karpura Gauram Karunavataram Samsara Saram Bhujagendra Haram\nSada Vasantam Hridayaravinde Bhavam Bhavani Sahitam Namami', m: 'I bow to Shiva with Bhavani: white as camphor, compassion itself, always living in the lotus of the heart.' },
+
+  { g: 'vishnu', top: 1, hi: 'ॐ नमो भगवते वासुदेवाय', en: 'Om Namo Bhagavate Vasudevaya', m: 'I bow to Lord Vasudeva.' },
+  { g: 'vishnu', hi: 'ॐ नमो नारायणाय', en: 'Om Namo Narayanaya', m: 'I bow to Lord Narayana.' },
+  { g: 'vishnu', hi: 'विष्णु गायत्री', en: 'Vishnu Gayatri', w: 'ॐ नारायणाय विद्महे वासुदेवाय धीमहि\nतन्नो विष्णुः प्रचोदयात्', we: 'Om Narayanaya Vidmahe Vasudevaya Dhimahi\nTanno Vishnuh Prachodayat', m: 'We meditate on Vasudeva. May Vishnu guide our minds.' },
+  { g: 'vishnu', top: 1, hi: 'श्री राम जय राम जय जय राम', en: 'Shri Ram Jai Ram Jai Jai Ram', m: 'Victory to Shri Ram.' },
+  { g: 'vishnu', hi: 'ॐ रां रामाय नमः', en: 'Om Ram Ramaya Namah', m: 'I bow to Lord Ram.' },
+  { g: 'vishnu', top: 1, hi: 'जय श्री राम', en: 'Jai Shri Ram', m: 'Victory to Shri Ram.' },
+  { g: 'vishnu', hi: 'सीताराम', en: 'Sita Ram', m: 'The names of Mata Sita and Shri Ram together.' },
+  { g: 'vishnu', hi: 'राम राम रामेति', en: 'Rama Rama Rameti', w: 'श्री राम राम रामेति रमे रामे मनोरमे\nसहस्रनाम तत्तुल्यं रामनाम वरानने', we: 'Shri Rama Rama Rameti Rame Rame Manorame\nSahasranama Tattulyam Rama Nama Varanane', m: 'Shiva tells Parvati: the name of Ram equals the thousand names of Vishnu.' },
+
+  { g: 'maa', top: 1, hi: 'ॐ दुं दुर्गायै नमः', en: 'Om Dum Durgayai Namah', m: 'I bow to Maa Durga.' },
+  { g: 'maa', hi: 'ॐ ऐं ह्रीं क्लीं चामुण्डायै विच्चे', en: 'Om Aim Hreem Kleem Chamundayai Vichche', m: 'The nine-syllable (Navarna) mantra of Maa Chamunda. Many families take it from a guru first.' },
+  { g: 'maa', hi: 'सर्वमङ्गलमाङ्गल्ये', en: 'Sarva Mangala Mangalye', w: 'सर्वमङ्गलमाङ्गल्ये शिवे सर्वार्थसाधिके\nशरण्ये त्र्यम्बके गौरि नारायणि नमोऽस्तु ते', we: 'Sarva Mangala Mangalye Shive Sarvartha Sadhike\nSharanye Tryambake Gauri Narayani Namostu Te', m: 'I bow to Narayani, the good in all that is good, who fulfils every aim and gives refuge.' },
+  { g: 'maa', hi: 'या देवी सर्वभूतेषु', en: 'Ya Devi Sarvabhuteshu', w: 'या देवी सर्वभूतेषु शक्तिरूपेण संस्थिता\nनमस्तस्यै नमस्तस्यै नमस्तस्यै नमो नमः', we: 'Ya Devi Sarvabhuteshu Shaktirupena Samsthita\nNamastasyai Namastasyai Namastasyai Namo Namah', m: 'I bow again and again to the Goddess who lives in all beings as power.' },
+  { g: 'maa', top: 1, hi: 'ॐ श्रीं महालक्ष्म्यै नमः', en: 'Om Shreem Mahalakshmyai Namah', m: 'I bow to Maa Lakshmi.' },
+  { g: 'maa', hi: 'ॐ ऐं सरस्वत्यै नमः', en: 'Om Aim Saraswatyai Namah', m: 'I bow to Maa Saraswati.' },
+  { g: 'maa', hi: 'ॐ क्रीं कालिकायै नमः', en: 'Om Kreem Kalikayai Namah', m: 'I bow to Maa Kali.' },
+  { g: 'maa', hi: 'जय माता दी', en: 'Jai Mata Di', m: 'Victory to the Mother.' },
+
+  { g: 'other', top: 1, hi: 'ॐ गं गणपतये नमः', en: 'Om Gam Ganapataye Namah', m: 'I bow to Lord Ganesh.' },
+  { g: 'other', hi: 'वक्रतुण्ड महाकाय', en: 'Vakratunda Mahakaya', w: 'वक्रतुण्ड महाकाय सूर्यकोटिसमप्रभ\nनिर्विघ्नं कुरु मे देव सर्वकार्येषु सर्वदा', we: 'Vakratunda Mahakaya Suryakoti Samaprabha\nNirvighnam Kuru Me Deva Sarva Karyeshu Sarvada', m: 'O Lord with the curved trunk, bright as crores of suns, keep all my work free of obstacles always.' },
+  { g: 'other', hi: 'गणेश गायत्री', en: 'Ganesh Gayatri', w: 'ॐ एकदन्ताय विद्महे वक्रतुण्डाय धीमहि\nतन्नो दन्ती प्रचोदयात्', we: 'Om Ekadantaya Vidmahe Vakratundaya Dhimahi\nTanno Danti Prachodayat', m: 'We meditate on the one-tusked Lord. May He guide our minds.' },
+  { g: 'other', top: 1, hi: 'ॐ श्री हनुमते नमः', en: 'Om Shri Hanumate Namah', m: 'I bow to Hanuman ji.' },
+  { g: 'other', hi: 'मनोजवं मारुततुल्यवेगं', en: 'Manojavam Marutatulyavegam', w: 'मनोजवं मारुततुल्यवेगं जितेन्द्रियं बुद्धिमतां वरिष्ठम्\nवातात्मजं वानरयूथमुख्यं श्रीरामदूतं शरणं प्रपद्ये', we: 'Manojavam Marutatulyavegam Jitendriyam Buddhimatam Varishtham\nVatatmajam Vanarayuthamukhyam Shri Ramadutam Sharanam Prapadye', m: 'I take refuge in Hanuman: swift as the mind and wind, master of the senses, messenger of Shri Ram.' },
+  { g: 'other', top: 1, hi: 'गायत्री मंत्र', en: 'Gayatri Mantra', w: 'ॐ भूर्भुवः स्वः तत्सवितुर्वरेण्यं\nभर्गो देवस्य धीमहि धियो यो नः प्रचोदयात्', we: 'Om Bhur Bhuvah Swah Tat Savitur Varenyam\nBhargo Devasya Dhimahi Dhiyo Yo Nah Prachodayat', m: 'We meditate on the glorious light of Savitr, the divine Sun. May it guide our minds.' },
+  { g: 'other', hi: 'ॐ सूर्याय नमः', en: 'Om Suryaya Namah', m: 'I bow to Surya, the Sun.' },
+  { g: 'other', hi: 'ॐ शं शनैश्चराय नमः', en: 'Om Sham Shanaishcharaya Namah', m: 'I bow to Shani Dev.' },
+  { g: 'peace', hi: 'गुरुर्ब्रह्मा गुरुर्विष्णुः', en: 'Guru Brahma Guru Vishnu', w: 'गुरुर्ब्रह्मा गुरुर्विष्णुः गुरुर्देवो महेश्वरः\nगुरुः साक्षात् परं ब्रह्म तस्मै श्रीगुरवे नमः', we: 'Gurur Brahma Gurur Vishnuh Gurur Devo Maheshvarah\nGuruh Sakshat Param Brahma Tasmai Shri Gurave Namah', m: 'The guru is Brahma, Vishnu and Shiva. I bow to that guru.' },
+  { g: 'peace', hi: 'असतो मा सद्गमय', en: 'Asato Ma Sadgamaya', w: 'ॐ असतो मा सद्गमय तमसो मा ज्योतिर्गमय\nमृत्योर्मा अमृतं गमय', we: 'Om Asato Ma Sadgamaya Tamaso Ma Jyotirgamaya\nMrityor Ma Amritam Gamaya', m: 'Lead me from untruth to truth, from darkness to light, from death to immortality.' },
+  { g: 'peace', hi: 'सर्वे भवन्तु सुखिनः', en: 'Sarve Bhavantu Sukhinah', w: 'ॐ सर्वे भवन्तु सुखिनः सर्वे सन्तु निरामयाः\nसर्वे भद्राणि पश्यन्तु मा कश्चिद्दुःखभाग्भवेत्', we: 'Om Sarve Bhavantu Sukhinah Sarve Santu Niramayah\nSarve Bhadrani Pashyantu Ma Kashchid Duhkhabhag Bhavet', m: 'May all be happy and free from illness. May no one suffer.' },
+  { g: 'peace', hi: 'ॐ', en: 'Om', m: 'The sacred sound.' }
+];
