@@ -30,7 +30,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | build-www.py | Joins app/ and native.js for Android |
 | store/ | Icon, banner, screenshots, listing text, privacy policy |
 | Play Store guide.html | Upload steps |
-| test/ | Tests. phone.mjs runs on a virtual phone in every GitHub build |
+| test/ | Tests. phone.mjs runs on a virtual phone in every GitHub build. person.mjs uses the finished app like a person over several days (workflow person.yml, started by hand, results on branches person-days and person-phone) |
 
 ## Making a change
 1. Edit the files in app/. The web version and Android share them, so change both together.
@@ -55,6 +55,12 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 - Festival dates follow the common Smarta calendars. Published lists differ by a day for Govardhan 2026, Ram Navami 2026 and Janmashtami 2027.
 - Contact address for the app, policy and listing: japamala108.app@gmail.com. Never use the owner's own address.
 
+## Screen
+- Portrait only on Android. The main screen must fit without scrolling from 320x515 up, in both languages. Short screens drop the malas row or shrink the mala.
+- Letters follow the phone's own letter size up to 1.5 times (MainActivity.onResume). `letters()` in app.js then sets the class `big`.
+- On Android counts are saved within 0.8 seconds even during nonstop chanting, because the phone can close the app at any time.
+- The widget sets its own alarm for midnight, so it goes back to 0 with the app closed.
+
 ## Counting and reminders
 - The lifetime number a person types is the whole number. `carry` is that number minus what this app counted, so nothing is added twice. Lifetime goal `target` 0 means no limit.
 - The top row shows only mantras that have been chanted, the most regular first (days in the last 30). It is hidden with one list.
@@ -76,7 +82,6 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 
 ## Still to do
 - [ ] Try it on a real Oppo: sound, vibration, reminders with Oppo's battery limits
-- [ ] test/android-layer.py "fonts bundled" fails in a newer Chrome, before and after 1.1. The fonts are in the app, so the check needs a look
 - [ ] Voice counting on a real phone with a real voice
 - [ ] Backup to a real Google Drive from the app
 - [ ] A fluent reader to check app/hindi.js
@@ -99,5 +104,9 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | 29 Dec 2026 | Very small phones: a line of text showed under the diya buttons | Fixed in 1.1 |
 | 29 Dec 2026 | After uninstall and restore, counts could land under another mantra | Fixed in 1.1.1, see test/restore.py |
 | 29 Dec 2026 | Voice taught, then no chant counted (owner, Mac preview) | Listener lost its way when chanting began at once or had no gaps. Fixed, checked with computer voices, not yet on the owner's voice |
+| 29 Dec 2026 | Main screen buttons slid under the menu on small phones, words overlapped at the largest letter size | Fixed in 1.2, checked on six screen sizes |
+| 29 Dec 2026 | Last chants could be lost if the phone closed the app during fast chanting | Fixed in 1.2, see person.mjs |
+| 29 Dec 2026 | Widget could show yesterday's count for up to an hour after midnight | Fixed in 1.2, see person.mjs |
+| 29 Dec 2026 | "App not installed" when putting 1.2 over the first 1.0 test copy (owner, Oppo) | The 1.0 copy had another signing key. Save a copy, uninstall it, install 1.2, restore |
 
 When a bug is found, add a row here with the phone model, what was tapped and what happened.
