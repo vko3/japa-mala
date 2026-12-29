@@ -1,0 +1,17 @@
+FAIL stopped: Error: app did not open: --------- beginning of main
+12-30 20:10:06.936  7548  7583 I Icing   : Usage reports ok 0, Failed Usage reports 0, indexed 0, rejected 0
+12-30 20:10:12.580  5589  5794 I Process : Sending signal. PID: 5589 SIG: 9
+12-30 20:10:12.585   288   288 I Zygote  : Process 5589 exited due to signal 9 (Killed)
+--------- beginning of system
+12-30 20:10:12.585   484  2675 I ActivityManager: Process com.google.android.settings.intelligence (pid 5589) has died: cch+45 CEM 
+12-30 20:10:12.586   484   516 I libprocessgroup: Successfully killed process cgroup uid 10107 pid 5589 in 0ms
+12-30 20:10:13.211  6045  7483 I CastDatabase: Saving the database
+12-30 20:10:13.212  6045  7483 I SQLiteCastStore: [CastNetworkInfo] saved: 0, skipped: 0, [CastDeviceInfo]: saved 0, skipped 0, [Paired Guest Mode DeviceInfo] saved: 0, skipped: 0. [ProbedNetworks]: saved 0, skipped: 0, [ProbedSocketAddress]: saved 0, skipped: 0, [Network-Device pairs]: saved: 0
+12-30 20:10:16.641  1702  5685 I Process : Sending signal. PID: 1702 SIG: 9
+12-30 20:10:16.654   484  2675 I ActivityManager: Process com.google.android.youtube (pid 1702) has died: cch+35 CEM 
+12-30 20:10:16.654   288   288 I Zygote  : Process 1702 exited due to signal 9 (Killed)
+12-30 20:10:16.654   484   516 I libprocessgroup: Successfully killed process cgroup uid 10140 pid 1702 in 0ms
+12-30 20:10:16.655   484  2675 I MediaSessionStack: removeSession | record: com.google.android.youtube/YouTube playerlib (userId=0)
+12-30 20:10:
+PASS no crashes
+1 FAILED
