@@ -59,6 +59,12 @@
     const print = { v: 1, mid, l: chants.map((c, i) => c.map(f => Array.from(f.p, x => q(x / top[i])))), noise: Array.from({ length: NF }, (_, j) => q(chants.reduce((a, c, i) => a + c[c.length >> 1].noise[j] / top[i], 0) / chants.length)) };
     const k = fit(print, null); return k.own > ODD ? { bad: 'different' } : print;
   }
+  // the same, but one odd chant (a cough, a late tap) doesn't spoil the rest: the 3 that agree best are enough
+  function gather(chants) {
+    const all = learn(chants); if (!all.bad || chants.length < 4) return all;
+    let top = null, best = ODD; const n = chants.length; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let k = j + 1; k < n; k++) { if (n > 4 && k < n - 1) continue; const p = learn([chants[i], chants[j], chants[k]]); if (p.bad) continue; const o = fit(p, null).own; if (o < best) { best = o; top = p; } }
+    return top || all;
+  }
   /* The taught chants as they would sound in this room: the same voice with today's noise added. noise is relative to the voice. */
   function fit(print, noise) {
     const un = x => 10 ** (-x / 20), had = print.noise.map(un), add = had.map((x, j) => noise ? Math.max(0, noise[j] - x) : 0), sum = add.reduce((a, b) => a + b, 0) + had.reduce((a, b) => a + b, 0);
@@ -80,5 +86,5 @@
     });
     return { feed, flush() { if (hit) { const h = hit; hit = null; ms.forEach(m => m.clear(h.t)); onHit(h); } } };
   }
-  root.Voice = { RATE, bands, learn, listener, fit };
+  root.Voice = { RATE, bands, learn, gather, listener, fit };
 })(typeof window !== 'undefined' ? window : globalThis);

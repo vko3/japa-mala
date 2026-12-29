@@ -1,0 +1,46 @@
+# Counting by voice, from teaching to counting, with made-up chants played into the microphone. Run after build-www.py.
+import json,os,threading,http.server,functools
+from playwright.sync_api import sync_playwright
+R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+class H(http.server.SimpleHTTPRequestHandler):
+  def log_message(self,*a):pass
+s=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=R+'/app'));threading.Thread(target=s.serve_forever,daemon=True).start()
+# each chant is a buzz passed through two moving filters, like a mouth changing vowels
+MIC="""(()=>{const V={a:[750,1200],i:[300,2300],u:[320,800],e:[450,1900],o:[480,900]},W={vasu:'oaoaaeaueaa',shiva:'oaaiaa',odd:'iuiuiu'};let c,d;
+navigator.mediaDevices.getUserMedia=async()=>{c=new AudioContext({sampleRate:16000});d=c.createMediaStreamDestination();const n=c.createBufferSource(),b=c.createBuffer(1,16000,16000),x=b.getChannelData(0);for(let i=0;i<16000;i++)x[i]=(Math.random()-.5)*.001;n.buffer=b;n.loop=true;n.connect(d);n.start();return d.stream};
+window.chant=(w,k=1)=>new Promise(r=>{const t=c.currentTime+.05,o=c.createOscillator(),g=c.createGain(),L=.16*k,s=[...W[w]];o.type='sawtooth';o.frequency.value=125+Math.random()*10;g.gain.value=0;g.connect(d);for(const j of [0,1]){const f=c.createBiquadFilter();f.type='bandpass';f.Q.value=7;s.forEach((v,i)=>f.frequency.setTargetAtTime(V[v][j],t+i*L,.025));o.connect(f);f.connect(g)}g.gain.setTargetAtTime(.5,t,.01);g.gain.setTargetAtTime(0,t+s.length*L-.03,.01);o.start(t);o.stop(t+s.length*L+.1);o.onended=()=>setTimeout(r,250)})})()"""
+I=lambda i,n:{'id':i,'n':1,'name':n}
+D={'v':1,'days':{},'meta':{'at':1,'cur':'s','set':{'ui':'en'},'mantras':[{'id':'s','name':'Mine','goal':1,'target':0,'carry':0,'items':[I('a','ॐ नमः शिवाय'),I('b','ॐ नमो भगवते वासुदेवाय'),I('c','राधे राधे')]},{'id':'one','name':'ॐ नमः शिवाय','goal':1,'target':0,'carry':0}]}}
+STUB="(()=>{window.D="+json.dumps(D)+";const mk=()=>({exists:true,data:()=>JSON.parse(JSON.stringify(D)),metadata:{fromCache:false,hasPendingWrites:false}});const doc={get:async()=>mk(),set:async v=>{window.D=v},onSnapshot:f=>{setTimeout(()=>f(mk()),50);return()=>{}}};window.claude={use:async n=>({db:{doc:()=>doc},user:{id:async()=>'u1'}})[n]||null}})()"
+HOOK="\n;window.X=s=>eval(s);}" # lets this test look inside the app
+bad=[]
+def ok(n,x,note=''):
+  print('PASS' if x else 'FAIL',n,note);x or bad.append(n)
+with sync_playwright() as p:
+  b=p.chromium.launch(executable_path=os.environ.get('CHROME'),args=['--no-sandbox','--autoplay-policy=no-user-gesture-required']);c=b.new_context(viewport={'width':412,'height':820});c.add_init_script(MIC);c.add_init_script(STUB);g=c.new_page();c.route('**/app.js*',lambda r:r.fulfill(content_type='text/javascript',body=open(R+'/app/app.js').read().rstrip()[:-1]+HOOK));er=[];g.on('pageerror',lambda e:er.append(str(e)));g.goto(f'http://127.0.0.1:{s.server_port}/index.html');g.wait_for_timeout(900)
+  X=lambda e:g.evaluate('e=>X(e)',e)
+  n=lambda i:X(f"get('{i}',today())")
+  def teach(words):
+    g.click('#vt-b');g.wait_for_timeout(500)
+    for i,w in enumerate(words):g.evaluate("([w,k])=>chant(w,k)",[w,[1,1.1,.92,1.05][i%4]]);g.click('#vt-b')
+    g.wait_for_timeout(200)
+  g.click('#voice');ok('nothing taught yet: no Start',g.locator('#sbox [data-go]').count()==0)
+  g.click('#sbox [data-i="1"]');teach(['vasu','vasu','odd','vasu'])
+  ok('one odd chant does not spoil the lesson',g.locator('#sbox [data-go]').count()==1,g.inner_text('#sbox .msg'))
+  g.screenshot(path='/tmp/voice1.png')
+  g.click('#sbox [data-go="1"]');g.wait_for_timeout(600);ok('listening with one mantra of three',X("!$('ear').hidden&&act().id==='b'"),g.inner_text('#earmsg'))
+  g.screenshot(path='/tmp/voice2.png')
+  for k in (1,1.1,.9,1,1.05):g.evaluate("k=>chant('vasu',k)",k)
+  g.wait_for_timeout(400);ok('5 chants count 5',n('b')==5,n('b'))
+  g.evaluate("chant('odd')");g.wait_for_timeout(900);ok('another sound does not count',n('b')==5,n('b'))
+  g.click('#tap');ok('a tap counts while listening',n('b')==6)
+  g.evaluate("for(let i=6;i<108;i++)document.querySelector('#tap').click()");g.wait_for_timeout(1900)
+  ok('after the mala it stays on the taught mantra',n('b')==108 and X("act().id==='b'&&!!ear"),g.inner_text('#earmsg'))
+  g.evaluate("chant('vasu')");g.wait_for_timeout(900);ok('and keeps counting',n('b')==109,n('b'))
+  g.click('#earstop');g.click('#voice');g.click('#sbox [data-i="0"]');teach(['shiva']*4);ok('a second one can be taught later',g.locator('#sbox [data-go]').count()==2)
+  g.click('#sbox [data-go="0"]');g.wait_for_timeout(500);g.evaluate("for(let i=0;i<108;i++)document.querySelector('#tap').click()");g.wait_for_timeout(1900);ok('then it moves between the taught ones',X("act().id==='b'||act().id==='a'") and n('a')==108,X("act().id"))
+  g.click('#earstop');g.click('#voice');g.click('#sbox [data-i="2"]');teach(['odd','vasu','shiva','vasu','odd'])
+  ok('mixed chants ask for more, not a restart',X("!!$('vt-b')"),g.inner_text('#vt-m'))
+  X("closeSheet();setMeta(m=>m.cur='one');renderAll()");g.click('#voice');g.wait_for_timeout(600);ok('a single taught mantra starts at once',X("!$('ear').hidden"));g.click('#earstop')
+  ok('no errors',not er,er);b.close()
+print('ALL PASSED' if not bad else 'FAILED '+str(bad));raise SystemExit(bool(bad))

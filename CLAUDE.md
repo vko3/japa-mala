@@ -49,12 +49,16 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 ## Lists, voice, Hindi (1.2)
 - An entry of `S.meta.mantras` is one mantra, or a set: `items` chanted in order (n malas each), with one total for all of them. The next mantra follows by itself after each mala.
 - The owner chants a personal set of mantras. Do not put that set in the public mantra list, screenshots or videos.
+- Voice in a set: one taught mantra is enough to start. Listening goes only through the taught ones, unless the person picks another. If one of the 4 chants is odd, the best 3 are used, else it asks for one more (up to 8). test/voice.py checks this with made-up sounds.
 - Voice: the person chants a mantra 4 times to teach it. Patterns are matched on the device, nothing is recorded. With computer-made Hindi voices: about 97% right in quiet, 95% in noise, and a different mantra chanted in noise is often counted. Not yet measured on real voices.
 - Backup on Android: the person picks a place once on Android's own save screen (Google Drive is one of them), then the app rewrites that one file when it is left. The place is stored in prefs `MalaLocal`, which Android's backup leaves out.
 - Festival dates follow the common Smarta calendars. Published lists differ by a day for Govardhan 2026, Ram Navami 2026 and Janmashtami 2027.
 - Contact address for the app, policy and listing: japamala108.app@gmail.com. Never use the owner's own address.
 
 ## Counting and reminders
+- The lifetime number a person types is the whole number. `carry` is that number minus what this app counted, so nothing is added twice. Lifetime goal `target` 0 means no limit.
+- The top row shows only mantras that have been chanted, the most regular first (days in the last 30). It is hidden with one list.
+- While Voice is listening, a tap on the mala counts too, and keeps the listening on.
 - A count is one finger touching the mala (up to a little outside the beads) and lifting. Swipes, second fingers, taps beside the mala and a bounce within 100 ms do not count. With the screen dimmed, anywhere counts, for chanting with eyes closed.
 - Malas from real beads are added in History, not on the main screen.
 - Android sets one alarm per day for 60 days (ids 1000 up for the daily reminder, 2000 up for the evening check) and renews them when the app opens. Once any sankalp for the day is complete, today's alarms are dropped.

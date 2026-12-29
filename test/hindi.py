@@ -9,6 +9,12 @@ def ok(n,c,x=''):print(('PASS ' if c else 'FAIL ')+n,x if not c else '')
 LEFT="""()=>{const o=[...HINDI.miss],w=document.createTreeWalker(document.body,4);let n;while(n=w.nextNode()){const p=n.parentElement;if(!/[A-Za-z]{2}/.test(n.nodeValue)||p.closest('script,style,template,textarea,#pl-z,[data-notr],.hi:not(section)'))continue;o.push(n.nodeValue.trim())}return o}"""
 BACK="""(()=>{const o=[],w=document.createTreeWalker(document.body,4);let n;while(n=w.nextNode()){const p=n.parentElement;if(/[\u0900-\u097f]/.test(n.nodeValue)&&p.checkVisibility()&&!p.closest('script,style,template,textarea,[data-notr],.hi:not(section),#toast'))o.push(n.nodeValue.trim())}return [...new Set(o)]})()"""
 WIDE="()=>[...document.querySelectorAll('button,.dim,p,h1,h2,h3,b,dt,dd')].filter(e=>e.offsetParent&&e.scrollWidth>e.clientWidth+3&&getComputedStyle(e).display!='inline'&&getComputedStyle(e).overflow=='visible').map(e=>e.textContent.trim().slice(0,40))"
+# messages that only come up when something goes wrong are read from the code itself
+src=''.join(re.sub(r'(?m)^\s*//.*|/\*[\s\S]*?\*/','',open(f).read()) for f in('app/app.js','native.js'))
+lit=sorted({re.sub(r"\\(.)",r"\1",x) for x in re.findall(r"'([A-Z](?:[^'\\\n<>{}$]|\\.)* (?:[^'\\\n<>{}$]|\\.)+[.\w])'",src)})
+PART={'Google Calendar','Google Drive','Japa Mala backup.json','Japa Mala feedback','Japa mala backup','Most households keep','Vaishnava temples keep','The dates most households in India keep.','Vaishnava temple dates.','This sankalp has finished'} # names, and pieces of longer lines that are translated whole
+lit=[x for x in lit if x not in PART]
+def static(g):return g.evaluate("l=>{HINDI.set(true);return l.filter(t=>/[A-Za-z]{2}/.test(HINDI.T(t))&&(HINDI.T(t)===t||/[a-z]{2,} [a-z]{2,}/.test(HINDI.T(t))))}",lit)
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox'])
   for native in (True,False):
@@ -57,7 +63,8 @@ with sync_playwright() as p:
     g.click('nav [data-v=settings]');g.select_option('#ui','en');g.wait_for_timeout(150);d=js("[...document.querySelectorAll('nav button')].map(b=>b.textContent.trim()).join()");ok('back to English',d=='Japa,Panchang,Vrat,History,Settings',d);x=[]
     for v in ('japa','panchang','vrat','history','settings'):g.click(f'nav [data-v={v}]');g.wait_for_timeout(150);x+=[v+': '+t for t in js(BACK)]
     ok('no Hindi left behind',not [t for t in x if not re.search('ॐ|भाषा',t) and not (t.startswith('panchang: ') and ' ' not in t[10:])],x)
-NAMES=re.compile(r'Google (Drive|Calendar)?|Claude|connectors?|Widgets|Allow|Language|JPG|PNG|Astronomy Engine|Don Cross|MIT License|Mukta|Ek Type|Tiro (Devanagari Hindi|Typeworks)|SIL Open Font License|Capacitor|Ionic|Soundwave Production Kota')
+    miss.update((x,'in the code') for x in static(g))
+NAMES=re.compile(r'Google (Drive|Calendar)?|Chrome|Claude|connectors?|Widgets|Allow|Language|JPG|PNG|Astronomy Engine|Don Cross|MIT License|Mukta|Ek Type|Tiro (Devanagari Hindi|Typeworks)|SIL Open Font License|Capacitor|Ionic|Soundwave Production Kota')
 m={}
 miss={(t,w) for t,w in miss if not (re.search('[\u0900-\u097f]',t) and not re.search('[A-Za-z]',NAMES.sub('',t))) and not t.startswith('Om Asato')} # names stay in English, and so does a mantra in English letters
 for t,w in miss:m.setdefault(t,w)

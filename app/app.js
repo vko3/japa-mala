@@ -99,7 +99,7 @@ const offs = m => { const o = S.meta.set.off?.[m.id]; return o && o.d === today(
 // rounds finished today for one mantra, and which mantra of a set comes next: the first one that is behind, unless the person picked another
 const rounds = m => { const t = get(m.id, today()), o = offs(m); return t < o ? Math.floor(t / BEADS) : Math.floor(o / BEADS) + Math.floor((t - o) / BEADS); };
 let chosen = null, hold = null, trail = [];
-const turn = m => { const l = live(m), a = l.map(x => Math.floor(rounds(x) / x.n)), lo = Math.min(...a); return l[a.indexOf(lo)]; };
+const turn = (m, l = live(m)) => { const a = l.map(x => Math.floor(rounds(x) / x.n)), lo = Math.min(...a); return l[a.indexOf(lo)]; };
 const act = (m = cur()) => !m.items ? m : m.items.find(x => x.id === hold) || (chosen?.d === today() && live(m).find(x => x.id === chosen.id)) || turn(m);
 const setMalas = m => live(m).reduce((a, x) => a + x.n, 0), malasDone = m => m.items ? live(m).reduce((a, x) => a + rounds(x), 0) : Math.floor(get(m.id, today()) / BEADS);
 const want = m => need(m) * (m.items ? setMalas(m) : 1); // malas a day
@@ -128,13 +128,13 @@ function renderCount() {
   drawBeads(b);
   $('cnt').textContent = b; $('cntu').textContent = b === BEADS ? 'mala complete' : 'of 108';
   $('n-today').textContent = nf(t);
-  $('n-goal').textContent = n ? malas + ' of ' + n : malas; $('n-gl').textContent = (n ? 'malas' : 'malas, all day') + (k ? ', day ' + k + ' of ' + m.sk.days : ' today').replace(n ? '' : ' today', ''); renderMalas(); $('n-life').textContent = nf(life(m));
+  $('n-goal').textContent = n ? malas + ' of ' + n : malas; $('n-gl').textContent = (n ? 'malas' : 'malas, all day') + (k ? ', day ' + k + ' of ' + m.sk.days : ' today').replace(n ? '' : ' today', ''); renderMalas(); const L = life(m); $('n-life').textContent = nf(L); $('n-lm').textContent = L >= BEADS ? nf(Math.floor(L / BEADS)) + ' × 108' : '';
 }
 // a finished mala shows full for a moment. In a set the next mantra then takes its place
 function unhold() { clearTimeout(fullT); const moved = hold; full = 0; hold = null; if (moved) renderName(); }
 function count(byVoice) { // by voice there is no bead tick, because the microphone would hear it
-  unhold(); const m = cur(), a = act(m), before = malasDone(m); add(a.id, today(), 1); trail.push(a.id); if (trail.length > 500) trail.shift(); const r = malasDone(m), done = pos(a) === 0;
-  if (done) { full = 1; if (m.items) { hold = a.id; if (chosen?.id === a.id) chosen = null; } fullT = setTimeout(() => { const was = hold; unhold(); renderCount(); if (was) { const x = act(m); if (x.id !== was && r !== want(m)) toast(nameOf(x)); } }, 1500); } renderCount();
+  if (ear) ear.last = Date.now(); unhold(); const m = cur(), a = act(m), before = malasDone(m); add(a.id, today(), 1); trail.push(a.id); if (trail.length > 500) trail.shift(); const r = malasDone(m), done = pos(a) === 0;
+  if (done) { full = 1; if (m.items) { hold = a.id; if (chosen?.id === a.id) chosen = null; if (ear) voiceTurn(m); } fullT = setTimeout(() => { const was = hold; unhold(); renderCount(); if (was) { const x = act(m); if (x.id !== was && r !== want(m)) toast(nameOf(x)); } }, 1500); } renderCount();
   if (need(m) && r > before && r === want(m)) { const n = streak(); toast('Today\'s sankalp is complete' + (n > 1 ? '. ' + n + ' days in a row' : '')); }
   if (done) { sound(true); buzz([90, 60, 160]); } else { if (!byVoice && !ear) sound(false); buzz(14); }
 }
@@ -348,12 +348,12 @@ function acrossHtml(m) {
 function renderHistory() {
   const m = cur(), ds = daysIn(m), t = today(), L = life(m), last = [...Array(14)].map((_, i) => P.addDays(t, i - 13)), mx = Math.max(BEADS, ...last.map(d => got(m, d)));
   const c = chanted(), run = streak(c), mon = P.addDays(t, -wday(t)), week = WD.map((n, i) => [n, P.addDays(mon, i)]);
-  const wk = last.slice(-7).filter(x => got(m, x)), avg = wk.length ? wk.reduce((a, x) => a + got(m, x), 0) / wk.length : 0, left = Math.max(0, m.target - L);
+  const wk = last.slice(-7).filter(x => got(m, x)), avg = wk.length ? wk.reduce((a, x) => a + got(m, x), 0) / wk.length : 0, left = Math.max(0, (m.target || 0) - L);
   const best = ds.reduce((a, x) => Math.max(a, got(m, x)), 0);
   $('hname').innerHTML = `<span data-notr>${esc(nameOf(m))}</span>`;
   $('hbody').innerHTML = `<div class="two"><div><b>${nf(L)}</b><span>lifetime, ${nf(Math.floor(L / BEADS))} malas</span></div><div><b>${nf(ds.length)}</b><span>${ds.length === 1 ? 'day' : 'days'} chanted here</span></div><div><b>${nf(Math.round(avg))}</b><span>average per day this week</span></div><div><b>${nf(best)}</b><span>best day here</span></div></div>
   <h2>Your habit</h2><p>${run > 1 ? `${run} days in a row` : c.has(t) ? 'You chanted today' : 'Today is a good day to begin'}</p><div id="week">${week.map(([n, k]) => `<div class="${c.has(k) ? 'y' : ''}${k === t ? ' t' : ''}"><i>${c.has(k) ? '<svg viewBox="0 0 18 18"><path d="M4 9.500l3.500 3.500L14 5.500" fill="none" stroke="currentColor" stroke-width="2.600"/></svg>' : ''}</i>${n}<span class="vh">${c.has(k) ? ', chanted' : k > t ? '' : ', not chanted'}</span></div>`).join('')}</div><p class="sm dim">Counts all your mantras.${rdays() === '1111111' ? '' : ' Days you left out of your reminders never break the run.'}</p><div class="seg" style="margin-bottom:20px"><button id="hreal">Add malas from real beads</button><button id="htot">Add a total from another app</button><button id="hrem">Set a reminder</button></div>
-  ${skCard(m)}${acrossHtml(m)}<h2>Lifetime goal of ${nf(m.target)}</h2><div class="prog"><i style="width:${Math.min(100, L / m.target * 100).toFixed(1)}%"></i></div><p class="sm">${left ? nf(left) + ' to go' + (avg ? '. At this pace you finish around ' + D0(P.addDays(t, Math.min(36500, Math.ceil(left / avg)))).toLocaleDateString(LOC(), { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }) + '.' : '.') : 'Complete.'} <button class="b" id="hedit" style="margin-top:10px">Change goal</button></p>
+  ${skCard(m)}${acrossHtml(m)}${m.target ? `<h2>Lifetime goal of ${nf(m.target)}</h2><div class="prog"><i style="width:${Math.min(100, L / m.target * 100).toFixed(1)}%"></i></div>` : '<h2>Lifetime goal</h2>'}<p class="sm">${!m.target ? 'No limit. Your count just keeps growing.' : left ? nf(left) + ' to go' + (avg ? '. At this pace you finish around ' + D0(P.addDays(t, Math.min(36500, Math.ceil(left / avg)))).toLocaleDateString(LOC(), { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }) + '.' : '.') : 'Complete.'} <button class="b" id="hedit" style="margin-top:10px">Change goal</button></p>
   <h2 style="margin-top:22px">Last 14 days</h2><div id="bars">${last.map(x => `<div class="${x === t ? 't' : ''}" title="${dshort(x)}: ${got(m, x)}"><i style="height:${(got(m, x) / mx * 84).toFixed(1)}%"></i>${+x.slice(8)}</div>`).join('')}</div>
   <h2>Every day</h2>${ds.length ? ds.slice(0, 400).map(x => `<button class="hr" data-d="${x}"><span>${D0(x).toLocaleDateString(LOC(), { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: hindi() ? 'long' : 'short', year: 'numeric' })}</span><span class="dim">${+(got(m, x) / BEADS).toFixed(1)} malas</span><b>${nf(got(m, x))}</b></button>`).join('') : '<p class="dim">Your days will list here once you start counting.</p>'}<div class="seg" style="margin-top:14px"><button id="hadd">Add a past day</button><button id="hback">Backup</button></div>`;
   $('hsk').onclick = sankalp; $('hreal').onclick = realMalas; $('htot').onclick = oldTotal; $('hrem').onclick = () => { go('settings'); $('rtime').scrollIntoView({ block: 'center' }); }; $('hback').onclick = () => { go('settings'); $('bksw').scrollIntoView({ block: 'center' }); };
@@ -414,12 +414,10 @@ function wireSym(id, v, words) { // returns a function that gives the chosen sym
   $(id).onclick = e => { const b = e.target.closest('button'); if (b) { v = b.dataset.s; mark(); } }; mark(); return { get: () => v, mark };
 }
 function editMantra(m) {
-  sheet(`<h2>${m ? 'Edit mantra' : 'Add a mantra'}</h2><label class="fld"><span>Name</span><input class="in hi" id="em-n" maxlength="200" value="${esc(m?.name || '')}"></label><label class="fld"><span>Full words, shown while you chant (optional)</span><textarea class="in hi" id="em-w" maxlength="600" rows="3">${esc(m ? words(m) : '')}</textarea></label><label class="fld"><span>In English letters (optional)</span><textarea class="in" id="em-e" maxlength="600" rows="2">${esc(m ? m.we || m.en || LIB[m.name]?.we || LIB[m.name]?.en || '' : '')}</textarea></label>${symPick('em-y')}
-  <label class="fld"><span>Lifetime goal, in counts</span><input class="in" id="em-t" type="number" inputmode="numeric" min="108" value="${m?.target || 125000}"></label>
-  <label class="fld"><span>Counted before this app, or in another app</span><input class="in" id="em-c" type="number" inputmode="numeric" min="0" value="${m?.carry || 0}"></label><div class="seg" style="margin-top:16px"><button class="b p" id="em-s" style="background:var(--ac)">Save</button>${m && S.meta.mantras.length > 1 ? '<button class="b" id="em-d">Remove from list</button>' : ''}</div>`);
+  sheet(`<h2>${m ? 'Edit mantra' : 'Add a mantra'}</h2><label class="fld"><span>Name</span><input class="in hi" id="em-n" maxlength="200" value="${esc(m?.name || '')}"></label>${lifeHtml('em', m, m?.target ?? 125000)}<label class="fld"><span>Full words, shown while you chant (optional)</span><textarea class="in hi" id="em-w" maxlength="600" rows="3">${esc(m ? words(m) : '')}</textarea></label><label class="fld"><span>In English letters (optional)</span><textarea class="in" id="em-e" maxlength="600" rows="2">${esc(m ? m.we || m.en || LIB[m.name]?.we || LIB[m.name]?.en || '' : '')}</textarea></label>${symPick('em-y')}<div class="seg" style="margin-top:16px"><button class="b p" id="em-s" style="background:var(--ac)">Save</button>${m && S.meta.mantras.length > 1 ? '<button class="b" id="em-d">Remove from list</button>' : ''}${m && taught(m) ? '<button class="b" id="em-v">Teach my voice again</button>' : ''}</div>`); if ($('em-v')) $('em-v').onclick = () => { setMeta(x => x.cur = m.id); teach(m); };
   const ey = wireSym('em-y', SYMBOLS.list[m?.sym] ? m.sym : '', () => [$('em-n').value, $('em-w').value + ' ' + $('em-e').value]); $('em-n').oninput = $('em-w').oninput = $('em-e').oninput = ey.mark;
-  const num = (id, lo, df) => Math.max(lo, Math.round(+$(id).value) || df);
-  $('em-s').onclick = () => { const name = $('em-n').value.trim(); if (!name) { $('em-n').focus(); return; } const v = { name, sym: ey.get(), text: $('em-w').value.trim(), ...(e => e.length > 44 || /\n/.test(e) ? { we: e, en: LIB[name]?.en || e.replace(/\s+/g, ' ').slice(0, 34).replace(/\s+\S*$/, '') + '…' } : { we: '', en: e })($('em-e').value.trim()), target: num('em-t', 108, 125000), carry: Math.min(1e10, num('em-c', 0, 0)) };
+  const num = wireLife('em', m);
+  $('em-s').onclick = () => { const name = $('em-n').value.trim(); if (!name) { $('em-n').focus(); return; } const v = { name, sym: ey.get(), text: $('em-w').value.trim(), ...(e => e.length > 44 || /\n/.test(e) ? { we: e, en: LIB[name]?.en || e.replace(/\s+/g, ' ').slice(0, 34).replace(/\s+\S*$/, '') + '…' } : { we: '', en: e })($('em-e').value.trim()), ...num() };
     setMeta(x => { if (m) Object.assign(x.mantras.find(q => q.id === m.id), v); else { const id = 'm' + Date.now().toString(36); x.mantras.push({ id, goal: 1, ...v }); x.cur = id; } }); closeSheet(); renderAll(); };
   if ($('em-d')) $('em-d').onclick = e => { if (!e.target.dataset.ok) { e.target.dataset.ok = 1; e.target.textContent = 'Tap again to remove'; return; } setMeta(x => { x.mantras = x.mantras.filter(q => q.id !== m.id); x.cur = x.mantras[0].id; }); closeSheet(); renderAll(); };
 }
@@ -437,7 +435,24 @@ function realMalas() {
 // a total from elsewhere, typed as chants or as malas
 const totalPick = (id, v) => `<div class="tot"><input class="in" id="${id}" type="number" inputmode="numeric" min="0" value="${v || ''}" placeholder="0" aria-label="Total so far"><div class="seg" id="${id}-u"><button data-n="1" aria-pressed="true">Chants</button><button data-n="108" aria-pressed="false">Malas</button></div></div><p class="sm dim" id="${id}-t"></p>`;
 const totalOf = id => Math.min(1e10, Math.max(0, Math.round((+$(id).value || 0) * +$(id + '-u').querySelector('[aria-pressed=true]').dataset.n)));
-function wireTotal(id, f) { const show = () => { const n = totalOf(id); $(id + '-t').textContent = f ? f(n) : n ? nf(n) + ' chants, ' + nf(+(n / BEADS).toFixed(1)) + ' malas' : ''; }; $(id).oninput = show; $(id + '-u').onclick = e => { const b = e.target.closest('button'); if (!b) return; $(id + '-u').querySelectorAll('button').forEach(q => q.setAttribute('aria-pressed', q === b)); show(); }; show(); }
+function wireTotal(id, f) {
+  let typed = false; const show = () => { const n = totalOf(id); $(id + '-t').textContent = f ? f(n) : n ? nf(n) + ' chants, ' + nf(+(n / BEADS).toFixed(1)) + ' malas' : ''; };
+  $(id).oninput = () => { typed = true; show(); };
+  $(id + '-u').onclick = e => { const b = e.target.closest('button'), u = $(id + '-u').querySelector('[aria-pressed=true]'); if (!b || b === u) return; if (!typed && +$(id).value) $(id).value = +(totalOf(id) / b.dataset.n).toFixed(2); $(id + '-u').querySelectorAll('button').forEach(q => q.setAttribute('aria-pressed', q === b)); show(); }; show();
+}
+/* the two lifetime numbers, for one mantra or a set. The total is the whole number the person wants to see: what this app has counted is taken off
+   before it is kept as carry, so nothing is counted twice. A goal of 0 means no limit. */
+const GOALS = [125000, 1000000, 10000000], counted = m => m ? life(m) - (m.carry || 0) : 0;
+const lifeHtml = (id, m, target) => `<p class="msg" style="font-weight:600">Lifetime count so far</p>${totalPick(id + '-c', m ? life(m) : 0)}
+  <p class="msg" style="font-weight:600">Lifetime goal, in chants</p><div class="seg" id="${id}-g">${GOALS.map(g => `<button data-g="${g}">${nf(g)}</button>`).join('')}<button data-g="0">No limit</button><button data-g="own">My own</button></div><input class="in" id="${id}-t" type="number" inputmode="numeric" min="1" step="any" value="${target || ''}" aria-label="Lifetime goal, in chants" style="margin-top:8px"><p class="sm dim" id="${id}-gt"></p>`;
+function wireLife(id, m) { // returns a function that gives { target, carry }
+  const was = counted(m), t = $(id + '-t'); let g = m && !m.target ? '0' : GOALS.includes(+t.value) ? t.value : 'own';
+  const val = () => g === '0' ? 0 : g === 'own' ? Math.min(1e13, Math.max(0, Math.round(+t.value || 0))) : +g;
+  const draw = () => { $(id + '-g').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === g)); t.hidden = g !== 'own'; const v = val(); $(id + '-gt').textContent = v ? nf(v) + ' chants, ' + nf(+(v / BEADS).toFixed(1)) + ' malas' : 'Your count just keeps growing.'; };
+  $(id + '-g').onclick = e => { const b = e.target.closest('button'); if (!b) return; g = b.dataset.g; draw(); if (g === 'own') { t.focus(); t.select(); } }; t.oninput = draw; draw();
+  wireTotal(id + '-c', n => n < was ? 'This app has already counted ' + nf(was) + ', so it starts there.' : n ? nf(n) + ' chants, ' + nf(+(n / BEADS).toFixed(1)) + ' malas' : '');
+  return () => ({ target: val(), carry: Math.max(0, totalOf(id + '-c') - was) });
+}
 function oldTotal() { // chants counted elsewhere go into the lifetime number, not into any one day
   const m = cur(); sheet(`<h2>Add a total from another app</h2><p class="hi" data-notr>${esc(nameOf(m))}</p>${totalPick('ot-n', m.carry)}<div class="seg" style="margin-top:16px"><button id="ot-s" style="background:var(--ac);color:var(--acInk);font-weight:600">Save</button></div>`);
   wireTotal('ot-n', n => 'Your lifetime count will be ' + nf(life(m) - (m.carry || 0) + n));
@@ -453,19 +468,21 @@ function showSet() {
 const newId = (() => { let n = 0; return () => 'm' + Date.now().toString(36) + (n++).toString(36); })();
 function editSet(m, d) { // d is the draft while mantras are being picked
   d ||= m ? { ...clone(m), items: live(clone(m)) } : { name: '', items: [], carry: 0, target: 1000000, goal: 1 };
+  const D = { ...(m || d), items: m ? m.items : [], carry: d.carry, target: d.target };
   sheet(`<h2>${m ? 'Edit this list' : 'Several mantras, one count'}</h2><label class="fld"><span>Name of this list</span><input class="in" id="es-n" maxlength="60" placeholder="My daily japa" value="${esc(d.name)}"></label>
   <p class="msg" style="font-weight:600">Mantras, in the order you chant them</p><div id="es-l"></div><div class="seg"><button id="es-a">Add a mantra</button></div>
-  <p class="msg" style="font-weight:600">Total so far, for the whole list</p>${totalPick('es-c', d.carry)}
+  ${lifeHtml('es', D, d.target)}
   <div class="seg" style="margin-top:16px"><button id="es-s" style="background:var(--ac);color:var(--acInk);font-weight:600">Save</button>${m && S.meta.mantras.length > 1 ? '<button id="es-d">Remove this list</button>' : ''}</div><p class="msg" id="es-m" role="status"></p>`);
-  const keepD = () => { d.name = $('es-n').value; d.carry = totalOf('es-c'); };
+  const num = wireLife('es', D);
+  const keepD = () => { d.name = $('es-n').value; Object.assign(d, num()); };
   const list = () => { $('es-l').innerHTML = d.items.map((x, i) => `<div class="it"><span class="hi" data-notr>${i + 1}. ${esc(nameOf(x))}</span><div><button data-a="up" data-i="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button data-a="dn" data-i="${i}" aria-label="Move down" ${i < d.items.length - 1 ? '' : 'disabled'}>↓</button><button data-a="less" data-i="${i}" aria-label="One mala fewer">−</button><span class="q">${x.n} ${x.n === 1 ? 'mala' : 'malas'}</span><button data-a="more" data-i="${i}" aria-label="One mala more">+</button><button data-a="x" data-i="${i}" aria-label="Remove">✕</button></div></div>`).join('') || '<p class="dim sm">No mantras yet.</p>'; const n = d.items.reduce((a, x) => a + x.n, 0); $('es-m').textContent = n ? nf(n) + (n === 1 ? ' mala' : ' malas') + ' a day, ' + nf(n * BEADS) + ' chants' : ''; };
-  list(); wireTotal('es-c');
+  list();
   $('es-l').onclick = e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i, l = d.items, x = l[i]; ({ up: () => l.splice(i - 1, 0, l.splice(i, 1)[0]), dn: () => l.splice(i + 1, 0, l.splice(i, 1)[0]), less: () => { x.n = Math.max(1, x.n - 1); }, more: () => { x.n = Math.min(108, x.n + 1); }, x: () => { l.splice(i, 1); } })[b.dataset.a](); list(); };
   $('es-a').onclick = () => { keepD(); pickMantra(false, x => { if (x) d.items.push({ id: newId(), n: 1, ...x }); editSet(m, d); }); };
   $('es-s').onclick = () => {
     keepD(); if (!d.items.length) { $('es-m').textContent = 'Add at least one mantra.'; return; } d.name = d.name.trim() || T('My daily japa'); unhold(); chosen = null;
     if (m) for (const x of m.items) if (!d.items.some(q => q.id === x.id) && daysOf(x.id).length) { const h = d.items.findIndex(q => q.name === x.name && !daysOf(q.id).length); if (h >= 0) d.items[h].id = x.id; else d.items.push({ ...x, gone: 1 }); }
-    setMeta(x => { if (m) { const q = x.mantras.find(z => z.id === m.id); Object.assign(q, { name: d.name, items: d.items, carry: d.carry }); } else { const id = newId(), only = x.mantras.length === 1 && !life(x.mantras[0]); x.mantras.push({ ...d, id }); if (only) x.mantras.shift(); x.cur = id; } }); closeSheet(); renderAll();
+    setMeta(x => { if (m) { const q = x.mantras.find(z => z.id === m.id); Object.assign(q, { name: d.name, items: d.items, carry: d.carry, target: d.target }); } else { const id = newId(), only = x.mantras.length === 1 && !life(x.mantras[0]); x.mantras.push({ ...d, id }); if (only) x.mantras.shift(); x.cur = id; } }); closeSheet(); renderAll();
   };
   if ($('es-d')) $('es-d').onclick = e => { if (!e.target.dataset.ok) { e.target.dataset.ok = 1; e.target.textContent = 'Tap again to remove'; return; } unhold(); setMeta(x => { x.mantras = x.mantras.filter(q => q.id !== m.id); if (x.cur === m.id) x.cur = x.mantras[0].id; }); closeSheet(); renderAll(); };
 }
@@ -506,7 +523,7 @@ const RESTORED = ['beads', 'ui', 'wall', 'sound', 'vib', 'trad', 'mstyle', 'lang
 const FILE = 'Japa mala backup', DRIVE = 'Google Drive', CAL = 'Google Calendar';
 const backup = () => JSON.stringify({ app: 'japa-mala', v: 1, saved: new Date().toISOString(), days: allDays(), meta: S.meta }, null, 1);
 const word = q => ({ name: String(q.name).slice(0, 200), ...(typeof q.text === 'string' ? { text: q.text.slice(0, 600) } : {}), ...(typeof q.en === 'string' ? { en: q.en.slice(0, 200) } : {}), ...(typeof q.we === 'string' ? { we: q.we.slice(0, 600) } : {}), ...(SYMBOLS.list[q.sym] ? { sym: q.sym } : {}) });
-const clean = q => ({ ...word(q), goal: Math.max(0, +q.goal || 0), sk: q.sk?.days ? { days: +q.sk.days || 0, start: String(q.sk.start).slice(0, 10) } : null, target: +q.target || 125000, carry: Math.max(0, +q.carry || 0) });
+const clean = q => ({ ...word(q), goal: Math.max(0, +q.goal || 0), sk: q.sk?.days ? { days: +q.sk.days || 0, start: String(q.sk.start).slice(0, 10) } : null, target: q.target === 0 ? 0 : +q.target || 125000, carry: Math.max(0, +q.carry || 0) });
 function restore(b) { // never lowers a count: keeps the higher number for each day. Counts follow the mantra's name, because every new install starts with the same id
   if (b?.app !== 'japa-mala' || !b.days || !Array.isArray(b.meta?.mantras) || !b.meta.mantras.length) throw new Error('bad');
   unhold(); chosen = null; const to = {}, used = id => Object.values(get2(id)).some(Boolean); // mantra id in the backup -> id here
@@ -643,12 +660,14 @@ async function openMic(onSound) {
 function closeMic() { const m = mic; mic = null; if (!m) return; m.st?.getTracks().forEach(t => t.stop()); try { m.c?.close(); } catch (e) {} }
 const lvl = db => Math.max(0, Math.min(1, (db + 62) / 45));
 
+// one taught mantra is enough. Rows that are ready have Start, the others Teach
 function voiceSheet(msg) {
-  stopEar(); unhold(); const m = cur(), l = lists(m), left = l.filter(a => !taught(a)); if (!left.length && !msg && !m.items) return listen();
-  if (!m.items && !msg) return teach(l[0]);
-  sheet(`<h2>Count by voice</h2><p class="sm dim">Teach each mantra once. Then press start, put the phone down and chant.</p>${l.map((a, i) => `<div class="opt"><span class="hi" style="padding:12px 0" data-notr>${esc(nameOf(a))}</span><button class="b" data-i="${i}">${taught(a) ? 'Teach again' : 'Teach'}</button></div>`).join('')}<p class="msg" role="status">${msg || ''}</p><div class="seg" style="margin-top:12px"><button id="vs-go" style="background:var(--ac);color:var(--acInk);font-weight:600" ${left.length ? 'disabled' : ''}>Start listening</button></div>`);
-  $('sbox').querySelectorAll('[data-i]').forEach(b => b.onclick = () => teach(l[+b.dataset.i])); $('vs-go').onclick = () => { closeSheet(); listen(); };
+  stopEar(); unhold(); const m = cur(), l = lists(m); if (!m.items) return taught(m) ? listen() : teach(m);
+  sheet(`<h2>Count by voice</h2><p class="sm dim">One mantra is enough to start. Teach the others only if you want to.</p>${l.map((a, i) => `<div class="opt" style="grid-template-columns:minmax(0,1fr) auto auto"><span class="hi" style="padding:12px 0" data-notr>${esc(nameOf(a))}</span><button class="b" data-i="${i}">${taught(a) ? 'Teach again' : 'Teach'}</button>${taught(a) ? `<button class="b" data-go="${i}" style="background:var(--ac);color:var(--acInk);font-weight:600">Start</button>` : ''}</div>`).join('')}<p class="msg" role="status">${msg || ''}</p>`);
+  $('sbox').querySelectorAll('[data-i]').forEach(b => b.onclick = () => teach(l[+b.dataset.i])); $('sbox').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const a = l[+b.dataset.go]; if (act(m).id !== a.id) chosen = { d: today(), id: a.id }; closeSheet(); renderAll(); listen(); });
 }
+// in a list, voice goes only through the mantras it has been taught, unless the person picks another
+function voiceTurn(m) { if (!m.items || chosen?.d === today() && live(m).some(x => x.id === chosen.id) || taught(turn(m))) return; const x = turn(m, live(m).filter(taught)); if (x) chosen = { d: today(), id: x.id }; }
 // the person taps once to begin, then after each chant, so the app knows where each one ends
 function teach(a) {
   let n = -1, got = [], seg = [], busy = false;
@@ -660,19 +679,21 @@ function teach(a) {
     if (n < 0) { busy = true; try { if (!await openMic(x => here() ? bands(x) : closeMic())) return; } catch (e) { if (here()) $('vt-m').textContent = micErr(e); busy = false; return; } if (!here()) return closeMic(); busy = false; n = 0; got = []; seg = []; $('vt-m').textContent = 'Listening. Chant now.'; return label(); }
     if (seg.length < 14) { $('vt-m').textContent = 'I didn\'t hear that one. Chant a little louder, then tap.'; seg = []; return; }
     got.push(seg); seg = []; n++; buzz(20); if (n < TEACH) return label();
-    closeMic(); const p = Voice.learn(got); n = -1; label();
+    const p = Voice.gather(got);
+    if (p.bad && n < TEACH * 2) { $('vt-m').textContent = 'One sounded different. Chant once more, the same way.'; b.textContent = 'Tap after one more chant'; return; }
+    closeMic(); n = -1; label();
     if (p.bad) { $('vt-m').textContent = p.bad === 'short' ? 'That was too quiet to learn from. Move closer to the phone and try again.' : 'Those didn\'t match each other. Chant each one the same way, and tap right after it ends.'; return; }
     prints[a.name] = p; let ok = true; try { localStorage.setItem(VKEY, JSON.stringify(prints)); } catch (e) { ok = false; }
-    const m = cur(), next = lists(m).find(x => !taught(x)); if (next && m.items) return teach(next); if (m.items) return voiceSheet(ok ? 'All your mantras are ready.' : 'Ready for now, but this device had no room to remember it.'); closeSheet(); listen();
+    if (cur().items) return voiceSheet(ok ? 'Ready. Press Start, put the phone down and chant.' : 'Ready for now, but this device had no room to remember it.'); closeSheet(); listen();
   };
 }
 const QUIET = 5 * 60e3; // stops by itself after five minutes without a chant, so the microphone is never left on
 async function listen() {
   go('japa'); const m = cur(), me = ear = { id: m.id, last: Date.now(), t: 0 };
-  const aim = () => { const a = act(); me.a = a.id; me.l = Voice.listener(taught(a), () => { if (ear !== me) return; me.last = Date.now(); count(true); const x = after(); if (x !== me.a) aim(); }, db => { if (++me.t % 6 === 0) $('ear').style.setProperty('--lv', lvl(db).toFixed(2)); }); };
+  const aim = () => { const c = cur(); if (!hold) voiceTurn(c); const i = after(), a = lists(c).find(x => x.id === i) || act(c); me.a = a.id; $('earmsg').textContent = taught(a) ? 'Listening. Chant aloud' : 'Voice hasn\'t learned this mantra. Tap for it'; me.l = !taught(a) ? { feed() {} } : Voice.listener(taught(a), () => { if (ear !== me) return; me.last = Date.now(); count(true); const x = after(); if (x !== me.a) aim(); }, db => { if (++me.t % 6 === 0) $('ear').style.setProperty('--lv', lvl(db).toFixed(2)); }); };
   me.aim = aim; aim(); $('ear').hidden = false; $('v-japa').classList.add('ears'); $('earmsg').textContent = 'Starting';
   try { if (!await openMic(x => { if (ear === me) me.l.feed(x); })) return; } catch (e) { stopEar(); toast(micErr(e)); return; }
-  $('earmsg').textContent = 'Listening. Chant aloud'; try { me.lock = await navigator.wakeLock?.request('screen'); } catch (e) {}
+  aim(); try { me.lock = await navigator.wakeLock?.request('screen'); } catch (e) {}
   me.w = setInterval(() => { if (Date.now() - me.last > QUIET) stopEar('Stopped listening after 5 quiet minutes'); else if (ear === me && cur().id !== me.id) stopEar(); }, 1000);
 }
 // which mantra the next chant belongs to, while a finished mala is still showing
