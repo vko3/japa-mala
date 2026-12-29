@@ -1,0 +1,16 @@
+FAIL stopped: Error: app did not open: --------- beginning of main
+12-29 13:45:37.473  6647  6661 V UiAutomation: Init UiAutomation@1823100[id=6, flags=0]
+12-29 13:45:38.485  6647  6647 W AccessibilityNodeInfoDumper: Fetch time: 1ms
+--------- beginning of system
+12-29 13:44:05.804   498  1891 W ActivityManager: Background start not allowed: service Intent { cmp=com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionExecutorImpl$EmptyService } to com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionExecutorImpl$EmptyService from pid=6379 uid=10145 pkg=com.google.android.apps.messaging startFg?=false
+12-29 13:45:38.486   498  1890 W WindowManager: removeWindowToken: Attempted to remove non-existing token: android.os.Binder@389fca8
+12-29 13:45:38.486  6647  6661 V UiAutomation: Init UiAutomation@1823100[id=-1, flags=0]
+12-29 13:45:38.495  6647  6647 D AndroidRuntime: Shutting down VM
+12-29 13:45:45.433  1199  5209 E WakeLock: GCM_HB_ALARM release without a matched acquire!
+12-29 13:46:00.001   738   738 D KeyguardClockSwitch: Updating clock: 146
+12-29 13:46:01.284   498   498 I JobServiceContext: Client timed out while executing (no jobFinished received), sending onStop: b8502ce #1000/1 com.android.providers.settings/.WriteFallbackSettingsFilesJobService
+12-29 13:46:21.888   498  1811 D WifiNl80211Manager: Scan result ready event
+12-29 13:46:21.888   498  1811 D WifiNative: Scan result ready event
+12-29 13:46:21.902  6188  6438 E libc    : Access den
+PASS no crashes
+1 FAILED
