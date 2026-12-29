@@ -529,6 +529,7 @@ Lunar month style = चंद्र मास की पद्धति
 Purnimanta (North India) = पूर्णिमांत (उत्तर भारत)
 Amanta (Gujarat, Maharashtra, South) = अमांत (गुजरात, महाराष्ट्र, दक्षिण)
 Wallpaper = वॉलपेपर
+Show all wallpapers = सभी वॉलपेपर देखें
 Nature = प्रकृति
 Plain = सादा
 My photo = मेरी फ़ोटो
