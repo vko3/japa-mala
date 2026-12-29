@@ -301,6 +301,27 @@ function skyArc(d, deg, now) {
   <path d="M34 156A146 132 0 0 1 326 156" stroke-width="1.5" opacity=".75"/><path d="M${a}A146 132 0 0 1 ${b}" stroke="var(--ac)" stroke-width="5"/><path d="M8 156H352" stroke-width="1.5"/><path d="M96 166H264M130 174H230M158 182H202" opacity=".4"/></g>
   <g clip-path="url(#skyc)"><g transform="translate(${x} ${y})"><circle r="10" fill="#ffd98c"/><path d="${rays}" stroke="#ffd98c" stroke-width="1.8" stroke-linecap="round"/></g></g>${moonSvg(deg).replace('<svg ', '<svg x="132" y="50" width="96" height="96" ')}</svg>`;
 }
+// an invitation on the panchang page, never a notification: the next big festival and a sankalp of its mantra until that day. One at a time, and it can be put away
+const BIG = { shivaratri: 'Lord Shiva', chaitra: 'Maa Durga', navratri: 'Maa Durga', janma: 'Lord Krishna', diwali: 'Maa Lakshmi', ram: 'Lord Ram', hanuman: 'Hanuman ji', ganesh: 'Lord Ganesh', vasant: 'Maa Saraswati', makar: 'Surya Dev' };
+const daysTo = d => Math.round((Date.parse(d) - Date.parse(today())) / 864e5);
+const nextBig = () => loadFests().filter(v => BIG[v.id] && LIB[v.sug] && daysTo(v.date) >= 0 && daysTo(v.date) <= (v.id === 'shivaratri' ? 40 : 30) && !(S.meta.set.nofest || {})[v.id + v.date]).sort((a, b) => daysTo(a.date) - daysTo(b.date) - (a.id === 'shivaratri' ? 30 : 0) + (b.id === 'shivaratri' ? 30 : 0))[0];
+const takenFor = v => S.meta.mantras.find(m => !m.items && m.name === v.sug && m.sk?.days && P.addDays(m.sk.start, m.sk.days - 1) === v.date && m.sk.start <= today());
+function festCard() {
+  const v = nextBig(); if (!v) return ''; const n = daysTo(v.date), m = takenFor(v), name = nameOf({ name: v.sug });
+  return `<div id="fcard"><h2>${n ? `${n} ${n === 1 ? 'day' : 'days'} to ${v.name}` : `Today is ${v.name}`}</h2><p class="hi">${esc(name)}</p>${m ? `<p class="sm">Your sankalp: day ${skDay(m)} of ${m.sk.days}</p><div class="row"><button class="b" id="fgo">Chant now</button></div>` : `<p class="sm">${n ? `Chant it every day until then, to seek the blessings of ${BIG[v.id]}.` : `Chant it today, to seek the blessings of ${BIG[v.id]}.`}</p><div class="row"><button class="b" id="ftake">${n ? 'Take a sankalp' : 'Chant now'}</button><button class="b q" id="fno">Not now</button></div>`}</div>`;
+}
+function wireFest() {
+  if (!$('fcard')) return; const v = nextBig(), m = takenFor(v), use = f => { setMeta(x => { let q = x.mantras.find(z => !z.items && z.name === v.sug); if (!q) { q = { id: newId(), name: v.sug, goal: 1, target: 125000, carry: 0 }; x.mantras.push(q); } f?.(q); x.cur = q.id; }); chosen = null; renderAll(); go('japa'); };
+  if ($('fno')) $('fno').onclick = () => { setMeta(x => (x.set.nofest ||= {})[v.id + v.date] = 1); renderPanchang(); };
+  if ($('fgo')) $('fgo').onclick = () => use();
+  if ($('ftake')) $('ftake').onclick = () => {
+    const days = daysTo(v.date) + 1; if (days === 1) return use(); const old = S.meta.mantras.find(z => !z.items && z.name === v.sug); let g = 1;
+    sheet(`<h2>Sankalp until ${v.name}</h2><p class="hi" style="font-size:22px;margin:8px 0">${esc(nameOf({ name: v.sug }))}</p><p class="msg" style="font-weight:600">Malas a day</p><div class="seg" id="fs-g">${[1, 3, 5, 7, 11].map(n => `<button data-g="${n}">${n}</button>`).join('')}</div><p class="msg" id="fs-t"></p>${old && skDay(old) ? '<p class="msg">This takes the place of the sankalp you now have for this mantra. Your counts stay.</p>' : ''}<div class="row" style="margin-top:14px"><button class="b p" id="fs-s">Take this sankalp</button></div>`);
+    const draw = () => { $('fs-g').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.g === g)); $('fs-t').textContent = `${days} days from today, ${nf(days * g * BEADS)} chants. The last day is ${v.name}, ${dshort(v.date)}.`; };
+    $('fs-g').onclick = e => { const b = e.target.closest('button'); if (b) { g = +b.dataset.g; draw(); } }; draw();
+    $('fs-s').onclick = () => { closeSheet(); use(q => { q.goal = g; q.sk = { days, start: today() }; }); toast('Sankalp set'); };
+  };
+}
 const folds = new Set(), fold = (id, t) => `<details class="pf" data-f="${id}"${folds.has(id) ? ' open' : ''}><summary>${t}</summary>`; // the main things stay in view, the rest opens with a tap
 function renderPanchang() {
   const c = city(), now = Date.now(), k = pkey || cityNow(), isT = k === cityNow();
@@ -312,7 +333,7 @@ function renderPanchang() {
   const ln = (l, extra) => l.map(x => `<div>${esc(x.name)} <small>until ${tf(x.end, k)}</small></div>`).join('') + (extra || '');
   const now1 = l => [(isT && l.find(x => now < x.end)) || l[0]]; // the one running now; the full list is folded below
   const Q = { Amrit: ['#b7dd8a', 'best'], Shubh: ['#b7dd8a', 'good'], Labh: ['#b7dd8a', 'gain'], Char: ['#f1d489', 'fine for travel'], Rog: ['#e86a52', 'avoid'], Kaal: ['#e86a52', 'avoid'], Udveg: ['#e86a52', 'avoid'] };
-  $('pbody').innerHTML = `${skyArc(d, deg, isT ? now : 0)}<div class="skyt"><span>Sunrise<b>${tf(d.rise)}</b></span><span>Sunset<b>${tf(d.set)}</b></span></div><div id="hero"><p class="t">${ti.hi}</p><p><b>${ti.paksha} ${ti.name}</b> until ${tf(ti.end, k)}</p><p class="dim sm">${mname(d.month)}, Vikram Samvat ${d.vikram}, Shaka ${d.shaka}</p></div>
+  $('pbody').innerHTML = `${skyArc(d, deg, isT ? now : 0)}<div class="skyt"><span>Sunrise<b>${tf(d.rise)}</b></span><span>Sunset<b>${tf(d.set)}</b></span></div><div id="hero"><p class="t">${ti.hi}</p><p><b>${ti.paksha} ${ti.name}</b> until ${tf(ti.end, k)}</p><p class="dim sm">${mname(d.month)}, Vikram Samvat ${d.vikram}, Shaka ${d.shaka}</p></div>${isT ? festCard() : ''}
   <div class="rk ${rk ? 'on' : ''}"><span>Rahu Kaal<small>${rk ? 'Now. ' : ''}Avoid starting new work</small></span><b>${range(d.rahu)}</b></div>
   <dl class="pk"><div><dt>Nakshatra</dt><dd>${ln(now1(d.nakshatra))}</dd></div><div><dt>Yoga</dt><dd>${ln(now1(d.yoga))}</dd></div><div><dt>Karana</dt><dd>${ln(now1(d.karana))}</dd></div><div><dt>Abhijit</dt><dd>${d.abhijit ? range(d.abhijit, k) : 'Not used on Wednesdays'}</dd></div><div><dt>Yamaganda</dt><dd>${range(d.yama)}</dd></div><div><dt>Gulika Kaal</dt><dd>${range(d.gulika)}</dd></div></dl>
   ${fold('day', 'The day at a glance')}<div class="hd"><span></span><span>Avoid new work</span><span>Good time</span></div>
@@ -321,7 +342,7 @@ function renderPanchang() {
   </details>${fold('muh', 'More muhurat')}<dl><div><dt>Brahma</dt><dd>${range(d.brahma, k)}</dd></div><div><dt>Vijaya</dt><dd>${range(d.vijaya, k)}</dd></div><div><dt>Nishita</dt><dd>${range(d.nishita, k)}<br><small>midnight Shiva puja</small></dd></div>${d.bhadra.length ? `<div><dt>Bhadra</dt><dd>${d.bhadra.map(x => range(x, k)).join('<br>')}<br><small>avoid auspicious starts</small></dd></div>` : ''}</dl>
   </details>${fold('sky', 'All timings, sun and moon')}<dl><div><dt>Tithi</dt><dd>${ln(d.tithi.map(x => ({ ...x, name: x.paksha + ' ' + x.name })))}</dd></div><div><dt>Nakshatra</dt><dd>${ln(d.nakshatra)}</dd></div><div><dt>Yoga</dt><dd>${ln(d.yoga)}</dd></div><div><dt>Karana</dt><dd>${ln(d.karana)}</dd></div><div><dt>${hindi() ? 'सूर्य' : 'Sun'}</dt><dd>${tf(d.rise)} to ${tf(d.set)}<br><small>in ${d.sunSign}</small></dd></div><div><dt>Moon</dt><dd>Rises ${d.moonrise ? tf(d.moonrise) : 'not today'}, sets ${d.moonset ? tf(d.moonset) : 'not today'}<br><small>in ${d.moonSign}</small></dd></div></dl>
   </details>${fold('cho', 'Choghadiya')}<div class="seg"><button data-ch="0" aria-pressed="${!chNight}">Day</button><button data-ch="1" aria-pressed="${chNight}">Night</button></div>${d.chog.filter(x => x.night === chNight).map(x => `<div class="ch ${isT && now >= x.start && now < x.end ? 'on' : ''}" style="--q:${Q[x.name][0]}"><span>${x.name} <span class="dim sm">${Q[x.name][1]}</span></span><span>${range(x)}</span></div>`).join('')}</details>`;
-  $('pbody').querySelectorAll('details').forEach(e => e.ontoggle = () => { e.open ? folds.add(e.dataset.f) : folds.delete(e.dataset.f); });
+  wireFest(); $('pbody').querySelectorAll('details').forEach(e => e.ontoggle = () => { e.open ? folds.add(e.dataset.f) : folds.delete(e.dataset.f); });
   $('pbody').querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { chNight = b.dataset.ch === '1'; renderPanchang(); });
 }
 const step = n => { pkey = P.addDays(pkey || cityNow(), n); if (pkey === cityNow()) pkey = null; renderPanchang(); };

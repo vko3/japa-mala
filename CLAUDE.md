@@ -59,6 +59,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 - Portrait only on Android. The main screen must fit without scrolling from 320x515 up, in both languages. Short screens shrink the mala.
 - The owner wants this screen calm: only the mantra (once, in one language), the mala, malas today and lifetime, Undo, Voice and a menu (Diya, Reset). Do not add things to it. Panchang on home is off unless turned on in Settings (`homep`).
 - Panchang: Rahu Kaal in a soft box, the five main things as they are now, the rest folded. It opens with one thin gold line from sunrise to sunset (`skyArc`): the sun where it is now, Rahu Kaal marked, the real moon. The owner found zodiac wheels and busy scenes too heavy, so keep it this simple.
+- Panchang page: when a big festival is within 30 days (Maha Shivaratri 40, and it goes first), one card invites to a sankalp of its mantra until that day (`festCard`, list `BIG`). Never a notification. "Not now" puts it away for that festival. See test/festival-sankalp.py.
 - Tapping the mantra shows the other language and the meaning. The arrow under it opens the lists. Long mantras show their full words in place of the name, except on short phones.
 - After 5 finger or voice counts everything but the mala, count and mantra fades (class `calm`). A tap beside the mala, a minute's pause or a finished sankalp brings it back, and that tap never presses a button.
 - Letters follow the phone's own letter size up to 1.5 times (MainActivity.onResume). `letters()` in app.js then sets the class `big`.
