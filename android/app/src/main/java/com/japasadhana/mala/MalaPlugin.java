@@ -236,9 +236,9 @@ public class MalaPlugin extends Plugin {
                 .put("notify", n.areNotificationsEnabled())
                 // the app plays the shankh by itself in that category, so only a category turned off matters there
                 .put("channel", ch == null || (still(ch) ? ch.getImportance() != NotificationManager.IMPORTANCE_NONE : ch.getImportance() >= NotificationManager.IMPORTANCE_DEFAULT && ch.getSound() != null))
-                .put("own", ch != null && Conch.CHANNEL.equals(ch.getId()))
+                .put("own", ch != null && Conch.sound(ch.getId()) != 0)
                 .put("alarm", Build.VERSION.SDK_INT < Build.VERSION_CODES.S || c.getSystemService(AlarmManager.class).canScheduleExactAlarms())
-                .put("quiet", a.getRingerMode() != AudioManager.RINGER_MODE_NORMAL || a.getStreamVolume(ch != null && Conch.CHANNEL.equals(ch.getId()) ? AudioManager.STREAM_ALARM : AudioManager.STREAM_NOTIFICATION) == 0)
+                .put("quiet", a.getRingerMode() != AudioManager.RINGER_MODE_NORMAL || a.getStreamVolume(ch != null && Conch.sound(ch.getId()) != 0 ? AudioManager.STREAM_ALARM : AudioManager.STREAM_NOTIFICATION) == 0)
                 .put("dnd", filter != NotificationManager.INTERRUPTION_FILTER_ALL && filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN)
                 .put("free", c.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(c.getPackageName()))
                 .put("strict", strict)
@@ -251,13 +251,13 @@ public class MalaPlugin extends Plugin {
     }
 
     private static boolean still(NotificationChannel ch) {
-        return ch.getId().equals(Conch.CHANNEL) || ch.getId().equals("japa-still");
+        return Conch.sound(ch.getId()) != 0 || ch.getId().equals("japa-still");
     }
 
     /** A category that shows and vibrates but has no sound. The reminder library can only make ones with a sound. */
     @PluginMethod
     public void category(PluginCall call) {
-        NotificationChannel ch = new NotificationChannel(call.getString("id", Conch.CHANNEL), call.getString("name", "Reminders"), NotificationManager.IMPORTANCE_HIGH);
+        NotificationChannel ch = new NotificationChannel(call.getString("id", "japa-still"), call.getString("name", "Reminders"), NotificationManager.IMPORTANCE_HIGH);
         ch.setSound(null, null);
         ch.enableVibration(true);
         ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
@@ -273,8 +273,8 @@ public class MalaPlugin extends Plugin {
         Context c = getContext();
         AudioManager a = c.getSystemService(AudioManager.class);
         NotificationChannel ch = c.getSystemService(NotificationManager.class).getNotificationChannel(call.getString("channel", ""));
-        if (ch != null && Conch.CHANNEL.equals(ch.getId())) {
-            boolean ok = Conch.may(c) && Conch.play(c, () -> {});
+        if (ch != null && Conch.sound(ch.getId()) != 0) {
+            boolean ok = Conch.may(c) && Conch.play(c, Conch.sound(ch.getId()), () -> {});
             call.resolve(
                 new JSObject()
                     .put("sound", true)

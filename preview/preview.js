@@ -19,7 +19,7 @@
   }
   for (const id of ['rtime', 'etime']) el(id).addEventListener('change', () => { show(); if (el(id).value) savedNote(id); });
   el('rdays').addEventListener('click', show); document.querySelector('nav [data-v=settings]').addEventListener('click', show);
-  el('rplay').onclick = () => { el('hconch').click(); el('rtm').textContent = 'This is the conch. On the phone it plays at the notification volume.'; };
+  el('rplay').onclick = () => { const k = S.meta.set.nsound; if (k === 'conch' || k === 'bell') el('hconch').click(); el('rtm').textContent = k === 'phone' ? 'On the phone, this plays the phone\'s own sound.' : k === 'none' ? 'You chose no sound, so reminders only vibrate.' : 'On the phone it plays at the alarm volume.'; };
   el('rtest').onclick = () => { el('rtm').textContent = 'On the phone, a test reminder comes 1 minute after you press this.'; };
   el('rbat').onclick = () => { el('rtm').textContent = 'On the phone, this opens the battery page for the app.'; };
   el('rchk').innerHTML = '<p class="sm dim msg">On the phone, anything that could stop a reminder shows here, with a Fix button.</p>';

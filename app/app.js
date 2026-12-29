@@ -84,7 +84,7 @@ const buzz = p => { if (S.meta.set.vib === '1') try { navigator.vibrate?.(p); } 
 /* ---------- mala ---------- */
 const AT = [...Array(BEADS)].map((_, i) => { const a = Math.PI / 2 + (i + 1) * 2 * Math.PI / (BEADS + 1); return [180 + 158 * Math.cos(a), 172 + 158 * Math.sin(a), (i + 1) % 27 ? 4.7 : 6.2, (a * 180 / Math.PI + 90) % 360]; });
 const spot = ([x, y, r, a], k = 1) => `transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)}) scale(${(r * k / 10).toFixed(3)})"`;
-$('mala').innerHTML = `<defs><radialGradient id="dg" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="var(--d1)"/><stop offset="1" stop-color="var(--d2)"/></radialGradient><g id="bdefs"></g></defs><circle cx="180" cy="172" r="140" fill="url(#dg)"/><circle cx="180" cy="172" r="158" fill="none" stroke="var(--thread)" stroke-width="1.6"/><g id="mbeads"></g><path d="M180 338V352" stroke="var(--thread)" stroke-width="4"/><path d="M172 352H188L193 398Q180 404 167 398Z" fill="var(--thread)"/><path d="M174 360L171 398M180 358V400M186 360L189 398" stroke="rgba(0,0,0,.3)" stroke-width="1.2"/><rect x="171" y="349" width="18" height="6" rx="3" fill="#d8a53a" stroke="rgba(0,0,0,.35)"/><g id="guru"></g><g id="sym"></g><text class="n" x="180" y="237" id="cnt">0</text><text class="u" x="180" y="265" id="cntu">of 108</text><g id="curb"></g>`;
+$('mala').innerHTML = `<defs><radialGradient id="dg" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="var(--d1)"/><stop offset="1" stop-color="var(--d2)"/></radialGradient><radialGradient id="gg1"><stop offset="0" stop-color="#fff6d0"/><stop offset=".3" stop-color="#ffd36b" stop-opacity=".9"/><stop offset=".62" stop-color="#ffab3d" stop-opacity=".35"/><stop offset="1" stop-color="#ffab3d" stop-opacity="0"/></radialGradient><g id="bdefs"></g></defs><circle cx="180" cy="172" r="140" fill="url(#dg)"/><circle cx="180" cy="172" r="158" fill="none" stroke="var(--thread)" stroke-width="1.6"/><g id="mbeads"></g><path d="M180 338V352" stroke="var(--thread)" stroke-width="4"/><path d="M172 352H188L193 398Q180 404 167 398Z" fill="var(--thread)"/><path d="M174 360L171 398M180 358V400M186 360L189 398" stroke="rgba(0,0,0,.3)" stroke-width="1.2"/><rect x="171" y="349" width="18" height="6" rx="3" fill="#d8a53a" stroke="rgba(0,0,0,.35)"/><circle id="gglow" cx="180" cy="330" r="42" fill="url(#gg1)"/><g id="guru"></g><g id="sym"></g><text class="n" x="180" y="237" id="cnt">0</text><text class="u" x="180" y="265" id="cntu">of 108</text><g id="curb"></g>`;
 let beads = [], beadKind = '';
 const kindOf = a => { const k = S.meta.set.beads; return k === 'plain' || BEADS_.list[k] ? k : BEADS_.of(symOf(a)); };
 function renderBeads(a) {
@@ -100,7 +100,7 @@ function drawBeads(b) { // only beads that change are touched, so fast tapping s
   lastB = b; const p = AT[b - 1]; $('curb').innerHTML = !b ? '' : plain ? `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="7" fill="var(--lit)" stroke="var(--ac)" stroke-width="2.6"/>` : `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="12.500" fill="rgba(0,0,0,.45)"/><g ${spot(p, 10.6 / p[2])}><use href="#bd1" x="-11" y="-11" width="22" height="22"/></g>`;
 }
 // beads run from the last "start the round again"; a finished mala shows full for a moment, then goes back to 0
-let full = 0, fullT;
+let full = 0, fullT, glow = '';
 const offs = m => { const o = S.meta.set.off?.[m.id]; return o && o.d === today() ? o.n : 0; };
 // rounds finished today for one mantra, and which mantra of a set comes next: the first one that is behind, unless the person picked another
 const rounds = m => { const t = get(m.id, today()), o = offs(m); return t < o ? Math.floor(t / BEADS) : Math.floor(o / BEADS) + Math.floor((t - o) / BEADS); };
@@ -125,7 +125,7 @@ function renderName() { // the mantra being chanted, and in a set where it sits
 function renderCount() {
   const m = cur(), a = act(m), t = got(m, today()), b = full ? BEADS : pos(a), malas = malasDone(m), k = skDay(m), n = want(m);
   if (m.items && shown !== a.id + rounds(a)) renderName();
-  drawBeads(b);
+  drawBeads(b); if (glow && !full && (b || glow !== m.id)) { glow = ''; $('mala').classList.remove('done'); }
   $('cnt').textContent = b; $('cntu').textContent = b === BEADS ? 'mala complete' : 'of 108';
   $('n-today').textContent = nf(t);
   $('n-goal').textContent = n ? malas + ' of ' + n : malas; $('n-gl').textContent = (n ? 'malas' : 'malas, all day') + (k ? ', day ' + k + ' of ' + m.sk.days : ' today').replace(n ? '' : ' today', ''); $('n-life').textContent = nf(life(m));
@@ -134,7 +134,8 @@ function renderCount() {
 function unhold() { clearTimeout(fullT); const moved = hold; full = 0; hold = null; if (moved) renderName(); }
 function count(byVoice) { // by voice there is no bead tick, because the microphone would hear it
   if (ear) ear.last = Date.now(); unhold(); const m = cur(), a = act(m), before = malasDone(m); add(a.id, today(), 1); trail.push(a.id); if (trail.length > 500) trail.shift(); const r = malasDone(m), done = pos(a) === 0;
-  if (done) { full = 1; if (m.items) { hold = a.id; if (chosen?.id === a.id) chosen = null; if (ear) voiceTurn(m); } fullT = setTimeout(() => { const was = hold; unhold(); renderCount(); if (was) { const x = act(m); if (x.id !== was && r !== want(m)) toast(nameOf(x)); } }, 1500); } renderCount();
+  if (done) { full = 1; $('mala').classList.add('done'); glow = m.id; // the guru bead glows until the next chant, an undo or another mantra
+    if (m.items) { hold = a.id; if (chosen?.id === a.id) chosen = null; if (ear) voiceTurn(m); } fullT = setTimeout(() => { const was = hold; unhold(); renderCount(); if (was) { const x = act(m); if (x.id !== was && r !== want(m)) toast(nameOf(x)); } }, 1500); } renderCount();
   if (need(m) && r > before && r === want(m)) { const n = streak(); calm(false); toast('Today\'s sankalp is complete' + (n > 1 ? '. ' + n + ' days in a row' : '')); }
   if (done) { sound(true); buzz([90, 60, 160]); } else { if (!byVoice && !ear) sound(false); buzz(14); }
 }
@@ -745,7 +746,7 @@ $('rics').onclick = () => {
 for (const e of document.querySelectorAll('[data-conch]')) e.hidden = !CONCH;
 $('hconch').onclick = async e => {
   const b = e.currentTarget; b.disabled = true;
-  try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); await ac.resume(); const a = await ac.decodeAudioData(Uint8Array.from(atob(CONCH), c => c.charCodeAt(0)).buffer), o = ac.createBufferSource(); o.buffer = a; o.connect(ac.destination); o.onended = () => { b.disabled = false; }; o.start(); $('rmsg').textContent = ''; }
+  try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); await ac.resume(); const a = await ac.decodeAudioData(Uint8Array.from(atob(S.meta.set.nsound === 'bell' ? BELL : CONCH), c => c.charCodeAt(0)).buffer), o = ac.createBufferSource(); o.buffer = a; o.connect(ac.destination); o.onended = () => { b.disabled = false; }; o.start(); $('rmsg').textContent = ''; }
   catch (x) { b.disabled = false; $('rmsg').textContent = 'The conch couldn\'t play here. Check that sound is on.'; }
 };
 $('rfe').onclick = e => NATIVE?.festivals(API, e.currentTarget);

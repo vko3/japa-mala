@@ -34,11 +34,11 @@
   const allowed = async ask => { let p = await Notify.checkPermissions(); if (p.display !== 'granted' && ask) p = await Notify.requestPermissions(); return p.display === 'granted'; };
   // Android fixes a channel's sound when it is made, so the conch and the phone's own sound each have a channel
   const channel = async () => {
-    const want = api.S.meta.set.nsound, conch = !!window.CONCH && want !== 'phone' && want !== 'none', id = want === 'none' ? 'japa-still' : !conch ? 'japa-2' : await canExact() ? 'japa-shankh' : 'japa-conch-2';
+    const want = api.S.meta.set.nsound, bell = want === 'bell' && !!window.BELL, ours = bell || (!!window.CONCH && want !== 'phone' && want !== 'none'), id = want === 'none' ? 'japa-still' : !ours ? 'japa-2' : await canExact() ? (bell ? 'japa-bell' : 'japa-shankh') : bell ? 'japa-bell-2' : 'japa-conch-2', name = tr(want === 'none' ? 'Reminders without sound' : bell ? 'Reminders with a temple bell' : ours ? 'Reminders with conch' : 'Reminders with your phone\'s sound');
     if (!channel.tidy) { channel.tidy = true; for (const old of ['japa-conch', 'japa']) await Notify.deleteChannel({ id: old }).catch(() => {}); } // made without vibration, and a channel can't be changed later
     // with the alarm permission the app plays the shankh by itself, so a phone that starts new apps on silent (Oppo) can't mute it. Without it, the notification brings the sound
-    if (id === 'japa-shankh' || id === 'japa-still') { await Mala.category({ id, name: tr(id === 'japa-still' ? 'Reminders without sound' : 'Reminders with conch') }); return id; }
-    await Notify.createChannel({ id, name: tr(conch ? 'Reminders with conch' : 'Reminders with your phone\'s sound'), importance: 4, visibility: 1, vibration: true, ...(conch ? { sound: 'conch.mp3' } : {}) }); return id;
+    if (/^japa-(shankh|bell|still)$/.test(id)) { await Mala.category({ id, name }); return id; }
+    await Notify.createChannel({ id, name, importance: 4, visibility: 1, vibration: true, ...(ours ? { sound: bell ? 'bell.mp3' : 'conch.mp3' } : {}) }); return id;
   };
   const drop = ids => Notify.cancel({ notifications: ids.map(id => ({ id })) });
   const ekIds = Array.from({ length: EKN }, (_, i) => EK + i);
@@ -202,7 +202,7 @@
       await canExact(); const s = api.S.meta.set, key = keyOf();
       if (key === last || (!s.nDaily && !s.nEve && !s.nEk && !s.nFe)) return;
       if (!await allowed(false)) return; if (s.nDaily) await setDaily(false); if (s.nEve) await setEvening(false); if (s.nEk) await setEkadashi(); if (s.nFe) await setFestivals(); last = key;
-      const now = await channel(); for (const old of ['japa-shankh', 'japa-conch-2', 'japa-2', 'japa-still']) if (old !== now) await Notify.deleteChannel({ id: old }).catch(() => {}); // only the one in use shows in the phone's settings
+      const now = await channel(); for (const old of ['japa-shankh', 'japa-bell', 'japa-conch-2', 'japa-bell-2', 'japa-2', 'japa-still']) if (old !== now) await Notify.deleteChannel({ id: old }).catch(() => {}); // only the one in use shows in the phone's settings
     }).catch(() => {});
   }
   App.addListener('backButton', () => { if (!api || !api.back()) App.minimizeApp(); });
