@@ -239,6 +239,9 @@ public class MalaPlugin extends Plugin {
                 .put("dnd", filter != NotificationManager.INTERRUPTION_FILTER_ALL && filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN)
                 .put("free", c.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(c.getPackageName()))
                 .put("strict", strict)
+                // ColorOS (Oppo, realme, OnePlus) has its own "Set as silent" switch for each app, and new apps can start with it on. Android's own answers may still say all is well
+                .put("oppo", (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase(Locale.ROOT).matches(".*(oppo|realme|oneplus).*"))
+                .put("muted", (n.getImportance() >= 0 && n.getImportance() < NotificationManager.IMPORTANCE_DEFAULT) || (ch != null && !ch.shouldVibrate()))
                 // the person or the phone has stopped this app in the background: then Android holds back every alarm
                 .put("held", Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && c.getSystemService(ActivityManager.class).isBackgroundRestricted())
         );

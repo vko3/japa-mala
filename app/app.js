@@ -663,6 +663,12 @@ function nextRing(t, eve) {
 // under each switch: on or off, when it rings next, and in amber what stands in the way
 let guarded = null;
 const HELD = 'The phone stops this app in the background, so reminders may not come.';
+// Oppo, realme and OnePlus can start a new app with their own "Set as silent" switch on, and Android does not tell. Said until the person has heard a test
+const SILENT = 'This phone can keep a new app silent. Tap Fix and turn off "Set as silent".', heard = () => { try { return localStorage.getItem('japa.heard') === '1'; } catch (e) { return false; } }, hear = v => { try { localStorage.setItem('japa.heard', v); } catch (e) {} };
+function askSilent() {
+  hear('0'); sheet('<h2>One more step</h2><p class="msg">This phone can keep a new app silent, so a reminder comes without sound.</p><p class="msg">Tap the button, turn off "Set as silent" for Japa Mala, then come back here.</p><div class="row"><button class="b p" id="xsi">Open notification settings</button></div>');
+  $('xsi').onclick = () => { closeSheet(); openFix('notify'); };
+}
 const LATE = 'Alarms are not allowed, so it can come up to an hour late.';
 let alarmAsked = false; // once per opening when a time is changed, always when a switch is turned on
 function askAlarm(quiet) {
@@ -685,7 +691,7 @@ function savedNote(id) {
 function lastCame(l) {
   const o = S.meta.set, n = (l || []).filter(x => x.id >= 1000 && x.id <= 3000).sort((a, b) => b.at - a.at)[0]; let r = null; try { r = JSON.parse(localStorage.getItem('japa.last')); } catch (e) {}
   if (n && n.at !== r?.at) {
-    const d = new Date(n.at), t = (n.id < 2000 ? o.rtime || '06:00' : o.etime || '20:00').split(':').map(Number), due = n.id === 3000 ? +localStorage.getItem('japa.testat') : new Date(d.getFullYear(), d.getMonth(), d.getDate(), t[0], t[1]).getTime(), late = Math.floor((n.at - due) / 6e4);
+    const d = new Date(n.at), t = (n.id < 2000 ? o.rtime || '06:00' : o.etime || '20:00').split(':').map(Number), due = n.id === 3000 ? +localStorage.getItem('japa.testat') : new Date(d.getFullYear(), d.getMonth(), d.getDate(), t[0], t[1]).getTime(), gap = n.at - due, late = gap > -5000 ? Math.max(0, Math.floor(gap / 6e4)) : -1;
     r = { at: n.at, late: due && late >= 0 && late < 180 ? late : -1 }; try { localStorage.setItem('japa.last', JSON.stringify(r)); } catch (e) {}
   }
   $('rlast').textContent = !r ? '' : 'Last reminder came: ' + (dkey(new Date(r.at)) === today() ? 'today' : dshort(dkey(new Date(r.at)))) + ', ' + clock(new Date(r.at)) + (r.late < 0 ? '' : r.late < 1 ? ', on time' : ', ' + r.late + (r.late === 1 ? ' minute late' : ' minutes late'));
@@ -693,7 +699,7 @@ function lastCame(l) {
 async function renderGuard() {
   if (!NATIVE || !$('rchk')) return; let g; try { g = await NATIVE.guard(); } catch (e) { return; } guarded = g; renderNext(); lastCame(g.came);
   const seen = localStorage.getItem('japa.batt'), l = [
-    !g.notify && ['notify', 'Notifications are off for this app.'], g.notify && !g.channel && ['channel', 'The reminder notification is off or silent.'], g.held && ['app', HELD + ' Tap Fix, open the battery page, then allow background use.'], !g.alarm && ['alarm', LATE],
+    !g.notify && ['notify', 'Notifications are off for this app.'], g.notify && !g.channel && ['channel', 'The reminder notification is off or silent.'], g.notify && g.channel && g.oppo && (g.muted || !heard()) && ['notify', SILENT], g.held && ['app', HELD + ' Tap Fix, open the battery page, then allow background use.'], !g.alarm && ['alarm', LATE],
     g.quiet && ['sound', 'The phone is on silent or vibrate, or its notification volume is zero, so reminders come without sound.'], g.dnd && ['sound', 'Do Not Disturb is on.'], g.bt && ['sound', 'A Bluetooth device is connected, so the sound may play there and not on the phone.'], g.strict && !g.free && !g.held && !seen && ['app', 'This phone may stop reminders to save battery. Tap Fix, open Battery usage, then allow background activity. Allow auto launch too, if you see it.'] ].filter(Boolean);
   const h = l.map(x => `<div class="chk"><span>${x[1]}</span><button class="b" data-fix="${x[0]}">Fix</button></div>`).join('') || '<p class="sm dim msg">Notifications, sound and alarms are allowed on this phone.</p>'; if ($('rchk').dataset.h !== h) { $('rchk').dataset.h = h; $('rchk').innerHTML = h; }
 }
@@ -702,7 +708,9 @@ $('rchk').onclick = e => { const b = e.target.closest('[data-fix]'); if (b) open
 $('rplay').onclick = async () => {
   if (!NATIVE) return; let r; try { r = await NATIVE.play(); } catch (e) { r = {}; } $('rtm').textContent = !r.sound ? 'The reminder has no sound on this phone. Check it in the list below.' : r.quiet ? 'The phone is on silent or vibrate, so you hear nothing. Turn the ringer on.' : !r.volume ? 'The notification volume is zero. Press a volume key and turn it up.' : `Played at notification volume ${r.volume} of ${r.max}. If it was too soft, turn that volume up.`; renderGuard();
 };
-$('rtest').onclick = e => NATIVE?.test(API, e.currentTarget);
+$('rtest').onclick = e => { $('rhear').hidden = true; NATIVE?.test(API, e.currentTarget); };
+$('rhy').onclick = () => { hear('1'); $('rhear').hidden = true; $('rtm').textContent = 'Good. Your reminders will sound like that.'; renderGuard(); };
+$('rhn').onclick = () => { hear('0'); $('rhear').hidden = true; if (guarded?.oppo) { $('rtm').textContent = SILENT; askSilent(); } else $('rtm').textContent = 'Check the sound in the list below. If nothing is listed there, turn up the notification volume and send the test again.'; renderGuard(); };
 const rrule = () => rdays() === '1111111' ? 'FREQ=DAILY' : 'FREQ=WEEKLY;BYDAY=' + ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'].filter((_, i) => rdays()[i] === '1').join(',');
 const CALTXT = ['Ready to connect to the divine?', 'Spend a few moments in bliss.'];
 const plus15 = (d, t) => new Date(Date.parse(d + 'T' + t + ':00Z') + 9e5).toISOString().slice(0, 19);
@@ -829,7 +837,7 @@ $('ui').onchange = () => pickLang($('ui').value);
 function pickLang(v) { setMeta(m => m.set.ui = v); renderAll(); if (tab === 'settings') draw.settings(); tick(); }
 function renderAll() { setLang(); if (hold && !act().items && act().id !== hold) hold = null; applyWall(); renderName(); renderSettings(); if (tab !== 'settings') draw[tab](); }
 // what the Android layer may use
-const API = { S, T, backup, bkDone, bkSet: v => { bkOn = v; renderSettings(); }, act, live, got, want, malasDone, symOf, wall: () => getComputedStyle(document.documentElement), P, upcomingAll: upcoming, setMeta, today, planned, rdays, daysText, at12, renderNext, renderGuard, askAlarm, doneToday, streak, cur, nameOf, city, upcoming, vdate, parTxt, dshort, addDays: P.addDays, renderSettings, msg: t => toast(t), nextRing, back: () => { if (!$('sheet').hidden) closeSheet(); else if (!$('diya').hidden) $('dx').click(); else if ($('app').classList.contains('focus')) focus(false); else if ($('app').classList.contains('calm')) calm(false); else if (tab !== 'japa') go('japa'); else return false; return true; } };
+const API = { S, T, backup, bkDone, bkSet: v => { bkOn = v; renderSettings(); }, act, live, got, want, malasDone, symOf, wall: () => getComputedStyle(document.documentElement), P, upcomingAll: upcoming, setMeta, today, planned, rdays, daysText, at12, renderNext, renderGuard, askAlarm, askSilent, heard, doneToday, streak, cur, nameOf, city, upcoming, vdate, parTxt, dshort, addDays: P.addDays, renderSettings, msg: t => toast(t), nextRing, back: () => { if (!$('sheet').hidden) closeSheet(); else if (!$('diya').hidden) $('dx').click(); else if ($('app').classList.contains('focus')) focus(false); else if ($('app').classList.contains('calm')) calm(false); else if (tab !== 'japa') go('japa'); else return false; return true; } };
 $('about').onclick = () => sheet($('about-t').innerHTML); $('privacy').onclick = () => sheet($('privacy-t').innerHTML);
 renderAll(); setTimeout(tick, 30); setInterval(tick, 30000); connect();
 window.claude?.hot?.snapshot?.(() => ({ tab }));

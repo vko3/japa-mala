@@ -139,19 +139,23 @@
   const labels = () => { switches(); for (const [b, , k] of SWITCH) el(b).setAttribute('aria-checked', !!api.S.meta.set[k]); api.renderNext(); };
   const press = async (btn, f) => { btn.disabled = true; try { await f(); } catch (e) { api.msg('That reminder couldn\'t be set. Check that notifications are allowed for this app in your phone\'s settings.'); } btn.disabled = false; labels(); api.renderNext(); api.renderGuard(); };
 
+  // Oppo's own "Set as silent" switch: asked about once when a reminder is turned on, after the alarm permission if that was missing too
+  let silentNext = false;
+  const silent = async () => { silentNext = false; let done = true; try { done = api.heard() || localStorage.getItem('japa.silent'); } catch (e) {} if (done) return; const g = await NATIVE.guard().catch(() => ({})); if (!g.oppo) return; try { localStorage.setItem('japa.silent', '1'); } catch (e) {} api.askSilent(); };
+
   // reminder changes run one after another, so an update and a press never set the same alarm twice
   const inTurn = f => { const r = chain.then(f); chain = r.catch(() => {}); return r; };
   async function toggle(a, key, base, set, off, on) {
     if (a.S.meta.set[key]) { a.setMeta(m => m.set[key] = 0); await inTurn(() => drop(ids(base))); a.msg(off); return; }
     if (!await allowed(true)) { a.msg('Notifications are off for this app. Turn them on in your phone\'s settings, then try again.'); return; }
-    await canExact(); await inTurn(() => set(true)); a.setMeta(m => m.set[key] = 1); last = keyOf(); a.msg(on()); if (!exact) a.askAlarm();
+    await canExact(); await inTurn(() => set(true)); a.setMeta(m => m.set[key] = 1); last = keyOf(); a.msg(on()); if (!exact) { a.askAlarm(); silentNext = true; } else await silent();
   }
 
   // after a test: did the phone let it through? A record that is still kept but was never shown means the phone held it back
   async function tested() {
     let due = 0; try { due = +localStorage.getItem('japa.test'); } catch (e) {} if (!due || Date.now() < due + 4000) return;
     const has = l => l.notifications.some(n => +n.id === TEST); let came = true; try { came = has(await Notify.getDeliveredNotifications()) || !has(await Notify.getPending()); } catch (e) {}
-    try { localStorage.removeItem('japa.test'); } catch (e) {} document.getElementById('rtm').textContent = came ? 'The test arrived. If you heard nothing, check the sound below.' : 'The test did not arrive. Your phone held it back. Check the list below, then try again.'; api.renderGuard();
+    try { localStorage.removeItem('japa.test'); } catch (e) {} document.getElementById('rtm').textContent = came ? 'The test arrived. Did you hear it?' : 'The test did not arrive. Your phone held it back. Check the list below, then try again.'; document.getElementById('rhear').hidden = !came; api.renderGuard();
     if (!came) try { localStorage.removeItem('japa.batt'); } catch (e) {}
   }
 
@@ -200,5 +204,5 @@
     }).catch(() => {});
   }
   App.addListener('backButton', () => { if (!api || !api.back()) App.minimizeApp(); });
-  App.addListener('appStateChange', e => { refresh(); if (!e.isActive) save(); else if (api) { api.renderNext(); api.renderGuard(); tested(); } widget().catch(() => {}); });
+  App.addListener('appStateChange', e => { refresh(); if (!e.isActive) save(); else if (api) { api.renderNext(); api.renderGuard(); tested(); if (silentNext) canExact().then(y => y && silent()); } widget().catch(() => {}); });
 })();
