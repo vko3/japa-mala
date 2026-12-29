@@ -21,6 +21,7 @@ main{position:relative;flex:1;min-height:0}
 .view{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:max(16px,env(safe-area-inset-top)) 16px 28px}
 #app:not([data-tab=japa])::before{content:"";position:absolute;inset:0 0 auto;height:env(safe-area-inset-top);z-index:3;background:var(--bg)}/* pages scroll under the clock, so it gets its own band */
 .view:not(#v-japa){background:color-mix(in srgb,var(--bg) 96%,transparent)}
+#diya:not(.lit) #dlit{display:none}#diya:not(.lit) #dart{padding-top:10px}
 </style></head>
 <body><div id="app"><div id="wall"></div><main>
 
