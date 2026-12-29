@@ -100,6 +100,18 @@ async function ring2() { // when the phone gets in the way
   ok('installs over test 3', /Success/.test(sh('adb install -r ' + APK))); log('     alarms right after the update, app not opened: ' + exacts()); await settings(); await wait(3000); ok('both reminders are still on', await isOn('#rday') && await isOn('#reve'), await T('#nday') + await T('#neve')); log('     after opening it: ' + exacts() + ', ' + await T('#nday')); ok('and it says alarms are not allowed', /an hour late/.test(await T('#nday')), await T('#nday')); const ch = adb('dumpsys notification').split('\n').filter(l => /mId='japa/.test(l)).join(' '); ok('the new category has sound and vibration', /japa-conch-2/.test(ch) && !/mId='japa-conch'[^\n]*mDeleted=false/.test(ch), ch); await js("document.querySelector('#sx')?.click()"); adb(`appops set ${PKG} SCHEDULE_EXACT_ALARM allow`); adb('input keyevent KEYCODE_HOME'); await wait(2000); await settings(); await wait(2500); log('     allowed: ' + exacts()); await night(); await came('updated from test 3: daily', 1000, DUE[a]); await came('updated from test 3: second', 2000, DUE[b], null); await dawn();
 }
 
+async function long() { // hours locked and untouched, on the phone's own clock
+  await calm(); await ready(); const a = inMin(95), b = inMin(200); await setT('#rtime', a); await setT('#etime', b); await turn('#rday', true); await turn('#reve', true); await wait(2500); log(`     now ${adb('date +%H:%M').trim()}, set for ${a} and ${b}, alarms ${exacts()}`); adb('input keyevent KEYCODE_HOME'); await wait(3000); shut(); await night();
+  for (const [n, t, base] of [['after an hour and a half locked', a, 1000], ['after more than three hours locked', b, 2000]]) { await wait(Math.max(0, DUE[t] - now() - 45000)); await came(n, base, DUE[t]); } await dawn();
+  await settings(); log('     app says: ' + await T('#rlast')); await tap('nav [data-v=japa]'); await quick(108); await wait(1500); ok('and it still counts', /^108 /.test(await nums()), await nums());
+}
+
+async function wild() { // thousands of random touches, swipes, keys and turns by Android's own tester
+  await calm(); await ready(); await tap('nav [data-v=japa]');
+  for (const seed of [11, 22, 33, 44, 55, 66]) { shut(); const o = adb(`monkey -p ${PKG} -s ${seed} --throttle 40 --pct-syskeys 0 --pct-anyevent 0 --pct-appswitch 3 --ignore-security-exceptions 6000 2>&1 | tail -4`); ok('6,000 random touches, round ' + seed, /finished/i.test(o) && !/crash|aborted/i.test(o), o); await unlock(); adb('settings put system user_rotation 0'); await stop(); await open(); const d = await js("(()=>{const a=['#n-today','#n-life'].map(q=>+document.querySelector(q).textContent.replace(/,/g,''));return a.every(x=>Number.isFinite(x)&&x>=0)&&a[1]>=0?a.join(' '):''})()"); ok('opens with real numbers', !!d, await nums()); log('     today and lifetime: ' + d); }
+  await js("document.querySelector('#sx')?.click()"); await click('nav [data-v=japa]'); const was = +(await T('#n-life')).replace(/,/g, ''); await quick(5); await wait(1500); ok('and still counts 5', +(await T('#n-life')).replace(/,/g, '') === was + 5, was + ' ' + await nums());
+}
+
 async function phone() {
   adb('settings put global hide_error_dialogs 0'); sh('adb root'); await wait(4000); sh('adb wait-for-device'); await calm(); for (let i = 1; i <= 5; i++) { await fresh(); const t = Date.now(); await open(); log(`     new install ${i}: open in ${((Date.now() - t) / 1000).toFixed(1)} s, asked to wait ${hangs()} times so far`); }
   adb('settings put global hide_error_dialogs 0'); sh('adb root'); await wait(4000); sh('adb wait-for-device'); await fresh(); adb(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); adb(`appops set ${PKG} SCHEDULE_EXACT_ALARM allow`); await open(); await tap('#ml .mn'); await tap('#sk-s');
@@ -116,7 +128,7 @@ async function phone() {
   await stop(); await open(); await js("(()=>{const e=document.querySelector('#ui');e.value='en';e.dispatchEvent(new Event('change'))})()"); await quick(4); const a = await nums(); adb('settings put system accelerometer_rotation 0'); adb('settings put system user_rotation 1'); await wait(2500); pic('d1-sideways'); const s = await js('innerWidth+"x"+innerHeight'), lost = await nums(); adb('settings put system user_rotation 0'); await wait(2500); ok('turning the phone loses nothing', a === lost && a === await nums(), a + ' ' + lost + ' ' + s); log('     sideways ' + s);
   await click('#voice'); await wait(500); await click('#vt-b'); await wait(2500); pic('d2-mic-question'); const den = await tapText(/don.t allow/i, 4); await wait(1500); ok('saying no to the microphone gives a clear message', den && /microphone is off/i.test(await T('#vt-m')), den + ' ' + await T('#vt-m')); pic('d3-mic-no');
 }
-try { await ({ days, phone, ring1, ring2 })[PART](); } catch (e) { state.bad++; log('FAIL stopped: ' + e.stack.slice(0, 1500)); pic('error'); }
+try { await ({ days, phone, ring1, ring2, long, wild })[PART](); } catch (e) { state.bad++; log('FAIL stopped: ' + e.stack.slice(0, 1500)); pic('error'); }
 const fatal = sh('adb logcat -d').split('\n').filter(l => /FATAL EXCEPTION|ANR in com\.japa|Process: com\.japasadhana/.test(l)); ok('no crashes', !fatal.some(l => l.includes(PKG)), fatal.join(' '));
 writeFileSync(OUT + '/not-responding.txt', sh('adb shell "cat /data/anr/* 2>/dev/null" | head -c 900000'));
 writeFileSync(OUT + '/logcat.txt', sh('adb logcat -d -t 1500')); log(state.bad ? state.bad + ' FAILED' : 'ALL PASSED'); process.exit(state.bad ? 1 : 0);
