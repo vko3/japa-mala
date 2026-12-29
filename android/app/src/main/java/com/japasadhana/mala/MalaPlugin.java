@@ -1,6 +1,9 @@
 package com.japasadhana.mala;
 
 import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.ContentResolver;
@@ -8,9 +11,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.PowerManager;
 import android.provider.OpenableColumns;
+import android.provider.Settings;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -23,6 +29,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -191,6 +198,49 @@ public class MalaPlugin extends Plugin {
             }
             return new String(o.toByteArray(), StandardCharsets.UTF_8);
         }
+    }
+
+    /* ---------- what could keep a reminder quiet ---------- */
+
+    /** Makers whose phones stop apps in the background unless the person allows it. */
+    private static final String STRICT = "oppo|realme|oneplus|xiaomi|redmi|poco|vivo|iqoo|huawei|honor|tecno|infinix|itel|samsung";
+
+    @PluginMethod
+    public void guard(PluginCall call) {
+        Context c = getContext();
+        NotificationManager n = c.getSystemService(NotificationManager.class);
+        NotificationChannel ch = n.getNotificationChannel(call.getString("channel", ""));
+        AudioManager a = c.getSystemService(AudioManager.class);
+        int filter = n.getCurrentInterruptionFilter();
+        boolean strict = (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase(Locale.ROOT).matches(".*(" + STRICT + ").*");
+        call.resolve(
+            new JSObject()
+                .put("notify", n.areNotificationsEnabled())
+                .put("channel", ch == null || (ch.getImportance() >= NotificationManager.IMPORTANCE_DEFAULT && ch.getSound() != null))
+                .put("alarm", Build.VERSION.SDK_INT < Build.VERSION_CODES.S || c.getSystemService(AlarmManager.class).canScheduleExactAlarms())
+                .put("quiet", a.getRingerMode() != AudioManager.RINGER_MODE_NORMAL || a.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0)
+                .put("dnd", filter != NotificationManager.INTERRUPTION_FILTER_ALL && filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN)
+                .put("free", c.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(c.getPackageName()))
+                .put("strict", strict)
+        );
+    }
+
+    /** Opens the phone's own page for one of the things above. */
+    @PluginMethod
+    public void fix(PluginCall call) {
+        String pkg = getContext().getPackageName(), what = call.getString("what", "");
+        Uri me = Uri.fromParts("package", pkg, null);
+        Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me);
+        if (what.equals("notify")) i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pkg);
+        if (what.equals("channel")) i = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pkg).putExtra(Settings.EXTRA_CHANNEL_ID, call.getString("channel", ""));
+        if (what.equals("alarm") && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, me);
+        if (what.equals("sound")) i = new Intent(Settings.ACTION_SOUND_SETTINGS);
+        try {
+            getActivity().startActivity(i);
+        } catch (android.content.ActivityNotFoundException e) {
+            getActivity().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me));
+        }
+        call.resolve();
     }
 
     /* ---------- widget ---------- */

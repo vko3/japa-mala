@@ -315,7 +315,7 @@ $('pprev').onclick = () => step(-1); $('pnext').onclick = () => step(1); $('pdat
 $('pinput').onchange = e => { if (e.target.value) { pkey = e.target.value === cityNow() ? null : e.target.value; renderPanchang(); } };
 
 function tick() { // strip on the japa screen, for those who turned it on
-  if (tab === 'japa') renderCount(); $('strip').hidden = S.meta.set.homep !== '1'; if ($('strip').hidden) return;
+  if (tab === 'japa') renderCount(); else if (tab === 'settings') renderNext(); $('strip').hidden = S.meta.set.homep !== '1'; if ($('strip').hidden) return;
   try {
     const c = city(), now = Date.now(); let k = cityNow(), d = P.day(k, c); if (!d) return;
     const ti = d.tithi.find(x => now < x.end) || d.tithi[0], r = d.rahu, on = now >= r.start && now < r.end; let nx = d;
@@ -617,11 +617,40 @@ $('bkres').onclick = bring;
 /* ---------- reminders ---------- */
 const tzHere = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const firstDay = t => { const n = new Date(), hm = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'); let d = t > hm ? today() : P.addDays(today(), 1); while (!planned(d)) d = P.addDays(d, 1); return d; };
+// the next time a reminder will ring, and why it isn't today. Same rules as setDays in native.js
+const at12 = t => { const [h, m] = t.split(':').map(Number); return clock(new Date(2026, 0, 1, h, m), tzHere()); };
+function nextRing(t, eve) {
+  const now = new Date(), [h, mi] = t.split(':').map(Number), off = k => { const [y, m, d] = k.split('-').map(Number); return !planned(k) ? 'Today has no tick.' : new Date(y, m - 1, d, h, mi) <= now ? 'That time has already passed today.' : eve && k === today() && doneToday() ? 'Today\'s sankalp is already complete.' : ''; };
+  let k = today(); const why = off(k); while (off(k)) k = P.addDays(k, 1); return { k, why, text: 'Next reminder: ' + (k === today() ? 'today' : k === P.addDays(today(), 1) ? 'tomorrow' : WD[wday(k)] + ' ' + dshort(k)) + ', ' + at12(t) };
+}
+// under each switch: on or off, when it rings next, and in amber what stands in the way
+let guarded = null;
+function renderNext() {
+  if (!NATIVE) return; const o = S.meta.set, sp = (c, t) => `<span class="${c}">${t}</span> `, no = guarded && !guarded.notify ? sp('warn', 'Notifications are off for this app.') : '';
+  const say = (id, on, f) => { const e = $(id), h = !on ? 'Off' : sp('on', 'On.') + (no || f()); if (e && e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } }, ring = (t, eve) => () => { const n = nextRing(t, eve); return (n.why ? sp('warn', n.why) : '') + sp('to', n.text); };
+  say('nday', o.nDaily, ring(o.rtime || '06:00')); say('neve', o.nEve, ring(o.etime || '20:30', true)); say('nek', o.nEk, () => 'At about 8 pm the evening before each Ekadashi.'); say('nfe', o.nFe, () => 'At about 6 pm the evening before each festival.');
+}
+// said after a change to a time or a day, because there is no Save button
+function savedNote(id) {
+  const o = S.meta.set, eve = id === 'etime', on = eve ? o.nEve : o.nDaily || (id === 'days' && o.nEve), t = (eve || !o.nDaily && id === 'days' ? o.etime || '20:30' : o.rtime || '06:00'), [h, mi] = t.split(':').map(Number), n = new Date();
+  toast(!on ? 'Saved, but this reminder is off. Turn on its switch.' : id !== 'days' && planned(today()) && !(eve && doneToday()) && h === n.getHours() && mi === n.getMinutes() ? 'Saved. It rings now.' : 'Saved. ' + nextRing(t, eve).text);
+}
+// what on this phone could keep a reminder quiet, each with a button to the right setting
+async function renderGuard() {
+  if (!NATIVE || !$('rchk')) return; let g; try { g = await NATIVE.guard(); } catch (e) { return; } guarded = g; renderNext();
+  const seen = localStorage.getItem('japa.batt'), l = [
+    !g.notify && ['notify', 'Notifications are off for this app.'], g.notify && !g.channel && ['channel', 'The reminder notification is off or silent.'], !g.alarm && ['alarm', 'Exact alarms are off, so a reminder can come late.'],
+    g.quiet && ['sound', 'The phone is on silent or vibrate, or its notification volume is zero, so reminders come without sound.'], g.dnd && ['sound', 'Do Not Disturb is on.'], g.strict && !g.free && !seen && ['app', 'This phone may stop reminders to save battery. Tap Fix, open Battery usage, then allow background activity. Allow auto launch too, if you see it.'] ].filter(Boolean);
+  const h = l.map(x => `<div class="chk"><span>${x[1]}</span><button class="b" data-fix="${x[0]}">Fix</button></div>`).join('') || '<p class="sm dim msg">Notifications, sound and alarms are allowed on this phone.</p>'; if ($('rchk').dataset.h !== h) { $('rchk').dataset.h = h; $('rchk').innerHTML = h; }
+}
+const openFix = w => { if (w === 'app') try { localStorage.setItem('japa.batt', '1'); } catch (e) {} return NATIVE?.fix(w).catch(() => {}); };
+$('rchk').onclick = e => { const b = e.target.closest('[data-fix]'); if (b) openFix(b.dataset.fix); }; $('rbat').onclick = () => openFix('app');
+$('rtest').onclick = e => NATIVE?.test(API, e.currentTarget);
 const rrule = () => rdays() === '1111111' ? 'FREQ=DAILY' : 'FREQ=WEEKLY;BYDAY=' + ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'].filter((_, i) => rdays()[i] === '1').join(',');
 const CALTXT = ['Ready to connect to the divine?', 'Spend a few moments in bliss.'];
 const plus15 = (d, t) => new Date(Date.parse(d + 'T' + t + ':00Z') + 9e5).toISOString().slice(0, 19);
 $('rday').onclick = async e => {
-  if (NATIVE) return NATIVE.daily(API, e.target);
+  if (NATIVE) return NATIVE.daily(API, e.currentTarget);
   const t = S.meta.set.rtime || '06:00', d = firstDay(t), key = t + (rdays() === '1111111' ? '' : ', ' + daysText()), old = S.meta.set.reminded.daily; if (old === key) { $('rmsg').textContent = 'The daily reminder at this time is already in your calendar.'; return; }
   e.target.disabled = true; $('rmsg').textContent = 'Adding to Google Calendar';
   try { await call(CAL, 'create_event', { summary: T(CALTXT[0]), description: T(CALTXT[1]) + ' ' + nameOf(cur()), startTime: d + 'T' + t + ':00', endTime: plus15(d, t), timeZone: tzHere(), recurrenceData: ['RRULE:' + rrule()], availability: 'AVAILABILITY_FREE', overrideReminders: [{ method: 'popup', minutes: 0 }] }); setMeta(m => m.set.reminded.daily = key); $('rmsg').textContent = `Added ${daysText()} at ${t}.` + (old ? ` Delete the old ${old} one in Google Calendar.` : ''); }
@@ -629,7 +658,7 @@ $('rday').onclick = async e => {
   e.target.disabled = false;
 };
 $('rek').onclick = async e => {
-  if (NATIVE) return NATIVE.ekadashi(API, e.target);
+  if (NATIVE) return NATIVE.ekadashi(API, e.currentTarget);
   const l = upcoming('ekadashi').slice(0, 6).filter(v => !S.meta.set.reminded[vdate(v)]); if (!l.length) { $('rmsg').textContent = 'The next 6 Ekadashis are already in your calendar.'; return; }
   e.target.disabled = true; let n = 0;
   try { for (const v of l) { $('rmsg').textContent = `Adding ${n + 1} of ${l.length}`; const k = vdate(v); await call(CAL, 'create_event', { summary: T(v.name) + ' ' + T('vrat'), description: T('Break the fast: ' + parTxt(v)) + ' (' + city().name + ')', startTime: k + 'T00:00:00', endTime: P.addDays(k, 1) + 'T00:00:00', allDay: true, availability: 'AVAILABILITY_FREE', overrideReminders: [{ method: 'popup', minutes: 240 }] }); n++; setMeta(m => m.set.reminded[k] = 1); } $('rmsg').textContent = `Added ${n}. You'll be reminded at 8 pm the evening before each one.`; }
@@ -650,14 +679,14 @@ $('hconch').onclick = async e => {
   try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); await ac.resume(); const a = await ac.decodeAudioData(Uint8Array.from(atob(CONCH), c => c.charCodeAt(0)).buffer), o = ac.createBufferSource(); o.buffer = a; o.connect(ac.destination); o.onended = () => { b.disabled = false; }; o.start(); $('rmsg').textContent = ''; }
   catch (x) { b.disabled = false; $('rmsg').textContent = 'The conch couldn\'t play here. Check that sound is on.'; }
 };
-$('rfe').onclick = e => NATIVE?.festivals(API, e.target);
+$('rfe').onclick = e => NATIVE?.festivals(API, e.currentTarget);
 if ($('wadd')) $('wadd').onclick = async () => { let ok = false; try { ok = await NATIVE?.addWidget(); } catch (e) {} $('wmsg').textContent = ok ? '' : 'Hold an empty spot on your Home screen, tap Widgets and choose Japa Mala.'; };
 // the address people write to. Leave it empty and the button stays hidden
 const FEEDBACK = 'japamala108.app@gmail.com', VERSION = '1.2';
 $('fbk').hidden = !FEEDBACK; $('fbk').onclick = async () => { let i = {}; try { i = await NATIVE?.info() || {}; } catch (e) {} location.href = 'mailto:' + FEEDBACK + '?subject=' + encodeURIComponent('Japa Mala feedback') + '&body=' + encodeURIComponent('\n\n\nApp ' + (i.version || VERSION + ' web') + (i.phone ? ', ' + i.phone + ', Android ' + i.android : '')); };
-$('reve').onclick = e => NATIVE?.evening(API, e.target);
+$('reve').onclick = e => NATIVE?.evening(API, e.currentTarget);
 $('rdays').innerHTML = WD.map((n, i) => `<button data-i="${i}">${n}</button>`).join('');
-$('rdays').onclick = e => { const b = e.target.closest('button'); if (!b) return; const r = [...rdays()], i = +b.dataset.i; r[i] = r[i] === '1' ? '0' : '1'; if (!r.includes('1')) { $('rmsg').textContent = 'Keep at least one day.'; return; } setMeta(m => m.set.rdays = r.join('')); $('rmsg').textContent = NATIVE || !S.meta.set.reminded.daily ? '' : 'Press Add daily reminder to put the new days in your calendar.'; renderSettings(); };
+$('rdays').onclick = e => { const b = e.target.closest('button'); if (!b) return; const r = [...rdays()], i = +b.dataset.i; r[i] = r[i] === '1' ? '0' : '1'; if (!r.includes('1')) { toast('Keep at least one day.'); return; } setMeta(m => m.set.rdays = r.join('')); $('rmsg').textContent = NATIVE || !S.meta.set.reminded.daily ? '' : 'Press Add daily reminder to put the new days in your calendar.'; renderSettings(); if (NATIVE) { NATIVE.timeSet('days'); savedNote('days'); } };
 
 /* ---------- counting by voice ----------
    Voice prints are kept in this device's own storage under the mantra's words. They are not in backups and are never sent. */
@@ -724,17 +753,17 @@ addEventListener('visibilitychange', () => { if (document.hidden && (ear || mic)
 
 /* ---------- settings, tabs, start ---------- */
 const SEL = ['lang', 'trad', 'mstyle', 'sound', 'vib', 'rtime', 'etime', 'nsound'];
-SEL.forEach(id => $(id).onchange = () => { if (!$(id).value) return; setMeta(m => m.set[id] = $(id).value); renderAll(); });
+SEL.forEach(id => $(id).onchange = () => { if (!$(id).value) return; setMeta(m => m.set[id] = $(id).value); renderAll(); if (NATIVE && /^(rtime|etime|nsound)$/.test(id)) { NATIVE.timeSet(id); if (id !== 'nsound') savedNote(id); } });
 const when = ms => { const k = P.localKey(ms, tzHere()), t = clock(new Date(ms), tzHere()); return (k === today() ? 'today' : k === P.addDays(today(), -1) ? 'yesterday' : dshort(k)) + ', ' + t; };
 function renderBeadPick() { const now = S.meta.set.beads || 'auto', h = `<button data-n="auto" aria-pressed="${now === 'auto'}">${BEADS_.svg(BEADS_.of(symOf(act())))}Match mantra</button>` + Object.entries(BEADS_.list).map(([k, n]) => `<button data-n="${k}" aria-pressed="${now === k}">${BEADS_.svg(k)}${n}</button>`).join('') + `<button data-n="plain" aria-pressed="${now === 'plain'}"><svg viewBox="-34 -13 68 26" aria-hidden="true"><path d="M-34 0H34" stroke="var(--ac)" stroke-width="2"/><g fill="var(--lit)"><circle cx="-22" r="9"/><circle r="9"/><circle cx="22" r="9"/></g></svg>Plain</button>`; if ($('beadpick').dataset.h !== h) { $('beadpick').dataset.h = h; $('beadpick').innerHTML = h; } }
 $('beadpick').onclick = e => { const b = e.target.closest('button'); if (b) { setMeta(m => m.set.beads = b.dataset.n); renderAll(); } };
 $('homep').onclick = () => { setMeta(m => m.set.homep = m.set.homep === '1' ? '0' : '1'); renderSettings(); tick(); };
-function renderSettings() { SEL.forEach(id => { if (document.activeElement !== $(id)) $(id).value = id === 'lang' ? lang() : S.meta.set[id]; }); $('homep').setAttribute('aria-checked', S.meta.set.homep === '1'); $('rdays').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', rdays()[i] === '1')); $('splace').textContent = 'Place: ' + city().name; $('bksw').setAttribute('aria-checked', bkIs()); $('lastb').textContent = 'Last backup: ' + (S.meta.set.lastBackup ? when(S.meta.set.lastBackup) : 'never'); renderBeadPick(); }
+function renderSettings() { SEL.forEach(id => { if (document.activeElement !== $(id)) $(id).value = id === 'lang' ? lang() : S.meta.set[id]; }); $('homep').setAttribute('aria-checked', S.meta.set.homep === '1'); $('rdays').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', rdays()[i] === '1')); $('splace').textContent = 'Place: ' + city().name; $('bksw').setAttribute('aria-checked', bkIs()); $('lastb').textContent = 'Last backup: ' + (S.meta.set.lastBackup ? when(S.meta.set.lastBackup) : 'never'); renderBeadPick(); renderNext(); }
 
 let tab = 'japa', tt;
-const toast = (t, undo) => { $('toast').textContent = t; if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { $('toast').hidden = true; undo(); }; $('toast').append(b); } $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, undo ? 9000 : 2200); };
-const draw = { japa: renderCount, panchang: renderPanchang, vrat: renderVrat, history: renderHistory, settings: () => { renderSettings(); renderWalls(); } };
-function go(v) { calm(false); if (ear && v !== 'japa') stopEar(); tab = v; document.querySelectorAll('.view').forEach(e => e.hidden = e.id !== 'v-' + v); document.querySelectorAll('nav button').forEach(b => b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); draw[v](); }
+const toast = (t, undo) => { $('toast').textContent = t; if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { $('toast').hidden = true; undo(); }; $('toast').append(b); } $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, undo ? 9000 : Math.max(2200, t.length * 65)); };
+const draw = { japa: renderCount, panchang: renderPanchang, vrat: renderVrat, history: renderHistory, settings: () => { renderSettings(); renderWalls(); renderGuard(); } };
+function go(v) { calm(false); if (ear && v !== 'japa') stopEar(); tab = v; $('app').dataset.tab = v; document.querySelectorAll('.view').forEach(e => e.hidden = e.id !== 'v-' + v); document.querySelectorAll('nav button').forEach(b => b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); draw[v](); }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.v));
 // language: what the person chose, else the phone's own
 const uiLang = () => S.meta.set.ui || (/^hi\b/i.test(navigator.language || '') ? 'hi' : 'en');
@@ -743,7 +772,7 @@ $('ui').onchange = () => pickLang($('ui').value);
 function pickLang(v) { setMeta(m => m.set.ui = v); renderAll(); if (tab === 'settings') draw.settings(); tick(); }
 function renderAll() { setLang(); if (hold && !act().items && act().id !== hold) hold = null; applyWall(); renderName(); renderSettings(); if (tab !== 'settings') draw[tab](); }
 // what the Android layer may use
-const API = { S, T, backup, bkDone, bkSet: v => { bkOn = v; renderSettings(); }, act, live, got, want, malasDone, symOf, wall: () => getComputedStyle(document.documentElement), P, upcomingAll: upcoming, setMeta, today, planned, rdays, daysText, doneToday, streak, cur, nameOf, city, upcoming, vdate, parTxt, dshort, addDays: P.addDays, renderSettings, msg: t => { $('rmsg').textContent = t; }, back: () => { if (!$('sheet').hidden) closeSheet(); else if (!$('diya').hidden) $('dx').click(); else if ($('app').classList.contains('focus')) focus(false); else if ($('app').classList.contains('calm')) calm(false); else if (tab !== 'japa') go('japa'); else return false; return true; } };
+const API = { S, T, backup, bkDone, bkSet: v => { bkOn = v; renderSettings(); }, act, live, got, want, malasDone, symOf, wall: () => getComputedStyle(document.documentElement), P, upcomingAll: upcoming, setMeta, today, planned, rdays, daysText, at12, renderNext, renderGuard, doneToday, streak, cur, nameOf, city, upcoming, vdate, parTxt, dshort, addDays: P.addDays, renderSettings, msg: t => toast(t), nextRing, back: () => { if (!$('sheet').hidden) closeSheet(); else if (!$('diya').hidden) $('dx').click(); else if ($('app').classList.contains('focus')) focus(false); else if ($('app').classList.contains('calm')) calm(false); else if (tab !== 'japa') go('japa'); else return false; return true; } };
 $('about').onclick = () => sheet($('about-t').innerHTML); $('privacy').onclick = () => sheet($('privacy-t').innerHTML);
 renderAll(); setTimeout(tick, 30); setInterval(tick, 30000); connect();
 window.claude?.hot?.snapshot?.(() => ({ tab }));

@@ -28,7 +28,7 @@
 
   /* reminders */
   let api = null;
-  const DAILY = 1, EK = 100, EKN = 12, FE = 300, FEN = 30;
+  const TEST = 3000, DAILY = 1, EK = 100, EKN = 12, FE = 300, FEN = 30;
   const tr = t => api ? api.T(t) : t;
   let chain = Promise.resolve(), later;
   const allowed = async ask => { let p = await Notify.checkPermissions(); if (p.display !== 'granted' && ask) p = await Notify.requestPermissions(); return p.display === 'granted'; };
@@ -54,10 +54,13 @@
     ['Have you done your daily chant today?', 'A few quiet minutes before the day ends.'],
     ['End the day with the divine', 'Even one mala is enough tonight.'],
     ['Have you done your daily chant today?', 'Sit for a moment and begin with one bead.'] ];
+  // soon: the person has just set this time or pressed the button. If it is the current minute, it rings straight away instead of tomorrow
+  let soon = {};
   async function setDays(base, time, list, ask) {
-    const [h, mi] = time.split(':').map(Number), out = [], done = api.doneToday(), run = api.streak(), t = api.today(), channelId = await channel();
+    const now = ask || soon[base]; delete soon[base];
+    const [h, mi] = time.split(':').map(Number), out = [], done = base === EVE && api.doneToday(), run = api.streak(), t = api.today(), channelId = await channel();
     for (let i = 0; i < AHEAD; i++) {
-      const k = api.addDays(t, i), [y, m, d] = k.split('-').map(Number), at = new Date(y, m - 1, d, h, mi, 0); if (!api.planned(k) || at <= new Date() || (i === 0 && done)) continue;
+      const k = api.addDays(t, i), [y, m, d] = k.split('-').map(Number), at = new Date(y, m - 1, d, h, mi, 0); if (now && i === 0 && at <= new Date() && Date.now() - at < 60e3) at.setTime(Date.now() + 2000); if (!api.planned(k) || at <= new Date() || (i === 0 && done)) continue;
       let [title, body] = list[Math.floor(Date.UTC(y, m - 1, d) / 864e5) % list.length]; if (i === 0 && base === EVE && run > 1) body = 'You have chanted ' + run + ' days in a row. Keep it going with a mala.';
       out.push({ id: base + i, channelId, title: tr(title), body: tr(body), schedule: { at, allowWhileIdle: true } });
     }
@@ -120,15 +123,29 @@
     if (t === wlast) return; wlast = t; await Mala.widget({ data: t });
   }
   const showWidget = ms => { clearTimeout(wt); wt = setTimeout(() => widget().catch(() => {}), ms); };
-  const labels = () => { const s = api.S.meta.set; document.getElementById('rday').textContent = s.nDaily ? 'Turn off daily reminder' : 'Turn on daily reminder'; document.getElementById('reve').textContent = s.nEve ? 'Turn off evening check' : 'Turn on evening check'; document.getElementById('rek').textContent = s.nEk ? 'Turn off Ekadashi reminders' : 'Turn on Ekadashi reminders'; document.getElementById('rfe').textContent = s.nFe ? 'Turn off festival reminders' : 'Turn on festival reminders'; };
-  const press = async (btn, f) => { btn.disabled = true; api.msg('One moment'); try { await f(); } catch (e) { api.msg('That reminder couldn\'t be set. Check that notifications are allowed for this app in your phone\'s settings.'); } btn.disabled = false; labels(); };
+  // on Android the reminder buttons are switches, each with its state in words under it, above the time it belongs to
+  const el = i => document.getElementById(i), SWITCH = [['rday', 'nday', 'nDaily', 'Daily reminder'], ['reve', 'neve', 'nEve', 'Evening check'], ['rek', 'nek', 'nEk', 'Ekadashi reminders'], ['rfe', 'nfe', 'nFe', 'Festival reminders']];
+  function switches() {
+    if (el('nday')) return; const more = document.createElement('div'); more.id = 'rmore'; el('reveb').querySelector('[data-conch]').before(more);
+    for (const [b, n, , name] of SWITCH) { const e = el(b), p = document.createElement('p'); p.id = n; p.className = 'nxt'; e.className = 'sw'; e.setAttribute('role', 'switch'); e.innerHTML = '<span>' + name + '</span><i></i>'; if (b === 'rday') el('rdayb').before(e, p); else if (b === 'reve') el('reveb').prepend(e, p); else more.append(e, p); }
+  }
+  const labels = () => { switches(); for (const [b, , k] of SWITCH) el(b).setAttribute('aria-checked', !!api.S.meta.set[k]); api.renderNext(); };
+  const press = async (btn, f) => { btn.disabled = true; try { await f(); } catch (e) { api.msg('That reminder couldn\'t be set. Check that notifications are allowed for this app in your phone\'s settings.'); } btn.disabled = false; labels(); api.renderNext(); api.renderGuard(); };
 
   // reminder changes run one after another, so an update and a press never set the same alarm twice
   const inTurn = f => { const r = chain.then(f); chain = r.catch(() => {}); return r; };
   async function toggle(a, key, base, set, off, on) {
     if (a.S.meta.set[key]) { a.setMeta(m => m.set[key] = 0); await inTurn(() => drop(ids(base))); a.msg(off); return; }
     if (!await allowed(true)) { a.msg('Notifications are off for this app. Turn them on in your phone\'s settings, then try again.'); return; }
-    await inTurn(() => set(true)); a.setMeta(m => m.set[key] = 1); a.msg(on());
+    await inTurn(() => set(true)); a.setMeta(m => m.set[key] = 1); last = keyOf(); a.msg(on());
+  }
+
+  // after a test: did the phone let it through? A record that is still kept but was never shown means the phone held it back
+  async function tested() {
+    let due = 0; try { due = +localStorage.getItem('japa.test'); } catch (e) {} if (!due || Date.now() < due + 4000) return;
+    const has = l => l.notifications.some(n => +n.id === TEST); let came = true; try { came = has(await Notify.getDeliveredNotifications()) || !has(await Notify.getPending()); } catch (e) {}
+    try { localStorage.removeItem('japa.test'); } catch (e) {} document.getElementById('rtm').textContent = came ? 'The test arrived. If you heard nothing, check the sound below.' : 'The test did not arrive. Your phone held it back. Check the list below, then try again.'; api.renderGuard();
+    if (!came) try { localStorage.removeItem('japa.batt'); } catch (e) {}
   }
 
   window.NATIVE = {
@@ -136,9 +153,21 @@
     start(a) { api = a; labels(); refresh(); showWidget(1500); Mala.state().then(r => { bk = r.on; api.bkSet(bk); return save(); }).catch(() => {}); },
     changed() { if (!api) return; clearTimeout(later); later = setTimeout(refresh, 1500); showWidget(2500); },
     addWidget: async () => (await Mala.pin()).asked,
+    timeSet(id) { soon = id === 'rtime' ? { [MORN]: true } : id === 'etime' ? { [EVE]: true } : {}; refresh(); },
     info: () => Mala.info(),
-    daily: (a, btn) => press(btn, () => toggle(a, 'nDaily', MORN, setDaily, 'Daily reminder is off.', () => 'You\'ll be reminded ' + a.daysText() + ' at ' + a.S.meta.set.rtime + '.')),
-    evening: (a, btn) => press(btn, () => toggle(a, 'nEve', EVE, setEvening, 'Evening check is off.', () => 'I\'ll check ' + a.daysText() + ' at ' + a.S.meta.set.etime + ', only if your sankalp isn\'t complete.')),
+    guard: async () => Mala.guard({ channel: await channel() }),
+    fix: async what => Mala.fix({ what, channel: await channel() }),
+    // one real reminder a minute from now, on the same channel and kind of alarm as the daily one
+    test: async (a, btn) => {
+      const say = t => { document.getElementById('rtm').textContent = t; }; btn.disabled = true;
+      try {
+        if (!await allowed(true)) say('Notifications are off for this app. Turn them on in your phone\'s settings, then try again.');
+        else { const at = new Date(Date.now() + 60e3); await drop([TEST]); await Notify.schedule({ notifications: [{ id: TEST, channelId: await channel(), title: tr('Test reminder'), body: tr('It works. Your reminders will come like this.'), schedule: { at, allowWhileIdle: true }, isExactNotification: true }] }); try { localStorage.setItem('japa.test', at.getTime()); } catch (e) {} setTimeout(tested, 65e3); const g = await NATIVE.guard().catch(() => ({})); say(g.quiet ? 'Lock your phone now. The test comes in 1 minute, without sound, because the phone is on silent or vibrate.' : 'Lock your phone now. The test comes in 1 minute.'); }
+      } catch (e) { say('That reminder couldn\'t be set. Check that notifications are allowed for this app in your phone\'s settings.'); }
+      btn.disabled = false; a.renderGuard();
+    },
+    daily: (a, btn) => press(btn, () => toggle(a, 'nDaily', MORN, setDaily, 'Daily reminder is off.', () => 'Saved. ' + a.nextRing(a.S.meta.set.rtime || '06:00').text)),
+    evening: (a, btn) => press(btn, () => toggle(a, 'nEve', EVE, setEvening, 'Evening check is off.', () => 'Saved. ' + a.nextRing(a.S.meta.set.etime || '20:30', true).text)),
     festivals: (a, btn) => press(btn, async () => {
       if (a.S.meta.set.nFe) { a.setMeta(m => m.set.nFe = 0); await inTurn(() => drop(feIds)); a.msg('Festival reminders are off.'); return; }
       if (!await allowed(true)) { a.msg('Notifications are off for this app. Turn them on in your phone\'s settings, then try again.'); return; }
@@ -152,15 +181,15 @@
     async where() { let p; try { p = await Geo.getCurrentPosition({ enableHighAccuracy: false, timeout: 20000, maximumAge: 3600000 }); } catch (e) { window.LOCERR = (e.code || '') + ' ' + e.message; throw e; } return { lat: p.coords.latitude, lon: p.coords.longitude }; }
   };
   // keep scheduled reminders in step with the chosen times, days, today's chanting, place and calendar
-  let last = '';
+  let last = ''; const keyOf = () => { const s = api.S.meta.set; return JSON.stringify([s.nDaily, s.rtime, api.rdays(), api.doneToday(), s.nEve, s.etime, s.nEk, s.nFe, tr('Settings'), s.nsound, s.city, s.trad, new Date().toDateString()]); };
   function refresh() {
     clearTimeout(later); if (!api) return;
     inTurn(async () => {
-      const s = api.S.meta.set, key = JSON.stringify([s.nDaily, s.rtime, api.rdays(), api.doneToday(), s.nEve, s.etime, s.nEk, s.nFe, tr('Settings'), s.nsound, s.city, s.trad, new Date().toDateString()]);
+      const s = api.S.meta.set, key = keyOf();
       if (key === last || (!s.nDaily && !s.nEve && !s.nEk && !s.nFe)) return;
       if (!await allowed(false)) return; if (s.nDaily) await setDaily(false); if (s.nEve) await setEvening(false); if (s.nEk) await setEkadashi(); if (s.nFe) await setFestivals(); last = key;
     }).catch(() => {});
   }
   App.addListener('backButton', () => { if (!api || !api.back()) App.minimizeApp(); });
-  App.addListener('appStateChange', e => { refresh(); if (!e.isActive) save(); widget().catch(() => {}); });
+  App.addListener('appStateChange', e => { refresh(); if (!e.isActive) save(); else if (api) { api.renderNext(); api.renderGuard(); tested(); } widget().catch(() => {}); });
 })();

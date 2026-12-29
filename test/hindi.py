@@ -54,7 +54,7 @@ with sync_playwright() as p:
     for i in ('hconch','rek','bksw','bkres'):
       if g.is_visible('#'+i) and g.is_enabled('#'+i):g.click('#'+i);g.wait_for_timeout(250);look(i)
     if native:
-      for i in ('rday','reve','rfe','rday','reve','rek','rfe','wadd'):g.click('#'+i);g.wait_for_timeout(300);look(i)
+      for i in ('rday','reve','rtest','rfe','rday','reve','rek','rfe','wadd'):g.click('#'+i);g.wait_for_timeout(300);look(i)
       miss.update((x,'notification') for x in js("Object.values(N.sched).flatMap(x=>[x.title,x.body]).filter(x=>/[A-Za-z]{2}/.test(x))"));miss.update((x,'widget') for x in js("(()=>{const w=JSON.parse(N.widget);return [w.name,w.goal,w.goal0,...Object.values(w.tithi),...w.days.flatMap(d=>[d.text,d.today])].filter(x=>/[A-Za-z]{2}/.test(x))})()"))
     else:
       for i in ('rday','rics'):g.click('#'+i);g.wait_for_timeout(300);look(i)
