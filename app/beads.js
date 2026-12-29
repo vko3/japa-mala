@@ -2,11 +2,11 @@
 (function () {
   // main colour, light side, dark side, lines; then the same when not chanted yet; then thread and tassel
   const M = {
-    rudraksha: ['Rudraksha', '#a4562a', '#e0a066', '#5a2812', '#3f1a0a', '#4c2c1c', '#6d4630', '#2a160d', '#1c0e07', '#c2261d'],
-    tulsi: ['Tulsi', '#dcb47c', '#fbe6bf', '#9a7040', '#8a6134', '#6d5840', '#8a7355', '#43351f', '#3a2d1a', '#e8a01c'],
-    sphatik: ['Sphatik (crystal)', '#dcecf5', '#ffffff', '#8fb3c9', '#ffffff', '#5f7280', '#8093a0', '#3a4a56', '#9fb2be', '#f4f1ea'],
-    chandan: ['Red sandalwood', '#b5342a', '#ec8066', '#6a1410', '#7d1b15', '#55201c', '#753630', '#2f0f0d', '#2a0c0a', '#d9a21b'],
-    kamal: ['Lotus seed', '#7a5a44', '#c9a588', '#3a271b', '#2c1c12', '#3f3028', '#5b4a40', '#221812', '#19110c', '#e06a8a'] };
+    rudraksha: ['Rudraksha', '#b8622f', '#efab6c', '#64300f', '#3f1a0a', '#6a3a20', '#905a38', '#381b0d', '#210f07', '#c2261d'],
+    tulsi: ['Tulsi', '#e6c084', '#fff0cd', '#a57c46', '#8a6134', '#937a52', '#b59b70', '#5b482b', '#463518', '#e8a01c'],
+    sphatik: ['Sphatik (crystal)', '#dcecf5', '#ffffff', '#8fb3c9', '#ffffff', '#758d9c', '#9db3c0', '#465965', '#b4c7d2', '#f4f1ea'],
+    chandan: ['Red sandalwood', '#d23c2f', '#ff9377', '#7c1711', '#7d1b15', '#812720', '#a84539', '#47110d', '#360d0a', '#d9a21b'],
+    kamal: ['Lotus seed', '#9a9270', '#e2dab8', '#4b4630', '#24210f', '#403e33', '#686453', '#1d1c15', '#0e0d09', '#e06a8a'] };
   const BY = { trishul: 'rudraksha', chakra: 'tulsi', flute: 'tulsi', bow: 'tulsi', shankh: 'tulsi', lotus: 'kamal', veena: 'sphatik', eyes: 'chandan', hand: 'chandan', face: 'chandan', lion: 'chandan', ganesh: 'chandan', gada: 'chandan' };
   const bumpy = (n, r, d) => { let o = ''; for (let i = 0; i <= n * 2; i++) { const a = i * Math.PI / n, q = i % 2 ? r : r - d; o += (i ? 'L' : 'M') + (q * Math.cos(a)).toFixed(2) + ' ' + (q * Math.sin(a)).toFixed(2); } return o + 'Z'; };
   // one bead of radius 10 round 0,0. s: 1 chanted, 0 not yet
@@ -15,10 +15,12 @@
     const art = {
       // knobbly seed with its mukhi lines running from pole to pole
       rudraksha: `<path d="${bumpy(15, 10.2, 1.5)}" ${f}/>${l('M0-9.400L-1-5L.8-1L-.8 4L0 9.400M-5.400-7.600L-6.600-3L-5.200 1L-6.400 4.500L-5 8M5.400-7.600L6.600-3L5.200 1L6.400 4.500L5 8', 1.5)}<g fill="${c[1]}" opacity=".55"><circle cx="-3.100" cy="-4.600" r="1.150"/><circle cx="2.900" cy="-4.800" r="1"/><circle cx="-3" cy="1" r="1.100"/><circle cx="2.900" cy="1.200" r="1"/><circle cx="-2.700" cy="5.600" r=".9"/></g>`,
-      tulsi: `<circle r="9.700" ${f}/>${l('M-8.600-3.600Q0-6.400 8.600-3.600M-9.500.8Q0-1.800 9.500.8M-8.300 5Q0 2.800 8.300 5', .9, .6)}<circle cx="-3.200" cy="-4.200" r="2" fill="${c[1]}" opacity=".7"/>`,
+      // turned wood, a little barrel with its rings
+      tulsi: `<rect x="-9.400" y="-8.800" width="18.800" height="17.600" rx="5.500" ${f}/>${l('M-4.500-8.300Q-6 0-4.500 8.300M4.500-8.300Q6 0 4.500 8.300', 1.500, .75)}<ellipse cx="-.6" cy="-4.800" rx="2.800" ry="1.500" fill="${c[1]}" opacity=".8"/>`,
       sphatik: `<circle r="9.700" ${f} opacity=".93"/><path d="M-6.800 3.800A8 8 0 0 0 5.200 6.200" fill="none" stroke="${c[3]}" stroke-width="1.800" stroke-linecap="round" opacity=".8"/><circle cx="-3.400" cy="-4" r="2.700" fill="${c[1]}" opacity=".95"/>`,
       chandan: `<circle r="9.700" ${f}/>${l('M-8-5Q-2-3 0-7.500M-9.200 1Q-1-1 8.800-2.400M-7.400 5.800Q1 3 8.200 4.400', .9, .55)}<circle cx="-3.200" cy="-4.200" r="2.100" fill="${c[1]}" opacity=".6"/>`,
-      kamal: `<ellipse rx="8.800" ry="10" ${f}/>${l('M0-9.600V-6.600', 2)}${l('M-6.500 4.600Q0 8 6.500 4.600', .9, .6)}<ellipse cx="-3.200" cy="-3.600" rx="1.500" ry="2.700" fill="${c[1]}" opacity=".6"/>` }[k];
+      // a long smooth seed, threaded end to end, with its dark tip
+      kamal: `<ellipse rx="10.200" ry="7.600" ${f}/>${l('M9.600 0H6.800', 3)}${l('M-7 3.600Q0 6.200 6 4', .9, .5)}<ellipse cx="-2.800" cy="-3" rx="3" ry="1.400" fill="${c[1]}" opacity=".75"/>` }[k];
     return g + art;
   }
   window.BEADS = { list: Object.fromEntries(Object.entries(M).map(([k, m]) => [k, m[0]])), of: s => BY[s] || 'rudraksha', thread: k => M[k][9],
