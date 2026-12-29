@@ -118,6 +118,11 @@ async function start() { // the very first minute after installing, many times o
     const off = await top(), p = await spot('#ml .mn'), h = await T('#sbox h2'); await tap('#ml .mn'); await until('#sk-s'); const got = !!(await js("!!document.querySelector('#sk-s')")); if (!got) pic('s' + i + '-tap-missed');
     ok(`the first mantra answers the first tap, ${i}`, got, [h, 'page starts at ' + off, p, await js("__t.join(' / ')"), 'now ' + await T('#sbox h2'), adb('dumpsys window | grep -m1 mCurrentFocus').trim()].join(' ; ')); if (i % 3 === 0) await wait(20000);
   }
+  // Play services restarting (it does so when it updates itself) must not take the app with it
+  for (const [n, apk] of [['test 3', process.argv[3]], ['this version', APK]]) for (let i = 1; i <= 3 && apk; i++) {
+    shut(); sh('adb uninstall ' + PKG); sh('adb install -r ' + apk); adb(`am start -W -n ${PKG}/.MainActivity`); await wait(i * 1000); const was = adb('pidof ' + PKG).trim(), gms = adb('pidof com.google.android.gms.persistent').trim();
+    adb('kill -9 ' + gms); await wait(4000); const stays = !!was && adb('pidof ' + PKG).trim() === was; if (n === 'this version') ok(`stays open when Play services restarts, ${i}`, stays && !!gms, was + ' ' + gms); else log(`     ${n} stayed open when Play services restarted: ${stays}`); await wait(8000);
+  }
 }
 
 async function wild() { // thousands of random touches, swipes, keys and turns by Android's own tester

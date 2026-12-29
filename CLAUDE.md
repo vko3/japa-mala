@@ -127,5 +127,6 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | 29 Dec 2026 | Reminders for 10:40 pm came at about 10:42 without sound (owner, Oppo, Bluetooth connected, ringer on) | Cause not known yet. New category with vibration, a button that plays the sound at the notification volume, notes for silent, vibrate and Bluetooth |
 | 29 Dec 2026 | Virtual phone: with background use not allowed no reminder came, and the app still said all was well | Android holds back every alarm of such an app. The app now says so in amber with a Fix button (`held` in guard). Not known if this is what happened on the Oppo |
 | 29 Dec 2026 | Reminder buttons looked the same on and off (owner, Oppo) | Fixed, now switches |
+| 30 Dec 2026 | Virtual phone, Android 14: the app closed by itself within seconds of opening, 3 times in about 35 openings | A library asked Google Play services for an emoji font at every start. When Play services updates itself, Android closes the apps using it. The app does not need that font, so it no longer asks (AndroidManifest.xml). Test: part `start` in person.mjs |
 
 When a bug is found, add a row here with the phone model, what was tapped and what happened.
