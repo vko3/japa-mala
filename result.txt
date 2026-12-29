@@ -1,0 +1,35 @@
+PASS reminder is on
+     phone check: Notifications, sound and alarms are allowed on this phone.
+     alarms, of which exact: 60,60
+PASS the reminder sound plays
+     deep sleep: IDLE
+     locked, deep sleep: daily: on time
+PASS locked, deep sleep: daily
+PASS on the conch category
+     locked, deep sleep: second one 2 minutes after: on time
+     sound log: 12-29 19:20:00:224 player piid:143 new AudioAttributes:AudioAttributes: usage=USAGE_NOTIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null | AudioAttributes: usage=USAGE_NOTIFICATION_RINGTONE content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null forVolume: true stream: STREAM_RING(2) | AudioAttributes: usage=USAGE_NOTIFICATION content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null forVolume: true stream: STREAM_NOTIFICATION(5)
+     sound errors: 12-29 19:13:52.326  1022  1022 D MediaPlayerList: sendMediaUpdate state=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=35498, actions=2409991, custom actions=[Action:mName='Rewind 10 seconds, mIcon=2131234345, mExtras=null, Action:mName='Fast forward 30 second, mIcon=2131234125, mExtras=null, Action:mName='Skip to next episode, mIcon=2131234405, mExtras=null], active item id=-1, error=null} | 12-29 19:13:53.389  1022  1022 D MediaPlayerList: sendMediaUpdate state=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=35498, actions=2409991, custom actions=[Action:mName='Rewind 10 seconds, mIcon=2131234345, mExtras=null, Action:mName='Fast forward 30 second, mIcon=2131234125, mExtras=null, Action:mName='Skip to next episode, mIcon=2131234405, mExtras=null], active item id=-1, error=null} | 12-29 19:13:54.976  1022  1022 D MediaPlayerList: sendMediaUpdate state=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=35498, actions=2409991, custom actions=[Action:mName='Rewind 10 seconds, mIcon=2131234345, mExtras=null, Action:mName='Fast forward 30 second, mIcon=2131234125, mExtras=null, Action:mName='Skip to next episode, mIcon=2131234405, mExtras=null], active item id=-1, error=null}
+PASS says how late the last one was
+     app says: Last reminder came: today, 7:20 pm, on time
+     deep sleep: IDLE
+     deep sleep, both at the same minute: daily: on time
+     deep sleep, both at the same minute: second: on time
+     deep sleep: IDLE
+     deep sleep, hours apart: daily: on time
+PASS deep sleep, hours apart: daily
+     deep sleep, hours apart: second: on time
+PASS deep sleep, hours apart: second
+PASS test button answers
+     deep sleep: IDLE
+     test button, locked: on time
+PASS test button, locked
+PASS and the app says it arrived
+     app says: Last reminder came: today, 10:27 pm, on time
+     test button, app open: on time
+PASS test button, app open
+     time set in the current minute: 0.1 min late
+PASS time set in the current minute
+     switched on in the current minute: 0.1 min late
+PASS switched on in the current minute
+PASS no crashes
+ALL PASSED
