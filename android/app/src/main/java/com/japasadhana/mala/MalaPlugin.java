@@ -240,9 +240,7 @@ public class MalaPlugin extends Plugin {
         boolean strict = (Build.MANUFACTURER + " " + Build.BRAND).toLowerCase(Locale.ROOT).matches(".*(" + STRICT + ").*");
         boolean bt = false;
         for (AudioDeviceInfo d : a.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
-            int t = d.getType();
-            // BLE headset and speaker are 26 and 27, named only in newer versions of Android
-            if (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == 26 || t == 27) bt = true;
+            if (Conch.blue(d.getType())) bt = true;
         }
         JSArray came = new JSArray();
         for (StatusBarNotification s : n.getActiveNotifications()) came.put(new JSObject().put("id", s.getId()).put("at", s.getPostTime()));
@@ -318,7 +316,7 @@ public class MalaPlugin extends Plugin {
         AudioManager a = c.getSystemService(AudioManager.class);
         NotificationChannel ch = c.getSystemService(NotificationManager.class).getNotificationChannel(call.getString("channel", ""));
         if (ch != null && Conch.sound(ch.getId()) != 0) {
-            boolean ok = Conch.may(c) && Conch.play(c, Conch.sound(ch.getId()), () -> {});
+            boolean ok = Conch.may(c) && Conch.play(c, Conch.sound(ch.getId()), () -> {}, w -> {});
             call.resolve(
                 new JSObject()
                     .put("sound", true)

@@ -32,6 +32,7 @@ with sync_playwright() as p:
   g,run=at(75,'2026-12-30T07:20:01Z');ok('it came: not a second time',g.evaluate(FIRST) is None,g.evaluate(FIRST))
   g.click('nav [data-v=settings]');run(600);t=g.inner_text('#rlast');ok('Settings: on time, and the sound played','on time' in t and 'The sound was played.' in t,t);ok('nothing held back','has not come' not in g.inner_text('#rchk'))
   g,run=at(150,'2026-12-30T07:21:10Z');g.click('nav [data-v=settings]');run(600);t=g.inner_text('#rlast');ok('Settings: a minute late','1 minute late' in t,t)
+  g,run=at(75,'2026-12-30T07:20:01Z',own='played:bt-1');g.click('nav [data-v=settings]');run(600);t=g.inner_text('#rlast');ok('Settings: on Bluetooth','It went to a Bluetooth device. (1)' in t,t)
   g,run=at(75,'2026-12-30T07:20:01Z',own='quiet');g.click('nav [data-v=settings]');run(600);t=g.inner_text('#rlast');ok('Settings: silent phone','on silent' in t,t)
   g,run=at(300,off=True);ok('today without a tick: nothing comes',g.evaluate(FIRST) is None,g.evaluate(FIRST));g.click('nav [data-v=settings]');run(600);ok('and nothing is called missing','has not come' not in g.inner_text('#rchk'))
   g.click('#rdays button:nth-child(3)');run(2500);ok('ticked again afterwards: does not ring late',g.evaluate(FIRST) is None,g.evaluate(FIRST))

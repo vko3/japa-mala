@@ -745,14 +745,16 @@ function savedNote(id) {
 }
 // what on this phone could keep a reminder quiet, each with a button to the right setting
 // what really happened: when the newest reminder still on the phone's screen came, and how late it was
-const SOUNDED = { played: 'The sound was played.', quiet: 'The phone was on silent, vibrate or Do Not Disturb, so there was no sound.', zero: 'The alarm volume was zero, so there was no sound.', failed: 'The sound could not be played.', off: 'Notifications were off.' };
+const SOUNDED = { played: 'The sound was played.', quiet: 'The phone was on silent, vibrate or Do Not Disturb, so there was no sound.', zero: 'The alarm volume was zero, so there was no sound.', failed: 'The sound could not be played.', off: 'Notifications were off.', phone2: 'The app could not play it, so the phone played it.' }, FROM = { speaker: 'It came from the phone\'s speaker.', bt: 'It went to a Bluetooth device.' };
+// how: what became of the sound, then where it came from, then a note for us: 1 or 2 if Android did not take it as an alarm (Conch.java)
+const sounded = h => { const [a, b = ''] = (h || '').split(':'), [w, x] = b.split('-'); return `<span>${SOUNDED[a] || ''}</span>` + (a === 'played' && FROM[w] ? ` <span>${FROM[w]}</span>` : '') + (x ? ` <span data-notr>(${x})</span>` : ''); };
 function lastCame(l, rang) {
   const o = S.meta.set, kept = [1, 2, 3].filter(i => rang?.[i]).map(i => ({ id: i * 1000, ...rang[i] })), n = [...kept, ...(kept.length ? [] : l || [])].filter(x => x.id >= 1000 && x.id <= 3000).sort((a, b) => b.at - a.at)[0]; let r = null; try { r = JSON.parse(localStorage.getItem('japa.last')); } catch (e) {}
   if (n && (n.at !== r?.at || n.how !== r?.how)) {
     const d = new Date(n.at), t = (n.id < 2000 ? o.rtime || '06:00' : o.etime || '20:00').split(':').map(Number), due = n.id === 3000 ? +localStorage.getItem('japa.testat') : new Date(d.getFullYear(), d.getMonth(), d.getDate(), t[0], t[1]).getTime(), gap = n.at - due, late = gap > -5000 ? Math.max(0, Math.floor(gap / 6e4)) : -1;
     r = { at: n.at, how: n.how, late: due && late >= 0 && late < 180 ? late : -1 }; try { localStorage.setItem('japa.last', JSON.stringify(r)); } catch (e) {}
   }
-  const say = !r ? '' : 'Last reminder came: ' + (dkey(new Date(r.at)) === today() ? 'today' : dshort(dkey(new Date(r.at)))) + ', ' + clock(new Date(r.at)) + (r.late < 0 ? '' : r.late < 1 ? ', on time' : ', ' + r.late + (r.late === 1 ? ' minute late' : ' minutes late')); $('rlast').innerHTML = say && `<span>${say}</span> <span>${SOUNDED[r.how] || ''}</span>`;
+  const say = !r ? '' : 'Last reminder came: ' + (dkey(new Date(r.at)) === today() ? 'today' : dshort(dkey(new Date(r.at)))) + ', ' + clock(new Date(r.at)) + (r.late < 0 ? '' : r.late < 1 ? ', on time' : ', ' + r.late + (r.late === 1 ? ' minute late' : ' minutes late')); $('rlast').innerHTML = say && `<span>${say}</span> ${sounded(r.how)}`;
 }
 async function renderGuard() {
   if (!NATIVE || !$('rchk')) return; let g; try { g = await NATIVE.guard(); } catch (e) { return; } guarded = g; renderNext(); lastCame(g.came, g.rang);

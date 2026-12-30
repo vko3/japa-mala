@@ -123,7 +123,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 - [ ] A fluent reader to check app/hindi.js
 - [ ] A pandit to check the mantra list
 - [ ] Google Drive and Calendar buttons in the web version, tried with a real account
-- [ ] Privacy policy: put it on a public page
+- [x] Privacy policy and terms: https://vko3.github.io/japa-mala/privacy.html and terms.html, on branch `gh-pages`. Never delete that branch or make the repository private, or the pages go away. Linked under About and Privacy
 - [ ] Play Console: internal test, then 12 testers for 14 days if the account is personal and newer than 13 November 2023
 
 ## Bug log
@@ -158,6 +158,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | 30 Dec 2026 | Wallpaper Krishna and Arjuna looked poor: the horses like dogs, the figures one dark shape (owner) | Drawn again in colour. The one-colour figures of Hanuman (two wallpapers), Shiva on Kailash and Murudeshwar too. `kneel` and `shivaji` in scenes.js are shared. New figures: colour with a thin line, not dark shapes |
 | 30 Dec 2026 | Virtual phone shut down while wallpapers or the gallery were shown (Android 15 and 16) | Not our app: the drawing thread of the virtual phone's own program crashes on the build machine (`RenderThread segfault` in dmesg), at another wallpaper each time. Part `kill` in person.mjs shows it. Run `walls` again when it happens |
 | 30 Dec 2026 | Reminder set for 6:20 pm came at 6:21 (owner, Oppo, Bluetooth on, ringer on, no amber warning, so exact alarms were allowed) | Most likely ColorOS moves ordinary exact alarms. Now set like a clock app's alarm, not yet confirmed on the Oppo. Found on the way: opening the app while a reminder was late threw it away. Fixed |
+| 30 Dec 2026 | Reminder came at 8:25 pm without the shankh (owner, Oppo, test 5, ringer on, car off, watch or headphones on Bluetooth) | Not yet confirmed: the sound most likely went to the Bluetooth device. Conch.java now chooses the phone's own speaker, asks other sound to pause, checks after a second that the sound moves on, and otherwise shows the reminder again with a sound the phone plays (`loud`). Settings says where the sound was played |
 | 30 Dec 2026 | A tap on a switch under a short message ("Saved...") did nothing until the message went away (found by the reminder tests on the virtual phone) | Fixed, taps go through the message. Its Undo button still works |
 
 When a bug is found, add a row here with the phone model, what was tapped and what happened.

@@ -82,7 +82,7 @@ async function ring1a() {
   // locked and in deep sleep: the daily one, and the second one two minutes later
   let a = inMin(3), b = inMin(5); await setT('#rtime', a); await turn('#reve', true); await setT('#etime', b); await wait(3000); await night(); const r = await came('locked, deep sleep: daily', 1000, DUE[a]); ok('on the conch category', /japa-shankh/.test(r?.x || '')); await wait(8000); conch('locked, deep sleep');
   await came('locked, deep sleep: second one 2 minutes after', 2000, DUE[b], null); const au = adb('dumpsys audio').split('\n').filter(l => /USAGE_ALARM/.test(l)); log('     sound log: ' + (au.slice(-3).map(l => l.trim().slice(0, 160)).join(' | ') || 'nothing')); const err = sh('adb logcat -d').split('\n').filter(l => /NotificationPlayer|RingtonePlayer|MediaPlayer/.test(l) && /err|fail|exception/i.test(l)); log('     sound errors: ' + (err.slice(-3).join(' | ') || 'none')); adb('input keyevent KEYCODE_WAKEUP'); await wait(1500); pic('r2-locked'); await dawn();
-  await settings(); ok('says how late the last one was, and that the sound was played', /Last reminder came.*The sound was played/s.test(await T('#rlast')), await T('#rlast')); log('     app says: ' + await T('#rlast'));
+  await settings(); ok('says how late the last one was, and that the sound was played', /Last reminder came.*The sound was played\..*phone's speaker\.$/s.test((await T('#rlast')).trim()), await T('#rlast')); log('     app says: ' + await T('#rlast'));
 }
 async function ring1b() {
   await calm(); await ready(); await turn('#rday', true); await setT('#rtime', inMin(3)); await wait(1500);
@@ -99,6 +99,8 @@ async function ring1d() { // the first time lies far ahead, else it can fall on 
   // the test button, locked and with the app open
   await settings(); await clear(); await tap('#rtest', 2500); ok('test button answers', /Lock your phone now/.test(await T('#rtm')), await T('#rtm')); let t = now() + 57e3; await night(); await came('test button, locked', 3000, t, 1.5, 6); await dawn(); await settings(); await wait(1500); ok('and the app says it arrived', /test arrived/.test(await T('#rtm')), await T('#rtm')); log('     app says: ' + await T('#rlast'));
   await clear(); await tap('#rtest', 1500); t = now() + 57e3; await came('test button, app open', 3000, t, 1.5, 6);
+  // the app's own sound fails: the phone shows the reminder again and plays it
+  adb('setprop log.tag.ConchFail DEBUG'); await clear(); await tap('#rtest', 2500); t = now() + 57e3; await night(); const f = await came('own sound fails', 3000, t, 1.5, 6); await wait(4000); const fx = sh('adb logcat -d -s Conch'), fn = adb('dumpsys notification --noredact'); ok('then the phone plays it', /shown again with the phone's own sound/.test(fx) && /japa-conch-2/.test(fn), fx.slice(-300)); await dawn(); await settings(); await wait(1500); ok('and Settings says so', /the phone played it/.test(await T('#rlast')), await T('#rlast')); adb('setprop log.tag.ConchFail INFO');
   // set or switched on within the current minute
   await clear(); await early(); await setT('#rtime', inMin(0)); t = now() - 3e3; await came('time set in the current minute', 1000, t, 1); await clear(); await turn('#reve', false); await early(); await setT('#etime', inMin(0)); t = now(); await turn('#reve', true); await came('switched on in the current minute', 2000, t, 1); pic('r3-now');
 }
