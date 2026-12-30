@@ -126,6 +126,14 @@ async function start() { // the very first minute after installing, many times o
   shut(); for (let i = 1; i <= 3; i++) { const v = await kept(BARE, '.Main'), a = await kept(PKG, '.MainActivity'); log(`     Play services restarted, ${i}: this app ${a}, the bare page app ${v}`); ok(`no worse than a bare page when Play services restarts, ${i}`, a === 'stays' || a === 'closed' && v === 'closed', a + ' ' + v); }
 }
 
+async function walls() { // every wallpaper on the main screen, then the whole gallery from top to bottom. The virtual phone itself must stay alive
+  sh('adb root'); await wait(4000); sh('adb wait-for-device'); await calm(); await fresh(); await open(); await tap('#ml .mn'); await until('#sk-s'); await tap('#sk-s'); await wait(1500);
+  const up = () => /device$/m.test(sh('adb get-state 2>&1').trim()), ids = JSON.parse(await js('JSON.stringify(WALLS.map(w=>w.id))')); log(`     ${ids.length} wallpapers`);
+  for (const i of ids) { await js(`(()=>{setMeta(m=>m.set.wall='${i}');renderAll()})()`).catch(() => 0); await wait(1200); if (!up()) { ok('the phone draws ' + i, false, 'the virtual phone died'); return; } pic('w-' + i); }
+  ok('every wallpaper is drawn', true); await tap('nav [data-v=settings]'); await wait(1500); await js("document.querySelector('#wmore').click()"); await wait(1500);
+  for (let n = 0; n <= 20; n++) { await js(`(()=>{const v=document.querySelector('#v-settings');v.scrollTop=(v.scrollHeight-v.clientHeight)*${n}/20})()`); await wait(900); if (!up()) { ok('the gallery can be scrolled', false, `the virtual phone died at step ${n} of 20`); return; } if (n % 4 === 2) pic('g-' + n); }
+  ok('the gallery can be scrolled', true);
+}
 async function widget() { // one press of Add widget, once the page has settled, must bring Android's window every time
   sh('adb root'); await wait(4000); sh('adb wait-for-device'); await calm();
   for (let i = 1; i <= 6; i++) {
@@ -157,7 +165,7 @@ async function phone() {
   await stop(); await open(); await js("(()=>{const e=document.querySelector('#ui');e.value='en';e.dispatchEvent(new Event('change'))})()"); await quick(4); const a = await nums(); adb('settings put system accelerometer_rotation 0'); adb('settings put system user_rotation 1'); await wait(2500); pic('d1-sideways'); const s = await js('innerWidth+"x"+innerHeight'), lost = await nums(); adb('settings put system user_rotation 0'); await wait(2500); ok('turning the phone loses nothing', a === lost && a === await nums(), a + ' ' + lost + ' ' + s); log('     sideways ' + s);
   await click('#voice'); await wait(500); await click('#vt-b'); await wait(2500); pic('d2-mic-question'); const den = await tapText(/don.t allow/i, 4); await wait(1500); ok('saying no to the microphone gives a clear message', den && /microphone is off/i.test(await T('#vt-m')), den + ' ' + await T('#vt-m')); pic('d3-mic-no');
 }
-try { await ({ days, phone, ring1, ring2, long, wild, start, widget })[PART](); } catch (e) { state.bad++; log('FAIL stopped: ' + e.stack.slice(0, 1500)); pic('error'); }
+try { await ({ days, phone, ring1, ring2, long, wild, start, widget, walls })[PART](); } catch (e) { state.bad++; log('FAIL stopped: ' + e.stack.slice(0, 1500)); pic('error'); }
 const fatal = sh('adb logcat -d').split('\n').filter(l => /FATAL EXCEPTION|ANR in com\.japa|Process: com\.japasadhana/.test(l)); // "not responding" is told apart by its trace: waiting for the virtual phone's own graphics pipe (qemu_pipe), which no real phone has, is written down and not counted as the app's
 const mine = fatal.filter(l => l.includes(PKG)), anr = mine.filter(l => /ANR in/.test(l)), traces = sh("adb shell 'for f in /data/anr/*; do grep -q \"Cmd line: com.japasadhana.mala\" $f && (grep -q qemu_pipe_read $f && echo pipe || echo app); done'").trim().split('\n').filter(Boolean), pipe = anr.length && traces.length >= anr.length && traces.every(x => x === 'pipe');
 if (anr.length) log(`     not responding ${anr.length} times, waiting for: ${traces.join(', ')}`);
