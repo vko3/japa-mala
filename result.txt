@@ -1,0 +1,15 @@
+PASS test button answers
+     deep sleep: INACTIVE
+     test button, locked: on time
+PASS test button, locked
+PASS and the app says it arrived
+     app says: Last reminder came: today, 8:38 am, on time The sound was played.
+     test button, app open: on time
+PASS test button, app open
+     time set in the current minute: not there 5 min after its time
+     the phone holds: Next alarm clock information: | RTC_WAKEUP #43: Alarm{6acee97 type 0 origWhen 1798706340000 whenElapsed 86622570 com.japasadhana.mala} | tag=*walarm*:com.japasadhana.mala/com.capacitorjs.plugins.localnotifications.TimedNotificationPublisher | showIntent=PendingIntent{81dc884: PendingIntentRecord{1dec86d com.japasadhana.mala startActivity}} | operation=PendingIntent{e3abca2: PendingIntentRecord{bc7dd33 com.japasadhana.mala broadcastIntent}} | RTC_WAKEUP #45: Alarm{e99198f type 0 origWhen 1798792740000 whenElapsed 173022570 com.japasadhana.mala} | tag=*walarm*:com.japasadhana.mala/com.capacitorjs.plugins.localnotifications.TimedNotificationPublisher | showIntent=PendingIntent{93a41c: PendingIntentRecord{1dec86d com.japasadhana.mala startActivity}} | operation=PendingIntent{4859825: PendingIntentRecord{2db3dfa com.japasadhana.mala broadcastIntent}} | RTC_WAKEUP #48: Alarm{d90ab87 type 0 origWhen 1798879140000 whenElapsed 259422570 com.japasadhana.mala} | tag=*walarm*:com.japasadhana.mala/com.capacitorjs.plugins.localnotifications.TimedNotificationPublisher | showIntent=PendingIntent{c465ab4: PendingIntentRecord{1dec86d com.japasadhana.mala startActivity}}
+FAIL time set in the current minute -> not there 5 min after its time
+     switched on in the current minute: 0.1 min late
+PASS switched on in the current minute
+PASS no crashes
+1 FAILED
