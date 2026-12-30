@@ -28,7 +28,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | android/.../MalaPlugin.java, MalaWidget.java | Backup file kept up to date, Home screen widget |
 | app/cities.js | City list with coordinates and time zones |
 | app/wallpapers.js, temples.js, temples2.js | Drawn wallpapers |
-| app/scenes.js | 22 more, asked for on 30 Dec 2026: symbols drawn large (trishul, lotus, Maa's eyes), figures as silhouettes, South Indian Shiva temples, and the groups Ganesha and Hanuman. The mala hides the middle: draw between y 120 and 215 at the top, or below y 545 at the sides, or a face ends up behind the beads |
+| app/scenes.js | 22 more, asked for on 30 Dec 2026: symbols drawn large (trishul, lotus, Maa's eyes), figures as silhouettes, South Indian Shiva temples, and the groups Ganesha and Hanuman. The mala hides the middle: draw between y 120 and 215 at the top, or below y 545 at the sides. `place()` in app.js slides every picture so that y 385 lies under the middle of the mala. Parts that must be seen go in `<g data-up>` (fitted between mantra and mala) or `<g data-dn>` (made smaller until clear of the beads). `frame()` gives wide windows a phone shape. test/placement.py checks all of them on ten screen shapes |
 | native.js | Android only: storage, reminders, location, sharing, back button |
 | build-www.py | Joins app/ and native.js for Android |
 | store/ | Icon, banner, screenshots, listing text, privacy policy |
@@ -142,6 +142,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | 29 Dec 2026 | Reminder buttons looked the same on and off (owner, Oppo) | Fixed, now switches |
 | 30 Dec 2026 | Virtual phone, Android 14: the app closed by itself within seconds of opening, when Google Play services restarted | Not our app: test/bare, an app that is nothing but one page, is closed the same way, by the WebView from May 2023 on that virtual phone. Android 15 and 16 with newer WebViews keep both open. No count is lost. The app also no longer asks Play services for an emoji font it never used (AndroidManifest.xml). Test: part `start` in person.mjs |
 | 30 Dec 2026 | Test 4 on the owner's Oppo, Bluetooth on: the 1-minute test (9:11 am) and the daily reminder (9:15 am) came, without sound. The app's own checks said all allowed | Found: ColorOS had "Set as silent" on for the app and both reminder categories, and the app could not see it. It now tells Oppo, realme and OnePlus owners (`oppo`, `muted` in guard) and asks "Did you hear it?" after the test (`heard()`). After turning it off the 9:40 am reminder played the shankh, the one at 9:39 did not (reason not known). Now the app plays it itself, not yet built or tried |
+| 30 Dec 2026 | Preview on a Mac: the trishul wallpaper lost its top and the damru lay under the mala (owner) | Pictures were fixed to the bottom of the screen whatever its shape. Fixed with `place()` and `frame()`, test/placement.py |
 | 30 Dec 2026 | Dimmed chanting: the button to leave it lay over the mantra, and it was offered on the breathing page, where it made no sense (owner) | Fixed, now "Chant with eyes closed" in the menu |
 
 When a bug is found, add a row here with the phone model, what was tapped and what happened.

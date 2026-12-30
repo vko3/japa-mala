@@ -596,8 +596,22 @@ function applyWall() {
   for (const [k, v] of Object.entries({ bg: w.bg, ac: w.ac, acInk: w.acInk, bead: w.bead, lit: w.lit, cut: w.id === 'own' ? '#1c1b1e' : w.disc[0], d1: w.disc[0], d2: w.disc[1], dink: w.ink })) r.setProperty('--' + k, v);
   NATIVE?.bars?.(S.meta.set.theme === 'light');
   if ($('wall').dataset.id === id && id !== 'own') return; $('wall').dataset.id = id;
-  if (id === 'own') { const i = new Image(); i.alt = ''; i.src = photo; $('wall').replaceChildren(i); } else $('wall').innerHTML = own.svg();
+  if (id === 'own') { const i = new Image(); i.alt = ''; i.src = photo; $('wall').replaceChildren(i); } else { $('wall').innerHTML = own.svg(); place(); }
 }
+// A window wider than a phone gets a phone-shaped app, or the picture would be cut at the top and the mala would lie over it
+function frame() { if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return; $('app').style.maxWidth = innerWidth < 500 ? '' : Math.min(560, Math.max(360, innerHeight * .52)) + 'px'; }
+// Slides the picture up or down so that its own place for the mala (centre y 385 of 860) lies under the real mala.
+// Then the parts that must be seen are fitted: data-up="top y" goes between the mantra and the mala, and
+// data-dn="x y  x y ..." shrinks towards its first point until its other points (heads) are clear of the beads
+function place() {
+  const v = $('wall').querySelector('svg'), t = $('mala').getScreenCTM(), a = $('app').getBoundingClientRect(); if (!v || !t || $('v-japa').hidden || !$('ear').hidden || !$('tap').offsetHeight || $('app').classList.contains('focus')) return;
+  const s = Math.max(a.width / 400, a.height / 860), y0 = Math.round(Math.min(0, Math.max(a.height - 860 * s, t.f + t.d * 172 - a.top - 385 * s)));
+  v.style.cssText = `position:absolute;left:0;width:100%;height:${(860 * s).toFixed(1)}px;top:${y0}px`;
+  const Y = y => (y - a.top - y0) / s, off = g => g.parentNode.transform?.baseVal.consolidate()?.matrix.f || 0, cy = Y(t.f + t.d * 172), R = t.a * 168 / s, text = Y(Math.max(...['mname', 'mtext'].map(i => $(i).getBoundingClientRect().bottom)));
+  v.querySelectorAll('[data-up]').forEach(g => { const h = 214 - g.dataset.up, k = Math.min(1, a.width / s / 400, Math.max(.4, (cy - R - text) / h)); g.setAttribute('transform', `translate(${200 - 200 * k} ${cy - R + 4 - off(g) - 214 * k}) scale(${k})`); });
+  v.querySelectorAll('[data-dn]').forEach(g => { const [x, y, ...p] = g.dataset.dn.split(' ').map(Number); let k = 1; while (k > .5 && p.some((_, i) => i % 2 === 0 && Math.hypot(x + (p[i] - x) * k - 200, y + (p[i + 1] - y) * k + off(g) - cy) < R + 3)) k -= .04; g.setAttribute('transform', `translate(${x - x * k} ${y - y * k}) scale(${k})`); });
+}
+frame(); addEventListener('resize', () => { frame(); place(); }); new ResizeObserver(place).observe($('tap'));
 let wfilter = 'all', wall = false; const thumbs = {}, thumb = w => thumbs[w.id] ||= 'data:image/svg+xml,' + encodeURIComponent(w.svg('t'));
 function renderWalls() {
   const card = w => `<button data-w="${w.id}" aria-pressed="${S.meta.set.wall === w.id}"><span class="th"><img alt="" src="${thumb(w)}"><u style="background:${w.disc[0]}"></u></span>${w.name}</button>`;
@@ -870,7 +884,7 @@ const toast = (t, undo) => { $('toast').textContent = t; if (undo) { const b = d
 const draw = { japa: renderCount, panchang: renderPanchang, vrat: renderVrat, history: renderHistory, settings: () => { renderSettings(); renderWalls(); renderGuard(); } };
 // a short message must not lie over the next page or over a button
 const hush = () => { if (!$('toast').querySelector('button')) $('toast').hidden = true; };
-function go(v) { calm(false); hush(); if (ear && v !== 'japa') stopEar(); tab = v; $('app').dataset.tab = v; document.querySelectorAll('.view').forEach(e => e.hidden = e.id !== 'v-' + v); document.querySelectorAll('nav button').forEach(b => b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); draw[v](); }
+function go(v) { calm(false); hush(); if (ear && v !== 'japa') stopEar(); tab = v; $('app').dataset.tab = v; document.querySelectorAll('.view').forEach(e => e.hidden = e.id !== 'v-' + v); document.querySelectorAll('nav button').forEach(b => b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); draw[v](); place(); }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.v));
 // language: what the person chose, else the phone's own
 const uiLang = () => S.meta.set.ui || (/^hi\b/i.test(navigator.language || '') ? 'hi' : 'en');
