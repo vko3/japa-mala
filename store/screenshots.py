@@ -23,7 +23,7 @@ with sync_playwright() as p:
   go('vrat');shot('Ekadashi dates and\nwhen to break the fast')
   go('japa');g.click('#dhome');g.wait_for_timeout(300);g.click('#dgo');g.wait_for_timeout(5000);shot('A few minutes of dhyan\nby the diya');g.goto(g.url);g.wait_for_timeout(500)
   go('history');shot('See the days\nyou kept')
-  go('settings');g.evaluate("document.querySelector('#wmore').click();document.querySelector('#walls').scrollIntoView({block:'start'});scrollBy(0,-90)");shot('27 temple and\nnature wallpapers')
+  go('settings');g.evaluate("document.querySelector('#wmore').click();document.querySelector('#walls').scrollIntoView({block:'start'});scrollBy(0,-90)");shot('49 wallpapers of\ntemples and deities')
   g.select_option('#ui','hi');go('japa');shot('पूरा ऐप हिन्दी में\nThe whole app in Hindi')
   o=b.new_context(viewport={'width':540,'height':960},device_scale_factor=2).new_page()
   for i,(f,t) in enumerate(SHOTS):
