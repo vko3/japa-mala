@@ -1,0 +1,44 @@
+PASS new user: nothing on the counters
+PASS new user: the first question fits the screen
+PASS list page opens
+PASS search finds Ganesh
+PASS seven mantras are in the list
+PASS 560 malas reads as 60,480
+PASS main screen starts at 60,480
+PASS main screen fits
+PASS 108 real finger taps count 108
+PASS the rest of the screen faded while chanting
+PASS a tap beside the mala brings it back
+PASS the next mantra follows by itself
+PASS seven malas: 756 today, 61,236 lifetime
+PASS 5 taps are kept when the phone closes the app a second later
+PASS still the same day at 11:59 pm
+PASS past midnight the day starts at 0, lifetime stays
+PASS and the list starts again from the first mantra
+PASS a chant after midnight goes to the new day
+PASS widget shows 2 chants
+PASS widget follows the count: 108, 1 of 7
+PASS widget still shows 108 just before midnight
+     widget changed after about 1 min, app running: true
+PASS widget goes back to 0 by itself after midnight
+PASS opens at 0 on 01/01
+PASS that day ends at 756
+PASS opens at 0 on 02/01
+PASS that day ends at 756
+PASS opens at 0 on 03/01
+PASS that day ends at 756
+PASS lifetime after five days is 63,620
+PASS history: 5 days in a row
+PASS history fits the screen
+PASS second list starts at 0
+PASS 12 taps go to it
+PASS the seven are untouched after switching back
+PASS undo takes one off the second list only
+PASS backup is on
+PASS after reinstalling it is a new app
+PASS restore brings back the second list with its 15
+PASS and the seven with 63,620
+PASS the days come back too
+PASS backup keeps going to the same file after restoring
+PASS no crashes
+ALL PASSED
