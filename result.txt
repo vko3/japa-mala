@@ -1,0 +1,16 @@
+     ayodhya 3679 MB free 11010 
+     gita 3679 MB free 11010 
+     ram 3679 MB free 11010 
+     dhyan 3794 MB free 10880 
+     shivling 3794 MB free 10899 
+     durga free 14497 
+FAIL the phone draws durga -> the virtual phone died
+[    5.581077] audit: type=1400 audit(1798625441.760:71): apparmor="STATUS" operation="profile_load" profile="unconfined" name="mmdebstrap" pid=548 comm="apparmor_parser"
+[  591.434405] RenderThread[3405]: segfault at 55d87cd38100 ip 000055d8d7b6be7c sp 00007f78da08fbf0 error 4 likely on CPU 2 (core 1, socket 0)
+/tmp/android-runner/:
+total 16
+drwxr--r--  4 runner runner 4096 Dec 30 10:18 .
+drwxrwxrwt 16 root   root   4096 Dec 30 10:21 ..
+drwx------  6 runner runner 4096 Dec 30 10:18 emu-crash-37.3.10.db
+drwxr-xr-x  2 runner runner 4096 Dec 30 10:21 netsimd
+
