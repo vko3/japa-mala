@@ -151,10 +151,11 @@ async function walls() { // every wallpaper on the main screen, then the whole g
 }
 async function kill() { // finds out which part of a wallpaper stops the virtual phone. N names the try
   sh('adb root'); await wait(4000); sh('adb wait-for-device'); await calm(); await fresh(); await open(); await tap('#ml .mn'); await until('#sk-s'); await tap('#sk-s'); await wait(1500);
-  const N = process.env.N, up = () => /device$/m.test(sh('adb get-state 2>&1').trim()), mem = () => sh("ps -eo rss,args | grep '[q]emu-system' | awk '{printf \"%d MB \", $1/1024}'; free -m | awk 'NR==2{print \"free \" $7}'").trim(); const all = JSON.parse(await js('JSON.stringify(WALLS.map(w=>w.id))'));
+  const N = process.env.N.split('_')[0], up = () => /device$/m.test(sh('adb get-state 2>&1').trim()), mem = () => sh("ps -eo rss,args | grep '[q]emu-system' | awk '{printf \"%d MB \", $1/1024}'; free -m | awk 'NR==2{print \"free \" $7}'").trim(); const all = JSON.parse(await js('JSON.stringify(WALLS.map(w=>w.id))'));
   const CUT = { mace: 'data-dn="30 720', hanu: 'data-dn="396 676', rays: 'stroke="#ffe3a0" opacity=".2"' };
   if (CUT[N]) await js(`(()=>{const w=WALLS.find(x=>x.id==='gada'),o=w.svg;w.svg=t=>{const d=document.createElement('div');d.innerHTML=o(t);const g=[...d.querySelectorAll('g')].find(g=>g.outerHTML.startsWith('<g '+${JSON.stringify(CUT[N])}));window.__cut=!!g;g&&g.remove();return d.innerHTML}})()`);
-  const ids = N === 'back' ? all.reverse() : N === 'no' ? all.filter(x => x !== 'gada') : N === 'all' ? all : ['gada', 'kashi', 'gada', 'kashi', 'gada'];
+  if (N === 'plain') await js(`(()=>{for(const w of WALLS){const o=w.svg;w.svg=t=>o(t).replace(/ filter="[^"]*"/g,'').replace(/filter:[^;"]*;?/g,'')}})()`); // without any blur
+  const ids = N === 'plain' ? all : N === 'gita' ? ['gita', 'kashi', 'gita', 'kashi', 'gita', 'kashi', 'gita'] : N === 'back' ? all.reverse() : N === 'no' ? all.filter(x => x !== 'gada') : N === 'all' ? all : ['gada', 'kashi', 'gada', 'kashi', 'gada'];
   for (const i of ids) { await js(`(()=>{document.querySelector('nav [data-v=settings]').click();const m=document.querySelector('#wmore');if(!m.hidden)m.click();document.querySelector('#walls [data-w=${i}]').click();document.querySelector('nav [data-v=japa]').click()})()`); await wait(1200); const a = up(); log(`     ${i} ${mem()} ${CUT[N] ? 'cut ' + (a && await js('window.__cut')) : ''}`);
     if (!a) { ok('the phone draws ' + i, false, 'the virtual phone died'); log(sh("sudo dmesg | grep -iE 'kill|oom|segfault|trap|qemu' | tail -8; ls -la /tmp/android-*/ ~/.android/breakpad 2>/dev/null | tail -20")); process.exit(1); } if (ids.length < 9) pic('w-' + i); }
   ok('every wallpaper is drawn', true);
