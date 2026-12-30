@@ -1,0 +1,8 @@
+     gada 3657 MB free 10752 
+     kashi 3667 MB free 10741 
+     gada 3667 MB free 10751 
+     kashi 3667 MB free 10751 
+     gada 3667 MB free 10751 
+PASS every wallpaper is drawn
+PASS no crashes
+ALL PASSED
