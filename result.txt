@@ -1,0 +1,16 @@
+PASS reminder is on
+     phone check: Notifications, sound and alarms are allowed on this phone.
+     alarms, of which exact: 61,61
+PASS the reminder sound plays
+     deep sleep: ACTIVE
+     locked, deep sleep: daily: on time
+PASS locked, deep sleep: daily
+PASS on the conch category
+PASS locked, deep sleep: the shankh played to the end
+     locked, deep sleep: second one 2 minutes after: on time
+     sound log: 12-30 09:28:00:046 player piid:111 new AudioAttributes:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null | 12-30 09:30:00:021 player piid:119 new AudioAttributes:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null | AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null forVolume: true stream: STREAM_ALARM(4)
+     sound errors: 12-30 09:24:09.176   553  1866 D MediaSessionService: onSessionPlaybackStateChanged: record=com.google.android.googlequicksearchbox/AssistantMediaPlayer: AMP-auto-session-identifier/6 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=33949, actions=2359815, custom actions=[], active item id=-1, error=null} | 12-30 09:24:09.252   553  1840 D MediaSessionService: onSessionPlaybackStateChanged: record=com.google.android.googlequicksearchbox/AssistantMediaPlayer: AMP-auto-session-identifier/6 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=34022, actions=2616839, custom actions=[], active item id=-1, error=null} | 12-30 09:24:09.285   553  1864 D MediaSessionService: onSessionActiveStateChanged: record=com.google.android.googlequicksearchbox/AssistantMediaPlayer: AMP-auto-session-identifier/6 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=34022, actions=2616839, custom actions=[], active item id=-1, error=null}
+PASS says how late the last one was, and that the sound was played
+     app says: Last reminder came: today, 9:30 am, on time The sound was played.
+PASS no crashes
+ALL PASSED
