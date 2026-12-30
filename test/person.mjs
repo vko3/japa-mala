@@ -130,8 +130,10 @@ async function walls() { // every wallpaper on the main screen, then the whole g
   sh('adb root'); await wait(4000); sh('adb wait-for-device'); await calm(); await fresh(); await open(); await tap('#ml .mn'); await until('#sk-s'); await tap('#sk-s'); await wait(1500);
   const up = () => /device$/m.test(sh('adb get-state 2>&1').trim()), ids = JSON.parse(await js('JSON.stringify(WALLS.map(w=>w.id))')); log(`     ${ids.length} wallpapers`);
   for (const i of ids) { await js(`(()=>{document.querySelector('nav [data-v=settings]').click();const m=document.querySelector('#wmore');if(!m.hidden)m.click();document.querySelector('#walls [data-w=${i}]').click();document.querySelector('nav [data-v=japa]').click()})()`); await wait(1200); if (!up()) { ok('the phone draws ' + i, false, 'the virtual phone died'); process.exit(1); } pic('w-' + i); }
+  const pss = () => sh(`adb shell dumpsys meminfo ${PKG}`).match(/TOTAL PSS:\s+(\d+)/)?.[1] / 1024 | 0; log(`     memory of the app after ${ids.length} wallpapers: ${pss()} MB`);
   ok('every wallpaper is drawn', true); await tap('nav [data-v=settings]'); await wait(1500); await js("document.querySelector('#wmore').click()"); await wait(1500);
   for (let n = 0; n <= 20; n++) { await js(`(()=>{const v=document.querySelector('#v-settings');v.scrollTop=(v.scrollHeight-v.clientHeight)*${n}/20})()`); await wait(900); if (!up()) { ok('the gallery can be scrolled', false, `the virtual phone died at step ${n} of 20`); process.exit(1); } if (n % 4 === 2) pic('g-' + n); }
+  log(`     and after the gallery: ${pss()} MB`);
   ok('the gallery can be scrolled', true);
 }
 async function kill() { // finds out which part of a wallpaper stops the virtual phone. N names the try
