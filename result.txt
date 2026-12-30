@@ -1,0 +1,15 @@
+PASS one press of Add widget is enough, 1
+     button moved 0 while the page settled, got 1 presses, window true
+PASS one press of Add widget is enough, 2
+     button moved 0 while the page settled, got 1 presses, window true
+PASS one press of Add widget is enough, 3
+     button moved 0 while the page settled, got 1 presses, window true
+PASS one press of Add widget is enough, 4
+     button moved 0 while the page settled, got 1 presses, window true
+PASS one press of Add widget is enough, 5
+     button moved 0 while the page settled, got 1 presses, window true
+PASS one press of Add widget is enough, 6
+     button moved 0 while the page settled, got 1 presses, window true
+     not responding 1 times, waiting for: pipe
+PASS no crashes
+ALL PASSED
