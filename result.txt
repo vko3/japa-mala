@@ -1,0 +1,36 @@
+PASS reminder is on
+     phone check: Notifications, sound and alarms are allowed on this phone.
+     alarms, of which exact: 60,60
+PASS the reminder sound plays
+     deep sleep: IDLE
+     locked, deep sleep: daily: on time
+PASS locked, deep sleep: daily
+PASS on the conch category
+PASS locked, deep sleep: the shankh played to the end
+     locked, deep sleep: second one 2 minutes after: on time
+     sound log: 12-30 03:56:00:069 player piid:159 new AudioAttributes:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null | 12-30 03:58:00:025 player piid:167 new AudioAttributes:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null | AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null forVolume: true stream: STREAM_ALARM(4)
+     sound errors: none
+PASS says how late the last one was
+     app says: Last reminder came: today, 3:58 am, on time
+     deep sleep: IDLE
+     deep sleep, both at the same minute: daily: not there 14 min after its time
+     deep sleep, both at the same minute: second: on time
+     deep sleep: IDLE
+     deep sleep, hours apart: daily: on time
+PASS deep sleep, hours apart: daily
+     deep sleep, hours apart: second: on time
+PASS deep sleep, hours apart: second
+PASS test button answers
+     deep sleep: IDLE
+     test button, locked: on time
+PASS test button, locked
+PASS and the app says it arrived
+     app says: Last reminder came: today, 7:19 am, on time
+     test button, app open: on time
+PASS test button, app open
+     time set in the current minute: 0.1 min late
+PASS time set in the current minute
+     switched on in the current minute: 0.1 min late
+PASS switched on in the current minute
+PASS no crashes
+ALL PASSED
