@@ -62,9 +62,9 @@ const setT = (id, t) => js(`(()=>{const e=document.querySelector('${id}');e.valu
 const clear = () => js("Capacitor.Plugins.LocalNotifications.removeAllDeliveredNotifications().then(()=>1)"), early = async () => { while (+adb('date +%S') > 35) await wait(2000); };
 const isOn = b => js(`document.querySelector('${b}').getAttribute('aria-checked')==='true'`), turn = async (b, y) => { if (await isOn(b) !== y) { await tap(b, 800); for (let i = 0; i < 20 && await isOn(b) !== y; i++) await wait(1000); } };
 // waits for one and writes down how late it was. max: minutes late that still pass; null only writes it down
-async function came(name, base, due, max = 1.5, patience = 14) {
+async function came(name, base, due, max = 1.5, patience = 5) {
   const end = due + patience * 6e4; let r; while (!(r = REC().find(x => x.id >= base && x.id < base + 1000 && x.at >= due - 5000)) && now() < end) await wait(4000);
-  const late = r ? (r.at - due) / 6e4 : 1e9, say = r ? late < .05 ? 'on time' : late.toFixed(1) + ' min late' : `not there ${patience} min after its time`; log(`     ${name}: ${say}`); if (max !== null) ok(name, late <= max, say); return r;
+  const late = r ? (r.at - due) / 6e4 : 1e9, say = r ? late < .05 ? 'on time' : late.toFixed(1) + ' min late' : `not there ${patience} min after its time`; log(`     ${name}: ${say}`); if (!r) log('     the phone holds: ' + adb('dumpsys alarm').split('\n').filter(l => l.includes(PKG) || /Next alarm clock|clock is/i.test(l)).slice(0, 12).map(l => l.trim().slice(0, 200)).join(' | ')); if (max !== null) ok(name, late <= max, say); return r;
 }
 const night = async () => { adb('locksettings set-pin 1234'); adb('input keyevent KEYCODE_HOME'); await wait(1000); adb('input keyevent KEYCODE_SLEEP'); await wait(1500); adb('dumpsys battery unplug'); adb('dumpsys deviceidle force-idle deep'); log('     deep sleep: ' + adb('dumpsys deviceidle get deep').trim()); };
 const dawn = async () => { adb('dumpsys deviceidle unforce'); adb('dumpsys battery reset'); adb('input keyevent KEYCODE_WAKEUP'); await wait(1000); adb('locksettings clear --old 1234'); await unlock(); };
@@ -75,16 +75,27 @@ async function ready(apk = APK, exact = true) { sh('adb root'); await wait(4000)
 
 // the app's own words in the phone's log, and the phone's list of what it played
 let heard = 0; const conch = name => { const l = sh('adb logcat -d -s Conch').split('\n').filter(x => /Conch *:/.test(x)), all = l.filter(x => /played to the end/.test(x)).length; ok(name + ': the shankh played to the end', all > heard && !l.some(x => /W Conch/.test(x)), l.slice(-4).join(' | ')); heard = all; };
-async function ring1() { // everyday use, with alarms allowed
+// everyday use, with alarms allowed. Four parts that run side by side, about 8 minutes each
+async function ring1a() {
   await calm(); await ready(); await setT('#rtime', inMin(3)); await turn('#rday', true); ok('reminder is on', /today, /.test(await T('#nday')), await T('#nday')); log('     phone check: ' + await T('#rchk')); log('     alarms, of which exact: ' + exacts());
   await tap('#rplay', 400); for (let i = 0; i < 10 && !(await T('#rtm')).trim(); i++) await wait(500); ok('the reminder sound plays', /Played at alarm volume/.test(await T('#rtm')), await T('#rtm')); pic('r1-settings'); await wait(6000);
   // locked and in deep sleep: the daily one, and the second one two minutes later
   let a = inMin(3), b = inMin(5); await setT('#rtime', a); await turn('#reve', true); await setT('#etime', b); await wait(3000); await night(); const r = await came('locked, deep sleep: daily', 1000, DUE[a]); ok('on the conch category', /japa-shankh/.test(r?.x || '')); await wait(8000); conch('locked, deep sleep');
   await came('locked, deep sleep: second one 2 minutes after', 2000, DUE[b], null); const au = adb('dumpsys audio').split('\n').filter(l => /USAGE_ALARM/.test(l)); log('     sound log: ' + (au.slice(-3).map(l => l.trim().slice(0, 160)).join(' | ') || 'nothing')); const err = sh('adb logcat -d').split('\n').filter(l => /NotificationPlayer|RingtonePlayer|MediaPlayer/.test(l) && /err|fail|exception/i.test(l)); log('     sound errors: ' + (err.slice(-3).join(' | ') || 'none')); adb('input keyevent KEYCODE_WAKEUP'); await wait(1500); pic('r2-locked'); await dawn();
+  await settings(); ok('says how late the last one was, and that the sound was played', /Last reminder came.*The sound was played/s.test(await T('#rlast')), await T('#rlast')); log('     app says: ' + await T('#rlast'));
+}
+async function ring1b() {
+  await calm(); await ready(); await setT('#rtime', inMin(3)); await turn('#rday', true);
   // the same minute, in deep sleep
-  await settings(); ok('says how late the last one was, and that the sound was played', /Last reminder came.*The sound was played/s.test(await T('#rlast')), await T('#rlast')); log('     app says: ' + await T('#rlast')); await clear(); a = inMin(3); await setT('#rtime', a); await setT('#etime', a); await wait(3000); await night(); await came('deep sleep, both at the same minute: daily', 1000, DUE[a]); await came('deep sleep, both at the same minute: second', 2000, DUE[a]); await dawn();
+  await settings(); await clear(); let a = inMin(3); await turn('#reve', true); await setT('#rtime', a); await setT('#etime', a); await wait(3000); await night(); await came('deep sleep, both at the same minute: daily', 1000, DUE[a]); await came('deep sleep, both at the same minute: second', 2000, DUE[a]); await dawn();
+}
+async function ring1c() {
+  await calm(); await ready(); await setT('#rtime', inMin(3)); await turn('#rday', true);
   // hours apart: the phone's clock is moved on to just before the second one
-  await settings(); await clear(); a = inMin(3); b = inMin(183); await setT('#rtime', a); await setT('#etime', b); await wait(3000); await night(); await came('deep sleep, hours apart: daily', 1000, DUE[a]); adb('settings put global auto_time 0'); adb(`date @${DUE[b] / 1000 - 90}`); adb('am broadcast -a android.intent.action.TIME_SET >/dev/null'); await came('deep sleep, hours apart: second', 2000, DUE[b]); await dawn();
+  await settings(); await clear(); let a = inMin(3), b = inMin(183); await turn('#reve', true); await setT('#rtime', a); await setT('#etime', b); await wait(3000); await night(); await came('deep sleep, hours apart: daily', 1000, DUE[a]); adb('settings put global auto_time 0'); adb(`date @${DUE[b] / 1000 - 90}`); adb('am broadcast -a android.intent.action.TIME_SET >/dev/null'); await came('deep sleep, hours apart: second', 2000, DUE[b]); await dawn();
+}
+async function ring1d() {
+  await calm(); await ready(); await setT('#rtime', inMin(3)); await turn('#rday', true);
   // the test button, locked and with the app open
   await settings(); await clear(); await tap('#rtest', 2500); ok('test button answers', /Lock your phone now/.test(await T('#rtm')), await T('#rtm')); let t = now() + 57e3; await night(); await came('test button, locked', 3000, t, 1.5, 6); await dawn(); await settings(); await wait(1500); ok('and the app says it arrived', /test arrived/.test(await T('#rtm')), await T('#rtm')); log('     app says: ' + await T('#rlast'));
   await clear(); await tap('#rtest', 1500); t = now() + 57e3; await came('test button, app open', 3000, t, 1.5, 6);
@@ -177,7 +188,7 @@ async function phone() {
   await stop(); await open(); await js("(()=>{const e=document.querySelector('#ui');e.value='en';e.dispatchEvent(new Event('change'))})()"); await quick(4); const a = await nums(); adb('settings put system accelerometer_rotation 0'); adb('settings put system user_rotation 1'); await wait(2500); pic('d1-sideways'); const s = await js('innerWidth+"x"+innerHeight'), lost = await nums(); adb('settings put system user_rotation 0'); await wait(2500); ok('turning the phone loses nothing', a === lost && a === await nums(), a + ' ' + lost + ' ' + s); log('     sideways ' + s);
   await click('#voice'); await wait(500); await click('#vt-b'); await wait(2500); pic('d2-mic-question'); const den = await tapText(/don.t allow/i, 4); await wait(1500); ok('saying no to the microphone gives a clear message', den && /microphone is off/i.test(await T('#vt-m')), den + ' ' + await T('#vt-m')); pic('d3-mic-no');
 }
-try { await ({ days, phone, ring1, ring2, long, wild, start, widget, walls, kill })[PART](); } catch (e) { state.bad++; log('FAIL stopped: ' + e.stack.slice(0, 1500)); pic('error'); }
+try { await ({ days, phone, ring1a, ring1b, ring1c, ring1d, ring2, long, wild, start, widget, walls, kill })[PART](); } catch (e) { state.bad++; log('FAIL stopped: ' + e.stack.slice(0, 1500)); pic('error'); }
 const fatal = sh('adb logcat -d').split('\n').filter(l => /FATAL EXCEPTION|ANR in com\.japa|Process: com\.japasadhana/.test(l)); // "not responding" is told apart by its trace: waiting for the virtual phone's own graphics pipe (qemu_pipe), which no real phone has, is written down and not counted as the app's
 const mine = fatal.filter(l => l.includes(PKG)), anr = mine.filter(l => /ANR in/.test(l)), traces = sh("adb shell 'for f in /data/anr/*; do grep -q \"Cmd line: com.japasadhana.mala\" $f && (grep -q qemu_pipe_read $f && echo pipe || echo app); done'").trim().split('\n').filter(Boolean), pipe = anr.length && traces.length >= anr.length && traces.every(x => x === 'pipe');
 if (anr.length) log(`     not responding ${anr.length} times, waiting for: ${traces.join(', ')}`);

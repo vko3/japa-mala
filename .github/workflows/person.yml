@@ -7,7 +7,7 @@ jobs:
   person:
     runs-on: ubuntu-latest
     timeout-minutes: 100
-    strategy: { fail-fast: false, matrix: { part: [days, phone, ring1, ring2] } }
+    strategy: { fail-fast: false, matrix: { part: [days, phone, ring1a, ring1b, ring1c, ring1d, ring2] } }
     steps:
       - uses: actions/checkout@v4
       - run: git fetch -q --depth 1 origin builds && git show FETCH_HEAD:japa-mala-test.apk > /tmp/app.apk && git log -1 --format=%s FETCH_HEAD && git fetch -q --depth 1 origin old-1-2-test-3-build && git show FETCH_HEAD:japa-mala-test.apk > /tmp/old.apk
