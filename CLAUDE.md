@@ -76,6 +76,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 - Panchang page: when a big festival is within 30 days (Maha Shivaratri 40, and it goes first), one card invites to a sankalp of its mantra until that day (`festCard`, list `BIG`). Never a notification. "Not now" puts it away for that festival. See test/festival-sankalp.py.
 - Mantra menu (owner, 30 Dec 2026): Your mantras, then Choose another mantra with search and groups first, then Add my own and Several together. Say mantra, not list, unless it is a set. The Hindi Edit button is सुधारें, because बदलें reads as Change mantra.
 - Tapping the mantra shows the other language and the meaning. The arrow under it opens the lists. Long mantras show their full words in place of the name, except on short phones.
+- Beads (`AT` in app.js): bead 1 and 108 stand beside the guru bead, the same on both sides, and the larger beads 27, 54 and 81 exactly left, top and right. At 108 no bead is drawn large, so the mala looks as it did at the start (owner, 30 Dec 2026).
 - When a mala is finished the guru bead glows softly until the next chant (`glow`, class `done`), the owner's idea.
 - After 5 finger or voice counts everything but the mala, count and mantra fades (class `calm`). A tap beside the mala, a minute's pause or a finished sankalp brings it back, and that tap never presses a button.
 - Letters follow the phone's own letter size up to 1.5 times (MainActivity.onResume). `letters()` in app.js then sets the class `big`.
