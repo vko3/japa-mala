@@ -1,0 +1,10 @@
+FAIL nothing covers #rday -> 
+     deep sleep: IDLE
+     deep sleep, both at the same minute: daily: not there 5 min after its time
+     the phone holds: Next alarm clock information:
+FAIL deep sleep, both at the same minute: daily -> not there 5 min after its time
+     deep sleep, both at the same minute: second: not there 5 min after its time
+     the phone holds: Next alarm clock information:
+FAIL deep sleep, both at the same minute: second -> not there 5 min after its time
+PASS no crashes
+3 FAILED
