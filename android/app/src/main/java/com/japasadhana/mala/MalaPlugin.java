@@ -212,6 +212,21 @@ public class MalaPlugin extends Plugin {
 
     /* ---------- what could keep a reminder quiet ---------- */
 
+    /** When the last reminder of each kind came and what became of its sound: {"1": {"at": ..., "how": "played"}}. */
+    private JSObject rang() {
+        JSObject o = new JSObject();
+        for (int i = 0; i < 4; i++) {
+            String[] s = prefs().getString("rang" + i, "").split(" ");
+            if (s.length == 2) o.put("" + i, new JSObject().put("at", Long.parseLong(s[0])).put("how", s[1]));
+        }
+        return o;
+    }
+
+    @PluginMethod
+    public void rang(PluginCall call) {
+        call.resolve(rang());
+    }
+
     /** Makers whose phones stop apps in the background unless the person allows it. */
     private static final String STRICT = "oppo|realme|oneplus|xiaomi|redmi|poco|vivo|iqoo|huawei|honor|tecno|infinix|itel|samsung";
 
@@ -235,6 +250,7 @@ public class MalaPlugin extends Plugin {
             new JSObject()
                 .put("bt", bt)
                 .put("came", came)
+                .put("rang", rang())
                 .put("notify", n.areNotificationsEnabled())
                 // the app plays the shankh by itself in that category, so only a category turned off matters there
                 .put("channel", ch == null || (still(ch) ? ch.getImportance() != NotificationManager.IMPORTANCE_NONE : ch.getImportance() >= NotificationManager.IMPORTANCE_DEFAULT && ch.getSound() != null))

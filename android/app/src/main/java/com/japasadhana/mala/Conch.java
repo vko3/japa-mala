@@ -78,6 +78,13 @@ public class Conch extends Service {
         playing = null;
     }
 
+    /** Writes down the last reminder of each kind (0 vrat, 1 daily, 2 second, 3 test), so Settings can say when it really came and if its sound played. */
+    static synchronized void note(Context c, int id, String how, boolean fresh) {
+        android.content.SharedPreferences p = c.getSharedPreferences("MalaLocal", Context.MODE_PRIVATE);
+        String k = "rang" + id / 1000, old = p.getString(k, "0 ");
+        p.edit().putString(k, (fresh ? System.currentTimeMillis() + "" : old.split(" ")[0]) + " " + how).commit();
+    }
+
     /** Told by the reminder library right after it has shown a notification. */
     public static class Ring extends BroadcastReceiver {
 
@@ -87,10 +94,17 @@ public class Conch extends Service {
             Notification n = i.getParcelableExtra("notification");
             int id = i.getIntExtra("id", 0);
             NotificationManager m = c.getSystemService(NotificationManager.class);
-            if (n == null || id == 0 || sound(n.getChannelId()) == 0 || !m.areNotificationsEnabled()) return;
-            if (m.getNotificationChannel(n.getChannelId()) == null || m.getNotificationChannel(n.getChannelId()).getImportance() == NotificationManager.IMPORTANCE_NONE) return;
+            if (n == null || id == 0) return;
+            boolean on = m.areNotificationsEnabled();
+            note(c, id, !on ? "off" : sound(n.getChannelId()) == 0 ? "phone" : "wait", true);
+            if (!on || sound(n.getChannelId()) == 0) return;
+            if (m.getNotificationChannel(n.getChannelId()) == null || m.getNotificationChannel(n.getChannelId()).getImportance() == NotificationManager.IMPORTANCE_NONE) {
+                note(c, id, "off", false);
+                return;
+            }
             if (!may(c)) {
                 Log.i("Conch", "phone is quiet, no sound");
+                note(c, id, "quiet", false);
                 return;
             }
             try {
@@ -99,7 +113,9 @@ public class Conch extends Service {
                 // not allowed to start a service right now: play here, the phone gives a receiver a few seconds
                 Log.w("Conch", "no service", e);
                 PendingResult r = goAsync();
-                if (!play(c, sound(n.getChannelId()), r::finish)) r.finish();
+                boolean ok = play(c, sound(n.getChannelId()), r::finish);
+                note(c, id, ok ? "played" : "failed", false);
+                if (!ok) r.finish();
             }
         }
     }
@@ -121,7 +137,9 @@ public class Conch extends Service {
             Log.w("Conch", "not in the foreground", e);
         }
         // a sound that is already playing goes on to its end, once for both
-        if (!busy() && !play(this, sound(n.getChannelId()), this::end)) end();
+        boolean ok = busy() || play(this, sound(n.getChannelId()), this::end);
+        note(this, id, !ok ? "failed" : getSystemService(AudioManager.class).getStreamVolume(AudioManager.STREAM_ALARM) == 0 ? "zero" : "played", false);
+        if (!ok) end();
         return START_NOT_STICKY;
     }
 

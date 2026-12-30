@@ -51,4 +51,14 @@ if 'DhyanHold' not in t:
         if (held.remove(nid.toString())) own.edit().putStringSet("held", held).commit()
 
 ''' + line))
+# The daily reminder, the second one and the test are set the way a clock app sets an alarm. Oppo brought ordinary exact alarms a minute or two late (30 Dec 2026)
+k = os.path.dirname(k) + '/LocalNotificationManager.kt'
+t = open(k).read(); line = '            if (schedule.allowWhileIdle()) {\n                alarmManager.setExactAndAllowWhileIdle('
+if 'AlarmClockInfo' not in t:
+    assert t.count(line) == 1, 'the reminder library changed, look at the alarm clock line again'
+    open(k, 'w').write(t.replace(line, '''            val nid = localNotification.id ?: 0
+            if (nid in 1000..3999) {
+                val show = PendingIntent.getActivity(context, 900000, context.packageManager.getLaunchIntentForPackage(context.packageName) ?: Intent(), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(trigger, show), pendingIntent)
+            } else ''' + line.lstrip()))
 print('www ready')

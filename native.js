@@ -62,15 +62,28 @@
     ['Have you done your Naam Jap today?', 'There is still time for a mala.'] ];
   // soon: the person has just set this time or pressed the button. If it is the current minute, it rings straight away instead of tomorrow
   let soon = {};
+  // what was set, so a reminder the phone is late with is never thrown away, and Settings can say if one did not come. t: its time, from: the first one set at that time
+  const dueKey = b => 'japa.due' + b, dueOf = b => { try { return JSON.parse(localStorage.getItem(dueKey(b))); } catch (e) { return null; } };
+  const zone = () => new Date().getTimezoneOffset(), setDue = (b, t, from, fresh) => { const o = dueOf(b); try { if (!from) localStorage.removeItem(dueKey(b)); else if (fresh || o?.t !== t || o.z !== zone() || o.from > from) localStorage.setItem(dueKey(b), JSON.stringify({ t, from, z: zone() })); } catch (e) {} };
+  // the time of today's reminder if it is past, was set, and has not come. rang: what the phone wrote down
+  function missing(b, rang) {
+    const s = api.S.meta.set, t = b === EVE ? s.etime || '20:00' : s.rtime || '06:00', o = dueOf(b), d = new Date(); d.setHours(...t.split(':').map(Number), 0, 0); const at = d.getTime();
+    return !!rang && o?.t === t && o.z === zone() && o.from <= at && at <= Date.now() && !!s[b === EVE ? 'nEve' : 'nDaily'] && api.planned(api.today()) && !(b === EVE && api.doneToday()) && !((rang[b / 1000]?.at || 0) >= at - 5000) ? at : 0;
+  }
   async function setDays(base, time, list, ask) {
     const now = ask || soon[base]; delete soon[base];
-    const [h, mi] = time.split(':').map(Number), out = [], done = base === EVE && api.doneToday(), run = api.streak(), t = api.today(), channelId = await channel();
+    const [h, mi] = time.split(':').map(Number), out = [], done = base === EVE && api.doneToday(), run = api.streak(), t = api.today(), channelId = await channel(), rang = await Mala.rang().catch(() => null), miss = now ? 0 : missing(base, rang); let keep = [], skip = false;
     for (let i = 0; i < AHEAD; i++) {
-      const k = api.addDays(t, i), [y, m, d] = k.split('-').map(Number), at = new Date(y, m - 1, d, h, mi, 0); if (now && i === 0 && at <= new Date() && Date.now() - at < 60e3) at.setTime(Date.now() + 2000); if (!api.planned(k) || at <= new Date() || (i === 0 && done)) continue;
+      const k = api.addDays(t, i), [y, m, d] = k.split('-').map(Number), at = new Date(y, m - 1, d, h, mi, 0); if (now && i === 0 && at <= new Date() && Date.now() - at < 60e3) at.setTime(Date.now() + 2000);
+      // today's is overdue: up to 10 minutes late it comes now, later than that it is left with the phone
+      if (i === 0 && miss === at.getTime()) { if (Date.now() - miss < 6e5) at.setTime(Date.now() + 1500); else { keep = [base]; continue; } }
+      if (i === 0 && at > new Date() && (!api.planned(k) || done)) skip = true; // nothing is set for today, so nothing can be missing later
+      if (!api.planned(k) || at <= new Date() || (i === 0 && done)) continue;
       let [title, body] = list[Math.floor(Date.UTC(y, m - 1, d) / 864e5) % list.length]; if (i === 0 && base === EVE && run > 1) body = 'You have chanted ' + run + ' days in a row. Keep it going with a mala.';
       out.push({ id: base + i, channelId, title: tr(title), body: tr(body), schedule: { at, allowWhileIdle: true } });
     }
-    await put(out.map(n => ({ ...n, isExactNotification: exact })), ids(base));
+    setDue(base, time, out.length ? miss || +out[0].schedule.at : 0, skip);
+    await put(out.map(n => ({ ...n, isExactNotification: exact })), ids(base).filter(i => !keep.includes(i)));
   }
   // without the person's "Alarms & reminders" permission Android may bring a reminder up to an hour late
   let exact = false; const canExact = async () => { try { exact = (await Notify.checkExactNotificationSetting()).exact_alarm === 'granted'; } catch (e) {} return exact; };
@@ -147,7 +160,7 @@
   // reminder changes run one after another, so an update and a press never set the same alarm twice
   const inTurn = f => { const r = chain.then(f); chain = r.catch(() => {}); return r; };
   async function toggle(a, key, base, set, off, on) {
-    if (a.S.meta.set[key]) { a.setMeta(m => m.set[key] = 0); await inTurn(() => drop(ids(base))); a.msg(off); return; }
+    if (a.S.meta.set[key]) { a.setMeta(m => m.set[key] = 0); setDue(base, '', 0); await inTurn(() => drop(ids(base))); a.msg(off); return; }
     if (!await allowed(true)) { a.msg('Notifications are off for this app. Turn them on in your phone\'s settings, then try again.'); return; }
     await canExact(); await inTurn(() => set(true)); a.setMeta(m => m.set[key] = 1); last = keyOf(); a.msg(on()); if (!exact) { a.askAlarm(); silentNext = true; } else await silent();
   }
@@ -165,8 +178,10 @@
     // Light temple needs dark clock and battery signs at the top of the phone
     bars(light) { if (bar === light || (bar === undefined && !light)) return; bar = light; Bars.setStyle({ style: light ? 'LIGHT' : 'DARK' }).catch(() => {}); },
     backup: backupApi,
-    start(a) { api = a; labels(); refresh(); showWidget(1500); Mala.state().then(r => { bk = r.on; api.bkSet(bk); return save(); }).catch(() => {}); },
+    start(a) { api = a; Mala.quiet({ until: 0 }).catch(() => {}); labels(); // a new start means no Dhyan is running, so nothing may still wait for one
+      refresh(); showWidget(1500); Mala.state().then(r => { bk = r.on; api.bkSet(bk); return save(); }).catch(() => {}); },
     changed() { if (!api) return; clearTimeout(later); later = setTimeout(refresh, 1500); showWidget(2500); },
+    missing: (eve, rang) => missing(eve ? EVE : MORN, rang),
     quiet: until => { Mala.quiet({ until }).catch(() => {}); },
     addWidget: async () => (await Mala.pin()).asked,
     timeSet(id) { soon = id === 'rtime' ? { [MORN]: true } : id === 'etime' ? { [EVE]: true } : {}; refresh(); const s = api.S.meta.set; if (id !== 'nsound' && (s.nDaily || s.nEve)) canExact().then(y => { if (!y) api.askAlarm(true); }); },
@@ -184,7 +199,7 @@
       } catch (e) { say('That reminder couldn\'t be set. Check that notifications are allowed for this app in your phone\'s settings.'); }
       btn.disabled = false; a.renderGuard();
     },
-    daily: (a, btn) => press(btn, async () => { const off = a.S.meta.set.nDaily && a.S.meta.set.nEve; if (off) { a.setMeta(m => m.set.nEve = 0); await inTurn(() => drop(ids(EVE))); } return toggle(a, 'nDaily', MORN, setDaily, 'Daily reminder is off.', () => 'Saved. ' + a.nextRing(a.S.meta.set.rtime || '06:00').text); }),
+    daily: (a, btn) => press(btn, async () => { const off = a.S.meta.set.nDaily && a.S.meta.set.nEve; if (off) { a.setMeta(m => m.set.nEve = 0); setDue(EVE, '', 0); await inTurn(() => drop(ids(EVE))); } return toggle(a, 'nDaily', MORN, setDaily, 'Daily reminder is off.', () => 'Saved. ' + a.nextRing(a.S.meta.set.rtime || '06:00').text); }),
     evening: (a, btn) => press(btn, () => toggle(a, 'nEve', EVE, setEvening, 'The second reminder is off.', () => 'Saved. ' + a.nextRing(a.S.meta.set.etime || '20:00', true).text)),
     festivals: (a, btn) => press(btn, async () => {
       if (a.S.meta.set.nFe) { a.setMeta(m => m.set.nFe = 0); await inTurn(() => drop(feIds)); a.msg('Festival reminders are off.'); return; }
@@ -199,7 +214,7 @@
     async where() { let p; try { p = await Geo.getCurrentPosition({ enableHighAccuracy: false, timeout: 20000, maximumAge: 3600000 }); } catch (e) { window.LOCERR = (e.code || '') + ' ' + e.message; throw e; } return { lat: p.coords.latitude, lon: p.coords.longitude }; }
   };
   // keep scheduled reminders in step with the chosen times, days, today's chanting, place and calendar
-  let last = ''; const keyOf = () => { const s = api.S.meta.set; return JSON.stringify([exact, s.nDaily, s.rtime, api.rdays(), api.doneToday(), s.nEve, s.etime, s.nEk, s.nFe, tr('Settings'), s.nsound, s.city, s.trad, s.region, new Date().toDateString()]); };
+  let last = ''; const keyOf = () => { const s = api.S.meta.set; return JSON.stringify([exact, s.nDaily, s.rtime, api.rdays(), api.doneToday(), s.nEve, s.etime, s.nEk, s.nFe, tr('Settings'), s.nsound, s.city, s.trad, s.region, new Date().toDateString(), new Date().getTimezoneOffset()]); };
   function refresh() {
     clearTimeout(later); if (!api) return;
     inTurn(async () => {
