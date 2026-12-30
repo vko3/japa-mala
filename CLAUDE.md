@@ -20,6 +20,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | app/symbols.js | Drawn symbols for the centre of the mala, and which mantra gets which |
 | app/conch.js | The shankh reminder sound, as base64 |
 | app/hindi.js | Hindi menus: one line per text, `English = Hindi`. New text in the app needs a line here |
+| app/dhyan.js | The pictures on the Dhyan page, one for each devotion |
 | app/festivals.js | 27 festival days, checked by test/festivals.js |
 | app/bell.js, tools/bell.py | The temple bell reminder sound, and the script that makes it from tools/temple-bell.mp3: one ring of a real temple bell in Kothi, Himachal Pradesh, by ganiket, https://freesound.org/s/466652/, CC0, so free to use without credit |
 | app/voice.js, mic.js | Counting by voice, all on the device |
@@ -60,7 +61,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 ## Screen
 - Portrait only on Android. The main screen must fit without scrolling from 320x515 up, in both languages. Short screens shrink the mala.
 - The owner wants this screen calm: only the mantra (once, in one language), the mala, malas today and lifetime, Undo, Voice, Dhyan and a menu (Chant with eyes closed, Reset). Dhyan (ध्यान) is the owner's name for the breathing with the diya; it was put on this screen on 30 Dec 2026 so people find it. Do not add things to it. Panchang on home is off unless turned on in Settings (`homep`).
-- Dhyan page: gold lotus petals behind the flame (`lotus()`) open with the breath in and close with the breath out. The owner picked this on 30 Dec 2026 over So Ham and an Om. The same day the owner asked for a Shivling rising out of the lotus, for every mantra (Dhyan is mostly Shiva; lotus is Shakti). It is our own plain drawing. Do not copy Isha's Dhyanalinga.
+- Dhyan page: gold lotus petals behind the flame (`lotus()`) open with the breath in and close with the breath out. The owner picked this on 30 Dec 2026 over So Ham and an Om. The same day the owner asked for a picture for each devotion in front of the lotus (`dhyan.js`): Shiva Shakti, Vishnu Lakshmi, Maa (Bengal-style eyes), Shri Ram, Krishna, Hanuman ji. It goes with the mantra, Shiva for all others because Dhyan is mostly Shiva, and the arrows on the start page change it (`dimg`, empty = with the mantra). All are our own drawings. Do not copy Isha's Dhyanalinga. test/dhyan.py checks them.
 - Panchang: Rahu Kaal in a soft box, the five main things as they are now, the rest folded. It opens with one thin gold line from sunrise to sunset (`skyArc`): the sun where it is now, Rahu Kaal marked, the real moon. The owner found zodiac wheels and busy scenes too heavy, so keep it this simple.
 - Vrat page: the owner wants text with one small drawing in the top card only (`vsym`: chakra, trishul, diya or the moon of that night).
 - The top card there also shows the tithi, when to break the fast, how many people keep it (`HOW`, always "many", never a rule) and whose date it is. A tap on any date opens that day's sunrise, sunset, tithi, nakshatra and yoga for the chosen city (`vday`). The subtitle is in the owner's words.

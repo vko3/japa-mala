@@ -21,7 +21,7 @@ main{position:relative;flex:1;min-height:0}
 .view{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;padding:max(16px,env(safe-area-inset-top)) 16px 28px}
 #app:not([data-tab=japa])::before{content:"";position:absolute;inset:0 0 auto;height:env(safe-area-inset-top);z-index:3;background:var(--bg)}/* pages scroll under the clock, so it gets its own band */
 .view:not(#v-japa){background:color-mix(in srgb,var(--bg) 96%,transparent)}
-#diya:not(.lit) #dlit{display:none}#diya:not(.lit) #dart{padding-top:10px}
+@media(max-height:540px){#diya.lit #dart{min-height:130px}}#diya:not(.lit) #dtip,#diya:not(.lit) #dtime{display:none}#diya:not(.lit) .glow{display:none}#dpick{display:flex;align-items:center;justify-content:center;gap:4px}#dpick button{width:48px;height:44px;font-size:26px;line-height:1;border-radius:22px;color:#ffc96b}#dname{min-width:150px;text-align:center;font-weight:600}#diya:not(.lit) #dart{padding-top:10px}
 </style></head>
 <body><div id="app"><div id="wall"></div><main>
 
@@ -142,9 +142,9 @@ nav{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))
 @media(max-height:720px){#diya:not(.lit) #dart{min-height:84px}#dhow{min-height:0}#diya .seg{margin-top:6px}}
 #dfl,#dgl{transition:opacity 1.2s}#diya:not(.lit) #dfl,#diya:not(.lit) #dgl{opacity:0}
 </style>
-<div id="diya" hidden role="dialog" aria-label="Dhyan"><h2 id="dtitle">10 min Dhyan</h2><p class="sm" id="dsub" style="color:#d9c3a0;max-width:440px">Finding it hard to focus? Look softly at the flame. When your mind feels calm, close your eyes and follow your breath. If you feel dizzy, stop and breathe as you normally do.</p>
+<div id="diya" hidden role="dialog" aria-label="Dhyan"><h2 id="dtitle">10 min Dhyan</h2><p class="sm" id="dsub" style="color:#d9c3a0;max-width:440px">Look softly at the flame. When your mind feels calm, close your eyes and follow your breath. If you feel dizzy, stop.</p>
 <div id="dart"></div><p id="dsay"></p><div id="dwave" hidden></div><p id="dtip" role="status"></p><p id="dtime"></p>
-<div id="dset"><div class="seg" id="dmin"><button data-n="5">5 min</button><button data-n="10">10 min</button><button data-n="20">20 min</button></div><div id="dpat"></div><p id="dhow" class="sm"></p><div class="seg" id="ddr"><button data-n="1">Soft sound</button><button data-n="0">Silent</button></div><p id="dsnd" class="sm" style="text-align:center;margin-top:8px"></p><p id="dhush" data-native class="sm" style="text-align:center;margin-top:4px;color:#d9c3a0">Our reminders wait until you finish.</p></div>
+<div id="dset"><div id="dpick"><button id="dprev" aria-label="Previous picture">‹</button><span id="dname" aria-live="polite"></span><button id="dnext" aria-label="Next picture">›</button></div><div class="seg" id="dmin"><button data-n="5">5 min</button><button data-n="10">10 min</button><button data-n="20">20 min</button></div><div id="dpat"></div><p id="dhow" class="sm"></p><div class="seg" id="ddr"><button data-n="1">Soft sound</button><button data-n="0">Silent</button></div><p id="dsnd" class="sm" style="text-align:center;margin-top:8px"></p><p id="dhush" data-native class="sm" style="text-align:center;margin-top:4px;color:#d9c3a0">Our reminders wait until you finish.</p></div>
 <div class="seg" id="dbtn"><button class="p" id="dgo" style="font-weight:600;padding:0 26px">Light the diya</button><button id="dx">Close</button></div></div>
 <nav aria-label="Main">
 <button data-v="japa" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="7.5" stroke-dasharray="2.4 2.2" stroke-width="3"/><path d="M12 18v5"/></svg>Japa</button>
@@ -154,5 +154,5 @@ nav{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))
 <button data-v="settings"><svg viewBox="0 0 24 24"><path d="M3 7h11M18 7h3M3 17h3M10 17h11"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Settings</button></nav>
 <div id="sheet" hidden><div role="dialog" aria-modal="true" id="sbox"></div></div><div id="toast" role="status" hidden></div>
 </div>
-<script src="hindi.js"></script><script src="astronomy.js"></script><script src="panchang.js"></script><script src="festivals.js"></script><script src="cities.js"></script><script src="wallpapers.js"></script><script src="temples.js"></script><script src="temples2.js"></script><script src="mantras.js"></script><script src="symbols.js"></script><script src="beads.js"></script><script src="voice.js"></script><script src="conch.js"></script><script src="bell.js"></script><script src="app.js"></script>
+<script src="hindi.js"></script><script src="astronomy.js"></script><script src="panchang.js"></script><script src="festivals.js"></script><script src="cities.js"></script><script src="wallpapers.js"></script><script src="temples.js"></script><script src="temples2.js"></script><script src="mantras.js"></script><script src="symbols.js"></script><script src="dhyan.js"></script><script src="beads.js"></script><script src="voice.js"></script><script src="conch.js"></script><script src="bell.js"></script><script src="app.js"></script>
 </body></html>
