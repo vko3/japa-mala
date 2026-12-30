@@ -77,7 +77,7 @@ async function ready(apk = APK, exact = true) { sh('adb root'); await wait(4000)
 let heard = 0; const conch = name => { const l = sh('adb logcat -d -s Conch').split('\n').filter(x => /Conch *:/.test(x)), all = l.filter(x => /played to the end/.test(x)).length; ok(name + ': the shankh played to the end', all > heard && !l.some(x => /W Conch/.test(x)), l.slice(-4).join(' | ')); heard = all; };
 // everyday use, with alarms allowed. Four parts that run side by side, about 8 minutes each
 async function ring1a() {
-  await calm(); await ready(); await setT('#rtime', inMin(3)); await turn('#rday', true); ok('reminder is on', /today, /.test(await T('#nday')), await T('#nday')); log('     phone check: ' + await T('#rchk')); log('     alarms, of which exact: ' + exacts());
+  await calm(); await ready(); await turn('#rday', true); await setT('#rtime', inMin(3)); await wait(1500); ok('reminder is on', /today, /.test(await T('#nday')), await T('#nday')); log('     phone check: ' + await T('#rchk')); log('     alarms, of which exact: ' + exacts());
   await tap('#rplay', 400); for (let i = 0; i < 10 && !(await T('#rtm')).trim(); i++) await wait(500); ok('the reminder sound plays', /Played at alarm volume/.test(await T('#rtm')), await T('#rtm')); pic('r1-settings'); await wait(6000);
   // locked and in deep sleep: the daily one, and the second one two minutes later
   let a = inMin(3), b = inMin(5); await setT('#rtime', a); await turn('#reve', true); await setT('#etime', b); await wait(3000); await night(); const r = await came('locked, deep sleep: daily', 1000, DUE[a]); ok('on the conch category', /japa-shankh/.test(r?.x || '')); await wait(8000); conch('locked, deep sleep');
@@ -85,17 +85,17 @@ async function ring1a() {
   await settings(); ok('says how late the last one was, and that the sound was played', /Last reminder came.*The sound was played/s.test(await T('#rlast')), await T('#rlast')); log('     app says: ' + await T('#rlast'));
 }
 async function ring1b() {
-  await calm(); await ready(); await setT('#rtime', inMin(3)); await turn('#rday', true);
+  await calm(); await ready(); await turn('#rday', true); await setT('#rtime', inMin(3)); await wait(1500);
   // the same minute, in deep sleep
   await settings(); await clear(); let a = inMin(3); await turn('#reve', true); await setT('#rtime', a); await setT('#etime', a); await wait(3000); await night(); await came('deep sleep, both at the same minute: daily', 1000, DUE[a]); await came('deep sleep, both at the same minute: second', 2000, DUE[a]); await dawn();
 }
 async function ring1c() {
-  await calm(); await ready(); await setT('#rtime', inMin(3)); await turn('#rday', true);
+  await calm(); await ready(); await turn('#rday', true); await setT('#rtime', inMin(3)); await wait(1500);
   // hours apart: the phone's clock is moved on to just before the second one
   await settings(); await clear(); let a = inMin(3), b = inMin(183); await turn('#reve', true); await setT('#rtime', a); await setT('#etime', b); await wait(3000); await night(); await came('deep sleep, hours apart: daily', 1000, DUE[a]); adb('settings put global auto_time 0'); adb(`date @${DUE[b] / 1000 - 90}`); adb('am broadcast -a android.intent.action.TIME_SET >/dev/null'); await came('deep sleep, hours apart: second', 2000, DUE[b]); await dawn();
 }
 async function ring1d() {
-  await calm(); await ready(); await setT('#rtime', inMin(3)); await turn('#rday', true);
+  await calm(); await ready(); await turn('#rday', true); await setT('#rtime', inMin(3)); await wait(1500);
   // the test button, locked and with the app open
   await settings(); await clear(); await tap('#rtest', 2500); ok('test button answers', /Lock your phone now/.test(await T('#rtm')), await T('#rtm')); let t = now() + 57e3; await night(); await came('test button, locked', 3000, t, 1.5, 6); await dawn(); await settings(); await wait(1500); ok('and the app says it arrived', /test arrived/.test(await T('#rtm')), await T('#rtm')); log('     app says: ' + await T('#rlast'));
   await clear(); await tap('#rtest', 1500); t = now() + 57e3; await came('test button, app open', 3000, t, 1.5, 6);
@@ -103,7 +103,7 @@ async function ring1d() {
   await clear(); await early(); await setT('#rtime', inMin(0)); t = now() - 3e3; await came('time set in the current minute', 1000, t, 1); await clear(); await turn('#reve', false); await early(); await setT('#etime', inMin(0)); t = now(); await turn('#reve', true); await came('switched on in the current minute', 2000, t, 1); pic('r3-now');
 }
 async function ring2() { // when the phone gets in the way
-  await calm(); await ready(); let a = inMin(9); await setT('#rtime', a); await turn('#rday', true); await wait(3000); adb('input keyevent KEYCODE_HOME'); await wait(1500); shut(); const before = exacts()[0]; sh('adb reboot'); await wait(8000); sh('adb wait-for-device'); for (let i = 0; i < 90 && adb('getprop sys.boot_completed').trim() !== '1'; i++) await wait(2000); await wait(12000); await unlock(); sh('adb root'); await wait(3000); sh('adb wait-for-device'); log(`     alarms before the restart ${before}, after ${exacts()[0]}, now ${adb('date +%H:%M')}`); await came('after a restart, app not opened', 1000, DUE[a]);
+  await calm(); await ready(); let a = inMin(9); await turn('#rday', true); await setT('#rtime', a); await wait(3000); adb('input keyevent KEYCODE_HOME'); await wait(1500); shut(); const before = exacts()[0]; sh('adb reboot'); await wait(8000); sh('adb wait-for-device'); for (let i = 0; i < 90 && adb('getprop sys.boot_completed').trim() !== '1'; i++) await wait(2000); await wait(12000); await unlock(); sh('adb root'); await wait(3000); sh('adb wait-for-device'); log(`     alarms before the restart ${before}, after ${exacts()[0]}, now ${adb('date +%H:%M')}`); await came('after a restart, app not opened', 1000, DUE[a]);
   // battery saver and the group Android gives the least to
   await settings(); await clear(); a = inMin(3); await setT('#rtime', a); await wait(3000); adb('input keyevent KEYCODE_HOME'); adb('dumpsys battery unplug'); adb('cmd power set-mode 1'); adb(`am set-standby-bucket ${PKG} restricted`); log('     battery saver ' + adb('settings get global low_power').trim() + ', group ' + adb(`am get-standby-bucket ${PKG}`).trim()); await night(); await came('battery saver, least used group, deep sleep', 1000, DUE[a], null, 20); await dawn(); adb('cmd power set-mode 0'); adb(`am set-standby-bucket ${PKG} active`); adb('dumpsys battery reset');
   // the person or the phone has stopped the app in the background: Android holds its alarms back, so the app has to say it
@@ -118,7 +118,7 @@ async function ring2() { // when the phone gets in the way
 }
 
 async function long() { // hours locked and untouched, on the phone's own clock
-  await calm(); await ready(); const a = inMin(95), b = inMin(200); await setT('#rtime', a); await setT('#etime', b); await turn('#rday', true); await turn('#reve', true); await wait(2500); log(`     now ${adb('date +%H:%M').trim()}, set for ${a} and ${b}, alarms ${exacts()}`); adb('input keyevent KEYCODE_HOME'); await wait(3000); shut(); await night();
+  await calm(); await ready(); const a = inMin(95), b = inMin(200); await turn('#rday', true); await turn('#reve', true); await setT('#rtime', a); await setT('#etime', b); await wait(2500); log(`     now ${adb('date +%H:%M').trim()}, set for ${a} and ${b}, alarms ${exacts()}`); adb('input keyevent KEYCODE_HOME'); await wait(3000); shut(); await night();
   for (const [n, t, base] of [['after an hour and a half locked', a, 1000], ['after more than three hours locked', b, 2000]]) { await wait(Math.max(0, DUE[t] - now() - 45000)); await came(n, base, DUE[t]); } await dawn();
   await settings(); log('     app says: ' + await T('#rlast')); await tap('nav [data-v=japa]'); await quick(108); await wait(1500); ok('and it still counts', /^108 /.test(await nums()), await nums());
 }
