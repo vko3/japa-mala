@@ -301,14 +301,14 @@ const cityNow = () => P.localKey(Date.now(), city().tz);
 function moonSvg(deg) { // lit fraction from sun-moon angle; south of the equator the disc is mirrored
   const w = deg < 180, k = Math.cos(deg * Math.PI / 180), r = 48, rx = Math.abs(k) * r, f = city().lat < 0 ? 'scale(-1 1)' : '';
   const outer = w ? 1 : 0, inner = w ? (k > 0 ? 0 : 1) : (k > 0 ? 1 : 0);
-  return `<svg viewBox="-54 -54 108 108" role="img" aria-label="Moon phase"><g transform="${f}"><circle r="${r}" fill="rgba(255,255,255,.13)"/><path d="M0 ${-r}A${r} ${r} 0 0 ${outer} 0 ${r}A${rx} ${r} 0 0 ${inner} 0 ${-r}Z" fill="#f4eeda"/><g fill="#8b8a7c" opacity=".28"><circle cx="-14" cy="-16" r="10"/><circle cx="12" cy="-4" r="7"/><circle cx="-6" cy="18" r="8"/><circle cx="20" cy="20" r="5"/></g></g></svg>`;
+  return `<svg viewBox="-54 -54 108 108" role="img" aria-label="Moon phase"><g transform="${f}"><circle r="${r}" fill="rgba(var(--w),.13)"/><path d="M0 ${-r}A${r} ${r} 0 0 ${outer} 0 ${r}A${rx} ${r} 0 0 ${inner} 0 ${-r}Z" fill="var(--moon)"/><g fill="#8b8a7c" opacity=".28"><circle cx="-14" cy="-16" r="10"/><circle cx="12" cy="-4" r="7"/><circle cx="-6" cy="18" r="8"/><circle cx="20" cy="20" r="5"/></g></g></svg>`;
 }
 // one thin gold line from sunrise to sunset, with the sun where it is now, Rahu Kaal marked on it, and today's real moon
 function skyArc(d, deg, now) {
   const at = t => { const a = Math.PI * (1 - (t - d.rise) / (d.set - d.rise)); return [180 + 146 * Math.cos(a), 156 - 132 * Math.sin(a)].map(n => n.toFixed(1)); };
   const day = now > d.rise && now < d.set, [x, y] = at(day ? now : d.rise), [a, b] = [at(d.rahu.start), at(d.rahu.end)];
   const rays = Array.from({ length: 12 }, (_, i) => { const r = i * Math.PI / 6, p = n => (n * Math.cos(r)).toFixed(1) + ' ' + (n * Math.sin(r)).toFixed(1); return `M${p(15)}L${p(20)}`; }).join('');
-  return `<svg id="sky" viewBox="0 0 360 184" aria-hidden="true"><defs><clipPath id="skyc"><path d="M0 -40H360V156H0Z"/></clipPath></defs><g fill="none" stroke="#e9c27a" stroke-linecap="round">
+  return `<svg id="sky" viewBox="0 0 360 184" aria-hidden="true"><defs><clipPath id="skyc"><path d="M0 -40H360V156H0Z"/></clipPath></defs><g fill="none" stroke="var(--gold)" stroke-linecap="round">
   <path d="M34 156A146 132 0 0 1 326 156" stroke-width="1.5" opacity=".75"/><path d="M${a}A146 132 0 0 1 ${b}" stroke="var(--ac)" stroke-width="5"/><path d="M8 156H352" stroke-width="1.5"/><path d="M96 166H264M130 174H230M158 182H202" opacity=".4"/></g>
   <g clip-path="url(#skyc)"><g transform="translate(${x} ${y})"><circle r="10" fill="#ffd98c"/><path d="${rays}" stroke="#ffd98c" stroke-width="1.8" stroke-linecap="round"/></g></g>${moonSvg(deg).replace('<svg ', '<svg x="132" y="50" width="96" height="96" ')}</svg>`;
 }
@@ -474,9 +474,10 @@ function pickMantra(first, into) { // into: choosing a mantra for a set, not a l
   <input class="in" id="mq" type="search" autocomplete="off" aria-label="Search in Hindi or English" placeholder="Search in Hindi or English" style="margin-top:8px"><div class="seg x" id="mg">${MG.map(([k, n]) => `<button data-n="${k}">${n}</button>`).join('')}</div><div id="ml"></div>`);
   if (first) { $('wl').onclick = e => { const b = e.target.closest('button'); if (b) { const at = S.meta.at; pickLang(b.dataset.n); S.meta.at = at; pickMantra(true); } }; if ($('w-bk')) $('w-bk').onclick = bring; }
   if ($('mk-set')) $('mk-set').onclick = () => editSet(); if (into) $('sx').onclick = () => into();
-  const fold = t => t.toLowerCase().replace(/\s+/g, ' ').replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/sh/g, 's').replace(/w/g, 'v');
-  const list = () => { const q = fold($('mq').value.trim()); $('mg').hidden = !!q; $('mg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === mg));
-    const l = MANTRAS.filter(x => q ? fold([x.hi, x.en, x.w, x.we, x.m].join(' ')).includes(q) : mg === 'top' ? x.top : x.g === mg);
+  // the same words typed another way: गोविंदाय and गोविन्दाय, त्र्यम्बकम् and त्र्यम्बकं, Mahamrityunjay and Maha Mrityunjaya, with or without commas
+  const fold = t => t.toLowerCase().replace(/[^\p{L}\p{M}\s]/gu, ' ').replace(/[ङञणनम]्(?=[क-म])|म्(?=\s|$)/g, 'ं').replace(/[ःऽ]/g, '').replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/sh/g, 's').replace(/w/g, 'v').replace(/y/g, 'i').replace(/i+/g, 'i').replace(/\s+/g, ' ').trim(), tight = t => fold(t).replace(/ /g, '');
+  const list = () => { const q = fold($('mq').value), all = x => [x.hi, x.en, x.w, x.we, x.m].join(' '); $('mg').hidden = !!q; $('mg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === mg));
+    let l = MANTRAS.filter(x => q ? fold(all(x)).includes(q) : mg === 'top' ? x.top : x.g === mg); if (q && !l.length) l = MANTRAS.filter(x => tight(all(x)).includes(tight(q)));
     $('ml').innerHTML = l.map(x => `<button class="mn" data-p="${x.hi}"><b data-notr>${x.hi}</b><span style="font-weight:600" data-notr>${x.en}</span>${x.w ? `<span class="hi" style="margin-top:4px">${x.w}</span><span class="sm" data-notr>${x.we}</span>` : ''}<span class="sm dim" style="margin-top:3px">${x.m}</span></button>`).join('') || '<p class="msg">Not in the list. Use Add your own mantra above.</p>';
     $('ml').querySelectorAll('[data-p]').forEach(b => b.onclick = () => use(made(b.dataset.p))); };
   $('mq').oninput = list; $('mg').onclick = e => { const b = e.target.closest('button'); if (b) { mg = b.dataset.n; list(); } }; list();
@@ -583,7 +584,8 @@ let photo = null; try { photo = localStorage.getItem('japa.photo'); } catch (e) 
 // colours for the whole app. Without a theme they come from the wallpaper; with one the wallpaper stays and is toned to match (see #wall::after)
 const THEMES = {
   dark: { name: 'Dark temple', bg: '#0c0a08', ac: '#e3ae55', acInk: '#241500', disc: ['#231d18', '#130f0c'], ink: '#f3e2bd', bead: '#54412f', lit: '#f3d291' },
-  warm: { name: 'Warm temple', bg: '#48190f', ac: '#ffc061', acInk: '#371300', disc: ['#fff0cf', '#f6c778'], ink: '#5a1e0c', bead: '#7d3b24', lit: '#ffe3a8' } };
+  warm: { name: 'Warm temple', bg: '#48190f', ac: '#ffc061', acInk: '#371300', disc: ['#fff0cf', '#f6c778'], ink: '#5a1e0c', bead: '#7d3b24', lit: '#ffe3a8' },
+  light: { name: 'Light temple', bg: '#fbf0db', ac: '#a8380c', acInk: '#fff6e6', disc: ['#fffaf0', '#f4dfb4'], ink: '#5a2410', bead: '#dcbf90', lit: '#c47d1a' } };
 function renderThemes() {
   const now = S.meta.set.theme || '', own = S.meta.set.wall === 'own' ? OWN : WALLS.find(x => x.id === S.meta.set.wall) || WALLS[0], h = [['', { ...own, name: 'From wallpaper' }], ...Object.entries(THEMES)].map(([k, t]) => `<button data-n="${k}" aria-pressed="${k === now}"><i style="background:${t.bg}"><u style="background:${t.disc[0]}"></u><u style="background:${t.ac}"></u></i>${t.name}</button>`).join('');
   if ($('themes').dataset.h !== h) { $('themes').dataset.h = h; $('themes').innerHTML = h; }
@@ -592,6 +594,7 @@ $('themes').onclick = e => { const b = e.target.closest('button'); if (b) { setM
 function applyWall() {
   let id = S.meta.set.wall; if (id === 'own' && !photo) id = 'kailash'; const own = id === 'own' ? OWN : WALLS.find(x => x.id === id) || WALLS[0], th = THEMES[S.meta.set.theme], w = th ? { ...own, id: '', ...th } : own, r = document.documentElement.style; $('app').dataset.theme = S.meta.set.theme || '';
   for (const [k, v] of Object.entries({ bg: w.bg, ac: w.ac, acInk: w.acInk, bead: w.bead, lit: w.lit, cut: w.id === 'own' ? '#1c1b1e' : w.disc[0], d1: w.disc[0], d2: w.disc[1], dink: w.ink })) r.setProperty('--' + k, v);
+  NATIVE?.bars?.(S.meta.set.theme === 'light');
   if ($('wall').dataset.id === id && id !== 'own') return; $('wall').dataset.id = id;
   if (id === 'own') { const i = new Image(); i.alt = ''; i.src = photo; $('wall').replaceChildren(i); } else $('wall').innerHTML = own.svg();
 }

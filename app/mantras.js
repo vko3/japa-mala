@@ -3,7 +3,7 @@ window.MANTRAS = [
   { g: 'krishna', top: 1, hi: 'हरे कृष्ण महामंत्र', en: 'Hare Krishna Maha Mantra', w: 'हरे कृष्ण हरे कृष्ण कृष्ण कृष्ण हरे हरे\nहरे राम हरे राम राम राम हरे हरे', we: 'Hare Krishna Hare Krishna Krishna Krishna Hare Hare\nHare Rama Hare Rama Rama Rama Hare Hare', m: 'A call to the Lord and His divine energy, by the names Hare, Krishna and Rama.' },
   { g: 'krishna', hi: 'ॐ क्लीं कृष्णाय नमः', en: 'Om Kleem Krishnaya Namah', m: 'I bow to Lord Krishna.' },
   { g: 'krishna', hi: 'श्रीकृष्णः शरणं मम', en: 'Shri Krishnah Sharanam Mama', m: 'Shri Krishna is my refuge.' },
-  { g: 'krishna', hi: 'कृष्णाय वासुदेवाय', en: 'Krishnaya Vasudevaya', w: 'ॐ कृष्णाय वासुदेवाय हरये परमात्मने\nप्रणतक्लेशनाशाय गोविन्दाय नमो नमः', we: 'Om Krishnaya Vasudevaya Haraye Paramatmane\nPranata Kleshanashaya Govindaya Namo Namah', m: 'I bow again and again to Krishna, son of Vasudeva, who removes the troubles of those who bow to Him.' },
+  { g: 'krishna', top: 1, hi: 'कृष्णाय वासुदेवाय', en: 'Krishnaya Vasudevaya', w: 'ॐ कृष्णाय वासुदेवाय हरये परमात्मने\nप्रणतक्लेशनाशाय गोविन्दाय नमो नमः', we: 'Om Krishnaya Vasudevaya Haraye Paramatmane\nPranata Kleshanashaya Govindaya Namo Namah', m: 'I bow again and again to Krishna, son of Vasudeva, who removes the troubles of those who bow to Him.' },
   { g: 'krishna', top: 1, hi: 'राधे राधे', en: 'Radhe Radhe', m: 'The name of Shri Radha.' },
   { g: 'krishna', hi: 'जय जय राम कृष्ण हरि', en: 'Jai Jai Ram Krishna Hari', m: 'Victory to Ram, Krishna and Hari. The Vitthal chant of the Varkari saints.' },
 

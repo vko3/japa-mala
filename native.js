@@ -127,7 +127,7 @@
   }
   async function widget() {
     if (!api) return; const m = api.cur(), n = api.want(m), g = d => tr(n ? d + ' of ' + n + ' malas' : d === 1 ? '1 mala today' : d + ' malas today'), a = days();
-    const o = { date: api.today(), name: api.nameOf(m), count: api.got(m, api.today()).toLocaleString('en-IN'), goal: g(api.malasDone(m)), goal0: g(0), bg: api.wall().getPropertyValue('--bg').trim(), symbol: await symbol(api.symOf(api.act())), tithi: a.tithi, days: a.days }, t = JSON.stringify(o);
+    const o = { date: api.today(), name: api.nameOf(m), count: api.got(m, api.today()).toLocaleString('en-IN'), goal: g(api.malasDone(m)), goal0: g(0), bg: api.S.meta.set.theme === 'light' ? '#48190f' : api.wall().getPropertyValue('--bg').trim(), symbol: await symbol(api.symOf(api.act())), tithi: a.tithi, days: a.days }, t = JSON.stringify(o);
     if (t === wlast) return; wlast = t; await Mala.widget({ data: t });
   }
   const showWidget = ms => { clearTimeout(wt); wt = setTimeout(() => widget().catch(() => {}), ms); };
@@ -160,7 +160,10 @@
     if (!came) try { localStorage.removeItem('japa.batt'); } catch (e) {}
   }
 
+  let bar; const Bars = reg('SystemBars');
   window.NATIVE = {
+    // Light temple needs dark clock and battery signs at the top of the phone
+    bars(light) { if (bar === light || (bar === undefined && !light)) return; bar = light; Bars.setStyle({ style: light ? 'LIGHT' : 'DARK' }).catch(() => {}); },
     backup: backupApi,
     start(a) { api = a; labels(); refresh(); showWidget(1500); Mala.state().then(r => { bk = r.on; api.bkSet(bk); return save(); }).catch(() => {}); },
     changed() { if (!api) return; clearTimeout(later); later = setTimeout(refresh, 1500); showWidget(2500); },

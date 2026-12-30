@@ -390,6 +390,7 @@ Colours = रंग
 From wallpaper = वॉलपेपर के अनुसार
 Dark temple = रात्रि मंदिर
 Warm temple = केसरिया मंदिर
+Light temple = उजला मंदिर
 Region = प्रदेश
 All India = पूरा भारत
 Gujarat = गुजरात
