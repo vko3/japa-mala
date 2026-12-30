@@ -1,0 +1,16 @@
+PASS reminder is on
+     phone check: Notifications, sound and alarms are allowed on this phone.
+     alarms, of which exact: 61,61
+PASS the reminder sound plays
+     deep sleep: ACTIVE
+     locked, deep sleep: daily: on time
+PASS locked, deep sleep: daily
+PASS on the conch category
+PASS locked, deep sleep: the phone plays the shankh, and the app does not play it a second time
+     locked, deep sleep: second one 2 minutes after: on time
+     sound log: AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null forVolume: true stream: STREAM_ALARM(4)
+     sound errors: 12-30 10:51:44.310   558  1751 D MediaSessionService: onSessionPlaybackStateChanged: record=com.google.android.googlequicksearchbox/AssistantMediaPlayer: AMP-auto-session-identifier/6 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=32891, actions=2359815, custom actions=[], active item id=-1, error=null} | 12-30 10:51:44.311   558  1751 D MediaSessionService: onSessionPlaybackStateChanged: record=com.google.android.googlequicksearchbox/AssistantMediaPlayer: AMP-auto-session-identifier/6 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=32897, actions=2616839, custom actions=[], active item id=-1, error=null} | 12-30 10:51:44.314   558  1751 D MediaSessionService: onSessionActiveStateChanged: record=com.google.android.googlequicksearchbox/AssistantMediaPlayer: AMP-auto-session-identifier/6 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=32897, actions=2616839, custom actions=[], active item id=-1, error=null}
+PASS says how late the last one was, and that the sound was played
+     app says: Last reminder came: today, 10:58 am, on time The sound was played. phone c4 r2 m0 n5/7 a6/7
+PASS no crashes
+ALL PASSED
