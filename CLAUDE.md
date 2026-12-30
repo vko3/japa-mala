@@ -3,7 +3,7 @@
 Read this first when fixing a bug or adding something. Last updated 29 December 2026.
 
 ## What it is
-A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankalp, diya breathing and 49 wallpapers. Free, no ads, no login, no server, so no monthly running cost.
+A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankalp, diya breathing and 54 wallpapers. Free, no ads, no login, no server, so no monthly running cost.
 
 - Web version (private Claude artifact): https://claude.ai/artifact/8GVgojpP1QWph3x4HgfCUc
 - Code: github.com/vko3/japa-mala, branch `main`. Finished files and phone test results: branch `builds`.
@@ -29,7 +29,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | app/cities.js | City list with coordinates and time zones |
 | app/wallpapers.js, temples.js, temples2.js | Drawn wallpapers |
 | app/scenes.js | 22 more, asked for on 30 Dec 2026: symbols drawn large (trishul, lotus, Maa's eyes), figures as silhouettes, South Indian Shiva temples, and the groups Ganesha and Hanuman. The mala hides the middle: draw between y 120 and 215 at the top, or below y 545 at the sides. `place()` in app.js slides every picture so that y 385 lies under the middle of the mala. Parts that must be seen go in `<g data-up>` (fitted between mantra and mala) or `<g data-dn>` (made smaller until clear of the beads). `frame()` gives wide windows a phone shape. test/placement.py checks all of them on ten screen shapes |
-| app/scenes2.js | The large figures asked for on 30 Dec 2026: Virat Rupa (id `gita`, in place of Krishna and Arjuna), Bhagwan Ram, Bhagwan Shiva in meditation (`dhyan`), Shivling, Maa Durga, Ganesh ji, Hanuman ji (`bajrang`), Bhagwan Balaji. The face stands above the mala, the hands around it. `front`, `gajmukh`, `mukut`, `arm`, `bless` and `tools` are shared parts. A scene with the id of an older one takes its place, so the old drawing of `gita`, `ganesha` and `dhyan` in the other files is not shown |
+| app/scenes2.js | Eight large pictures (30 Dec 2026). The owner liked the Shivling best and gave cartoon faces 7 of 10, so all follow it: one sacred form as large as the screen, in stone or metal, with the mala inside it. Virat Rupa (id `gita`, gold faces in the night sky), Bhagwan Ram (`ram`, the Kodanda bow drawn), Bhagwan Shiva in meditation (`dhyan`, closed eyes and the third eye), Shivling, Maa Durga (her weapons and lion), Ganesh ji, Hanuman ji (`bajrang`, his gada), Bhagwan Balaji (the namam). A scene with the id of an older one takes its place, so the old drawing of `gita`, `ganesha` and `dhyan` in the other files is not shown |
 | app/thumbs.js, tools/thumbs.py | Small pictures of the wallpapers for the gallery. Run the script after any change to a wallpaper |
 | native.js | Android only: storage, reminders, location, sharing, back button |
 | build-www.py | Joins app/ and native.js for Android |
@@ -64,6 +64,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 
 ## Screen
 - Names (owner, 30 Dec 2026): Bhagwan Ram, Bhagwan Shiva, Bhagwan Krishna, Maa, Hanuman ji, Ganesh ji, in both languages, never the bare name or Lord. Temple and place names stay as they are.
+- Seva (owner's idea, 30 Dec 2026): the app asks for no money. The last words in Settings (`#seva`), and the last day of a sankalp, ask people to feed someone, help a child go to school or make someone smile. Never a payment or a link to a charity there.
 - Portrait only on Android. The main screen must fit without scrolling from 320x515 up, in both languages. Short screens shrink the mala.
 - The owner wants this screen calm: only the mantra (once, in one language), the mala, malas today and lifetime, Undo, Voice, Dhyan and a menu (Chant with eyes closed, Reset). Dhyan (ध्यान) is the owner's name for the breathing with the diya; it was put on this screen on 30 Dec 2026 so people find it. Do not add things to it. Panchang on home is off unless turned on in Settings (`homep`).
 - Dhyan page: gold lotus petals behind the flame (`lotus()`) open with the breath in and close with the breath out. The owner picked this on 30 Dec 2026 over So Ham and an Om. The same day the owner asked for a picture for each devotion in front of the lotus (`dhyan.js`): Shiva Shakti, Vishnu Lakshmi, Maa (Bengal-style eyes), Shri Ram, Krishna, Hanuman ji. It goes with the mantra, Shiva for all others because Dhyan is mostly Shiva, and the arrows on the start page change it (`dimg`, empty = with the mantra). All are our own drawings. Do not copy Isha's Dhyanalinga. test/dhyan.py checks them.

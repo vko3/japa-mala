@@ -139,7 +139,7 @@ function count(byVoice) { // by voice there is no bead tick, because the microph
   if (ear) ear.last = Date.now(); unhold(); const m = cur(), a = act(m), before = malasDone(m); add(a.id, today(), 1); trail.push(a.id); if (trail.length > 500) trail.shift(); const r = malasDone(m), done = pos(a) === 0;
   if (done) { full = 1; $('mala').classList.add('done'); glow = m.id; // the guru bead glows until the next chant, an undo or another mantra
     if (m.items) { hold = a.id; if (chosen?.id === a.id) chosen = null; if (ear) voiceTurn(m); } fullT = setTimeout(() => { const was = hold; unhold(); renderCount(); if (was) { const x = act(m); if (x.id !== was && r !== want(m)) toast(nameOf(x)); } }, 1500); } renderCount();
-  if (need(m) && r > before && r === want(m)) { const n = streak(); calm(false); toast('Today\'s sankalp is complete' + (n > 1 ? '. ' + n + ' days in a row' : '')); }
+  if (need(m) && r > before && r === want(m)) { const n = streak(); calm(false); toast(m.sk?.days && skDay(m) === m.sk.days ? 'Your sankalp is complete. Feed someone or make someone smile today.' : 'Today\'s sankalp is complete' + (n > 1 ? '. ' + n + ' days in a row' : '')); }
   if (done) { sound(true); buzz([90, 60, 160]); } else { if (!byVoice && !ear) sound(false); buzz(14); }
 }
 /* while chanting: after a few beads everything but the mala, its count and the mantra fades. A tap beside the mala, a minute without a chant,
@@ -417,7 +417,7 @@ $('vf').onclick = e => { const f = e.target.dataset.f; if (!f) return; vfilter =
 /* ---------- history ---------- */
 function skCard(m) {
   const k = skDay(m), t = today(), br = daysOf('_diya'), min = br.reduce((a, d) => a + get('_diya', d), 0); let kd = 0; if (m.sk?.days) for (let i = 0; i < m.sk.days; i++) { const d = P.addDays(m.sk.start, i); if (d > t) break; if (kept(m, d)) kd++; }
-  return `<h2>Sankalp</h2><p>${need(m) ? `${nf(want(m))} ${want(m) === 1 ? 'mala' : 'malas'} a day, ${nf(want(m) * BEADS)} chants` : 'All day, no limit'}</p>${m.sk?.days ? `<div class="prog"><i style="width:${(kd / m.sk.days * 100).toFixed(1)}%"></i></div><p class="sm">${k ? `Day ${k} of ${m.sk.days}` : 'This sankalp has finished'}, kept on ${kd} ${kd === 1 ? 'day' : 'days'}</p>` : ''}<button class="b" id="hsk" style="margin:10px 0 20px">Change sankalp</button>${min ? `<p class="sm" style="margin-bottom:20px">Dhyan: ${nf(min)} minutes over ${br.length} ${br.length === 1 ? 'day' : 'days'}</p>` : ''}`;
+  return `<h2>Sankalp</h2><p>${need(m) ? `${nf(want(m))} ${want(m) === 1 ? 'mala' : 'malas'} a day, ${nf(want(m) * BEADS)} chants` : 'All day, no limit'}</p>${m.sk?.days ? `<div class="prog"><i style="width:${(kd / m.sk.days * 100).toFixed(1)}%"></i></div><p class="sm">${k ? `Day ${k} of ${m.sk.days}` : 'This sankalp has finished'}, kept on ${kd} ${kd === 1 ? 'day' : 'days'}</p>${kd && (t > P.addDays(m.sk.start, m.sk.days - 1) || k === m.sk.days && kept(m, t)) ? `<p>${$('seva').innerHTML}</p>` : ''}` : ''}<button class="b" id="hsk" style="margin:10px 0 20px">Change sankalp</button>${min ? `<p class="sm" style="margin-bottom:20px">Dhyan: ${nf(min)} minutes over ${br.length} ${br.length === 1 ? 'day' : 'days'}</p>` : ''}`;
 }
 // out of the way until opened: each mantra of a set, or one mantra's total over every list it is in
 function acrossHtml(m) {
