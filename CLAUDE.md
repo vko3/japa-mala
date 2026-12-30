@@ -1,6 +1,6 @@
 # Japa Mala: project notes
 
-Read this first when fixing a bug or adding something. Last updated 29 December 2026.
+Read this first when fixing a bug or adding something. Last updated 30 December 2026.
 
 ## What it is
 A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankalp, diya breathing and 55 wallpapers. Free, no ads, no login, no server, so no monthly running cost.
