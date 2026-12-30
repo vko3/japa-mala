@@ -1,0 +1,49 @@
+PASS new user: nothing on the counters
+PASS new user: the first question fits the screen
+PASS list page opens
+PASS search finds Ganesh
+FAIL seven mantras are in the list -> 0
+FAIL can find #es-c-u [data-n="108"] -> 
+FAIL can find #es-c -> 
+FAIL 560 malas reads as 60,480 -> 
+FAIL can find #es-g [data-g="0"] -> 
+FAIL can find #es-s -> 
+FAIL main screen starts at 60,480 -> 0 | 0 | 0 of 1
+PASS main screen fits
+FAIL 108 real finger taps count 108 -> 0 | 0 | 0 of 1
+FAIL the rest of the screen faded while chanting -> 
+FAIL a tap beside the mala brings it back -> 0 | 0 | 0 of 1
+FAIL the next mantra follows by itself -> ॐ नमः शिवाय 
+FAIL seven malas: 756 today, 61,236 lifetime -> 648 | 648 | 6 of 1
+FAIL 5 taps are kept when the phone closes the app a second later -> 653 | 653 | 6 of 1
+FAIL still the same day at 11:59 pm -> 656 | 656 | 6 of 1
+FAIL past midnight the day starts at 0, lifetime stays -> 0 | 656 | 0 of 1
+FAIL and the list starts again from the first mantra -> ॐ नमः शिवाय
+FAIL a chant after midnight goes to the new day -> 2 | 658 | 0 of 1
+FAIL widget shows 2 chants -> ॐ नमः शिवाय | 2 | 0 of 1 malas | Krishna Ashtami | Saphala Ekadashi, 3 Jan | Phone | Messages | Chrome | Japa Mala
+FAIL widget follows the count: 108, 1 of 7 -> ॐ नमः शिवाय | 108 | 1 of 1 malas | Krishna Ashtami | Saphala Ekadashi, 3 Jan | Phone | Messages | Chrome | Japa Mala
+PASS widget still shows 108 just before midnight
+     widget changed after about 1 min, app running: true
+PASS widget goes back to 0 by itself after midnight
+PASS opens at 0 on 01/01
+FAIL that day ends at 756 -> 756 | 1,520 | 7 of 1
+PASS opens at 0 on 02/01
+FAIL that day ends at 756 -> 756 | 2,276 | 7 of 1
+PASS opens at 0 on 03/01
+FAIL that day ends at 756 -> 756 | 3,032 | 7 of 1
+FAIL lifetime after five days is 63,620 -> 756 | 3,032 | 7 of 1
+PASS history: 5 days in a row
+PASS history fits the screen
+FAIL can find #ss-o -> 
+PASS second list starts at 0
+PASS 12 taps go to it
+FAIL the seven are untouched after switching back -> 756 | 3,032 | 7 of 1
+PASS undo takes one off the second list only
+PASS backup is on
+PASS after reinstalling it is a new app
+PASS restore brings back the second list with its 15
+FAIL and the seven with 63,620 -> 15 | 15 | 0 of 1 and 756 | 3,032 | 7 of 1
+PASS the days come back too
+PASS backup keeps going to the same file after restoring
+PASS no crashes
+26 FAILED
