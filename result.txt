@@ -1,0 +1,23 @@
+     black 3709 MB free 10928 
+     black 3709 MB free 10928 
+     black 3709 MB free 10929 
+     black 3709 MB free 10931 
+     black 3709 MB free 10933 
+     black 3709 MB free 10933 
+     black 3709 MB free 10931 
+     black 3709 MB free 10937 
+     black 3709 MB free 10937 
+     black 3709 MB free 10930 
+     black 3709 MB free 10943 
+     black 3709 MB free 10937 
+     black 3709 MB free 10935 
+     black 3709 MB free 10938 
+     black 3709 MB free 10943 
+     black 3709 MB free 10946 
+     black 3709 MB free 10947 
+     black 3709 MB free 10945 
+     black 3709 MB free 10945 
+     black 3709 MB free 10945 
+PASS every wallpaper is drawn
+PASS no crashes
+ALL PASSED
