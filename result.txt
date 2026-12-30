@@ -1,0 +1,15 @@
+PASS one press of Add widget is enough, 1
+     button moved 0 while the page settled, got 1 presses, window true
+PASS one press of Add widget is enough, 2
+     button moved 0 while the page settled, got 1 presses, window true
+PASS one press of Add widget is enough, 3
+     button moved 0 while the page settled, got 1 presses, window true
+PASS one press of Add widget is enough, 4
+     button moved 0 while the page settled, got 1 presses, window true
+PASS one press of Add widget is enough, 5
+     button moved 0 while the page settled, got 1 presses, window true
+PASS one press of Add widget is enough, 6
+     button moved 0 while the page settled, got 1 presses, window true
+     not responding 1 times, waiting for: pipe
+FAIL no crashes -> 12-30 09:30:37.072   565  5119 E ActivityManager: ANR in com.japasadhana.mala (com.japasadhana.mala/.MainActivity) 12-30 09:31:20.737  5261  5323 E AndroidRuntime: FATAL EXCEPTION: CapacitorPlugins 12-30 09:31:20.737  5261  5323 E AndroidRuntime: Process: com.japasadhana.mala, PID: 5261 12-30 09:31:20.783  5261  5261 E AndroidRuntime: FATAL EXCEPTION: main 12-30 09:31:20.783  5261  5261 E AndroidR
+1 FAILED
