@@ -124,7 +124,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 - [ ] A fluent reader to check app/hindi.js
 - [ ] A pandit to check the mantra list
 - [ ] Google Drive and Calendar buttons in the web version, tried with a real account
-- [x] Privacy policy and terms: https://vko3.github.io/japa-mala/privacy.html and terms.html, on branch `gh-pages`. Never delete that branch or make the repository private, or the pages go away. Linked under About and Privacy
+- [x] Privacy policy and terms: https://vko3.github.io/japa-mala-app/privacy.html and terms.html, in their own public repository vko3/japa-mala-app. Linked under About and Privacy. The uploaded test (versionCode 4) still links to the older /japa-mala/ pages
 - [ ] Play Console: internal test, then 12 testers for 14 days if the account is personal and newer than 13 November 2023
 
 ## Bug log
