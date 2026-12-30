@@ -3,7 +3,7 @@
 Read this first when fixing a bug or adding something. Last updated 29 December 2026.
 
 ## What it is
-A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankalp, diya breathing and 27 wallpapers. Free, no ads, no login, no server, so no monthly running cost.
+A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankalp, diya breathing and 49 wallpapers. Free, no ads, no login, no server, so no monthly running cost.
 
 - Web version (private Claude artifact): https://claude.ai/artifact/8GVgojpP1QWph3x4HgfCUc
 - Code: github.com/vko3/japa-mala, branch `main`. Finished files and phone test results: branch `builds`.
@@ -28,6 +28,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | android/.../MalaPlugin.java, MalaWidget.java | Backup file kept up to date, Home screen widget |
 | app/cities.js | City list with coordinates and time zones |
 | app/wallpapers.js, temples.js, temples2.js | Drawn wallpapers |
+| app/scenes.js | 22 more, asked for on 30 Dec 2026: symbols drawn large (trishul, lotus, Maa's eyes), figures as silhouettes, South Indian Shiva temples, and the groups Ganesha and Hanuman. The mala hides the middle: draw between y 120 and 215 at the top, or below y 545 at the sides, or a face ends up behind the beads |
 | native.js | Android only: storage, reminders, location, sharing, back button |
 | build-www.py | Joins app/ and native.js for Android |
 | store/ | Icon, banner, screenshots, listing text, privacy policy |
