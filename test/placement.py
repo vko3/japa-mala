@@ -17,7 +17,7 @@ with sync_playwright() as p:
   for w,h in SZ:
     g=b.new_context(viewport={'width':w,'height':h}).new_page();g.on('pageerror',lambda e:print('ERR',e));g.route('**/capacitor.js',lambda r:r.fulfill(body=M,content_type='text/javascript'));g.goto(f'http://127.0.0.1:{s.server_port}/index.html');g.wait_for_timeout(500);g.click('.mn >> nth=1');g.click('#sk-s');g.wait_for_timeout(300)
     g.add_style_tag(content='#toast{display:none!important}')
-    ids=g.evaluate('WALLS.map(w=>w.id)')
+    ids=g.evaluate('WALLS.map(w=>w.id)');no=g.evaluate('WALLS.filter(w=>!THUMBS[w.id]).map(w=>w.id)');bad+=len(no);print('no small picture, run tools/thumbs.py:',no) if no else 0
     for i in ids:
       g.evaluate("i=>{document.querySelector('nav [data-v=settings]').click();const m=document.querySelector('#wmore');if(!m.hidden)m.click();document.querySelector(`#walls [data-w=${i}]`).click();document.querySelector('nav [data-v=japa]').click()}",i)
       g.wait_for_timeout(60);r=g.evaluate(J,[K.get(i,[])])

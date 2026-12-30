@@ -29,6 +29,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | app/cities.js | City list with coordinates and time zones |
 | app/wallpapers.js, temples.js, temples2.js | Drawn wallpapers |
 | app/scenes.js | 22 more, asked for on 30 Dec 2026: symbols drawn large (trishul, lotus, Maa's eyes), figures as silhouettes, South Indian Shiva temples, and the groups Ganesha and Hanuman. The mala hides the middle: draw between y 120 and 215 at the top, or below y 545 at the sides. `place()` in app.js slides every picture so that y 385 lies under the middle of the mala. Parts that must be seen go in `<g data-up>` (fitted between mantra and mala) or `<g data-dn>` (made smaller until clear of the beads). `frame()` gives wide windows a phone shape. test/placement.py checks all of them on ten screen shapes |
+| app/thumbs.js, tools/thumbs.py | Small pictures of the wallpapers for the gallery. Run the script after any change to a wallpaper |
 | native.js | Android only: storage, reminders, location, sharing, back button |
 | build-www.py | Joins app/ and native.js for Android |
 | store/ | Icon, banner, screenshots, listing text, privacy policy |

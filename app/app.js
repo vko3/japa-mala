@@ -612,7 +612,7 @@ function place() {
   v.querySelectorAll('[data-dn]').forEach(g => { const [x, y, ...p] = g.dataset.dn.split(' ').map(Number); let k = 1; while (k > .5 && p.some((_, i) => i % 2 === 0 && Math.hypot(x + (p[i] - x) * k - 200, y + (p[i + 1] - y) * k + off(g) - cy) < R + 3)) k -= .04; g.setAttribute('transform', `translate(${x - x * k} ${y - y * k}) scale(${k})`); });
 }
 frame(); addEventListener('resize', () => { frame(); place(); }); new ResizeObserver(place).observe($('tap'));
-let wfilter = 'all', wall = false; const thumbs = {}, thumb = w => thumbs[w.id] ||= 'data:image/svg+xml,' + encodeURIComponent(w.svg('t'));
+let wfilter = 'all', wall = false; const thumbs = {}, thumb = w => thumbs[w.id] ||= THUMBS[w.id] ? 'data:image/webp;base64,' + THUMBS[w.id] : 'data:image/svg+xml,' + encodeURIComponent(w.svg('t'));
 function renderWalls() {
   const card = w => `<button data-w="${w.id}" aria-pressed="${S.meta.set.wall === w.id}"><span class="th"><img alt="" src="${thumb(w)}"><u style="background:${w.disc[0]}"></u></span>${w.name}</button>`;
   $('wf').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.n === wfilter); b.onclick = () => { wfilter = b.dataset.n; renderWalls(); }; });
