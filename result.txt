@@ -1,0 +1,8 @@
+     gada 3669 MB free 10968 cut true
+     kashi 3684 MB free 10961 cut true
+     gada 3684 MB free 10951 cut true
+     kashi 3684 MB free 10927 cut true
+     gada 3684 MB free 10927 cut true
+PASS every wallpaper is drawn
+PASS no crashes
+ALL PASSED
