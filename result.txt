@@ -1,0 +1,13 @@
+     ayodhya 3558 MB free 11072 
+     gita 3558 MB free 11076 
+     ram 3558 MB free 11074 
+     dhyan 3644 MB free 10960 
+     shivling free 14268 
+FAIL the phone draws shivling -> the virtual phone died
+/tmp/android-runner/:
+total 16
+drwxr--r--  4 runner runner 4096 Dec 30 10:18 .
+drwxrwxrwt 17 root   root   4096 Dec 30 10:20 ..
+drwx------  6 runner runner 4096 Dec 30 10:18 emu-crash-37.3.10.db
+drwxr-xr-x  2 runner runner 4096 Dec 30 10:20 netsimd
+
