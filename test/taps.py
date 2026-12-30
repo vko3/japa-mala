@@ -9,6 +9,7 @@ with sync_playwright() as p:
   b=p.chromium.launch(executable_path=__import__('os').environ.get('CHROME','/usr/bin/google-chrome'),args=['--no-sandbox'])
   for w,h in((390,800),(320,568),(820,1100)):
     c=b.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True,timezone_id='Asia/Kolkata');g=c.new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)));g.goto('http://127.0.0.1:8160/index.html',wait_until='domcontentloaded');g.wait_for_timeout(400);g.click('.mn');g.click('#sk-s');cd=c.new_cdp_session(g)
+    g.evaluate("(()=>{document.querySelector('nav').scrollIntoView({block:'center'});document.querySelector('#app').scrollTop=999;document.querySelector('#wall').scrollTop=999})()");ok(f'{w}: the app cannot slide up',g.evaluate("['html','body','#app','#wall'].every(s=>document.querySelector(s).scrollTop===0)"))
     T=lambda t,pts:cd.send('Input.dispatchTouchEvent',{'type':t,'touchPoints':[{'x':x,'y':y,'id':i} for i,(x,y) in enumerate(pts)]})
     def tap(x,y,gap=140):T('touchStart',[(x,y)]);T('touchEnd',[]);g.wait_for_timeout(gap)
     n=lambda:int(g.inner_text('#n-today'));r=g.evaluate("(()=>{const t=document.querySelector('#mala').getScreenCTM(),b=document.querySelector('#tap').getBoundingClientRect();return [t.e+180*t.a,t.f+172*t.a,t.a,b.left,b.top,b.right,b.bottom]})()");x,y,k=r[:3]
