@@ -1,0 +1,16 @@
+PASS reminder is on
+     phone check: Notifications, sound and alarms are allowed on this phone.
+     alarms, of which exact: 61,61
+PASS the reminder sound plays
+     deep sleep: INACTIVE
+     locked, deep sleep: daily: on time
+PASS locked, deep sleep: daily
+PASS on the conch category
+PASS locked, deep sleep: the phone plays the shankh, and the app does not play it a second time
+     locked, deep sleep: second one 2 minutes after: on time
+     sound log: AudioPlaybackConfiguration piid:183 deviceIds:[2] type:android.media.MediaPlayer u/pid:10216/3848 state:started attr:AudioAttributes: usage=USAGE_ALARM content= | 12-30 10:07:01:661 player piid:183 new AudioAttributes:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null | AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null forVolume: true stream: STREAM_ALARM(4)
+     sound errors: none
+PASS says how late the last one was, and that the sound was played
+     app says: Last reminder came: today, 10:07 am, on time The sound was played. It came from the phone's speaker. app-speaker c4 r2 m0 n5/7 a6/7
+PASS no crashes
+ALL PASSED
