@@ -15,7 +15,7 @@ with sync_playwright() as p:
   g=new();n=lambda:g.inner_text('#dname')
   want={'ॐ नमः शिवाय':'shiv','हरे कृष्ण महामंत्र':'krishna','ॐ नमो भगवते वासुदेवाय':'vish','Om Namo Lakshmi':'vish','जय अम्बे गौरी':'maa','श्री राम जय राम':'ram','ॐ हनुमते नमः':'hanuman','ॐ गं गणपतये नमः':'shiv','ॐ':'shiv'}
   got={k:g.evaluate("k=>DHYAN.of(SYMBOLS.guess(k,''))",k) for k in want};ok('picture goes with the mantra',got==want,[k for k in want if got[k]!=want[k]])
-  g.click('.mn');g.click('#sk-s');g.wait_for_timeout(4500);g.click('#dhome');first=n();ok('Hare Krishna shows Krishna',first=='Krishna',first)
+  g.click('.mn');g.click('#sk-s');g.wait_for_timeout(4500);g.click('#dhome');first=n();ok('Hare Krishna shows Krishna',first=='Bhagwan Krishna',first)
   seen=[]
   for _ in range(6):seen.append(n());ok('drawn '+n(),g.evaluate("(()=>{const r=document.querySelector('#dling').getBoundingClientRect();return r.height>25&&r.width>40})()"));g.click('#dnext')
   ok('six pictures, then the first again',len(set(seen))==6 and n()==first);g.click('#dprev');before=n();ok('back one',before==seen[-1])

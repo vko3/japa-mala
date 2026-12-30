@@ -316,7 +316,7 @@ function skyArc(d, deg, now) {
   <g clip-path="url(#skyc)"><g transform="translate(${x} ${y})"><circle r="10" fill="#ffd98c"/><path d="${rays}" stroke="#ffd98c" stroke-width="1.8" stroke-linecap="round"/></g></g>${moonSvg(deg).replace('<svg ', '<svg x="132" y="50" width="96" height="96" ')}</svg>`;
 }
 // an invitation on the panchang page, never a notification: the next big festival and a sankalp of its mantra until that day. One at a time, and it can be put away
-const BIG = { shivaratri: 'Lord Shiva', chaitra: 'Maa Durga', navratri: 'Maa Durga', janma: 'Lord Krishna', diwali: 'Maa Lakshmi', ram: 'Lord Ram', hanuman: 'Hanuman ji', ganesh: 'Lord Ganesh', vasant: 'Maa Saraswati', makar: 'Surya Dev' };
+const BIG = { shivaratri: 'Bhagwan Shiva', chaitra: 'Maa Durga', navratri: 'Maa Durga', janma: 'Bhagwan Krishna', diwali: 'Maa Lakshmi', ram: 'Bhagwan Ram', hanuman: 'Hanuman ji', ganesh: 'Ganesh ji', vasant: 'Maa Saraswati', makar: 'Surya Dev' };
 const daysTo = d => Math.round((Date.parse(d) - Date.parse(today())) / 864e5);
 const nextBig = () => loadFests().filter(v => BIG[v.id] && LIB[v.sug] && daysTo(v.date) >= 0 && daysTo(v.date) <= (v.id === 'shivaratri' ? 40 : 30) && !(S.meta.set.nofest || {})[v.id + v.date]).sort((a, b) => daysTo(a.date) - daysTo(b.date) - (a.id === 'shivaratri' ? 30 : 0) + (b.id === 'shivaratri' ? 30 : 0))[0];
 const takenFor = v => S.meta.mantras.find(m => !m.items && m.name === v.sug && m.sk?.days && P.addDays(m.sk.start, m.sk.days - 1) === v.date && m.sk.start <= today());
@@ -469,7 +469,7 @@ function useMantra(v, first) { // same name: switch to it. Untouched starter: re
   setMeta(x => { const h = x.mantras.find(m => !m.items && m.name === v.name); if (h) { x.cur = h.id; if (v.sym) h.sym = v.sym; return; } if (first && !x.mantras[0].items) { Object.assign(x.mantras[0], v); x.cur = x.mantras[0].id; return; } const id = newId(); x.mantras.push({ id, ...v, goal: 1, target: 125000, carry: 0 }); x.cur = id; });
   closeSheet(); renderAll(); sankalp();
 }
-const MG = [['top', 'Popular'], ['shiva', 'Shiva'], ['krishna', 'Krishna'], ['vishnu', 'Vishnu and Ram'], ['maa', 'Maa'], ['other', 'Ganesh, Hanuman, Surya'], ['peace', 'Guru and peace']];
+const MG = [['top', 'Popular'], ['shiva', 'Bhagwan Shiva'], ['krishna', 'Bhagwan Krishna'], ['vishnu', 'Bhagwan Vishnu and Ram'], ['maa', 'Maa'], ['other', 'Ganesh ji, Hanuman ji, Surya Dev'], ['peace', 'Guru and peace']];
 let mg = 'top';
 function pickMantra(first, into) { // into: choosing a mantra for a set, not a list of its own
   const use = v => into ? into(v) : useMantra(v, first);

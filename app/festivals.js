@@ -5,7 +5,7 @@
   const P = root.Panchang || require('./panchang.js'), D = 864e5, H = 36e5;
   const R = [ // id, name, note, amanta month, tithi, when, days to add, suggested mantra
     ['vasant', 'Vasant Panchami', 'Saraswati puja', 10, 4, 'fore', 0, 'ॐ ऐं सरस्वत्यै नमः'],
-    ['shivaratri', 'Maha Shivaratri', 'Night of Lord Shiva', 10, 28, 'midnight', 0, 'ॐ नमः शिवाय'],
+    ['shivaratri', 'Maha Shivaratri', 'Night of Bhagwan Shiva', 10, 28, 'midnight', 0, 'ॐ नमः शिवाय'],
     ['holika', 'Holika Dahan', 'The evening before Holi', 11, 14, 'holika', 0, 'ॐ नमो भगवते वासुदेवाय'],
     ['holi', 'Holi', 'Festival of colours', 11, 14, 'holika', 1, 'राधे राधे'],
     ['chaitra', 'Chaitra Navratri begins', 'Also Gudi Padwa and Ugadi', 0, 0, 'sunrise', 0, 'ॐ दुं दुर्गायै नमः'],
@@ -17,7 +17,7 @@
     ['nag', 'Nag Panchami', 'Gujarat keeps another day', 4, 4, 'sunrise', 0, 'ॐ नमः शिवाय'],
     ['rakhi', 'Raksha Bandhan', 'Rakhi', 4, 14, 'sunrise', 0, null],
     ['janma', 'Krishna Janmashtami', 'Some temples keep the next day', 4, 22, 'midnight2', 0, 'हरे कृष्ण महामंत्र'],
-    ['ganesh', 'Ganesh Chaturthi', 'Birth of Lord Ganesh', 5, 3, 'noon', 0, 'ॐ गं गणपतये नमः'],
+    ['ganesh', 'Ganesh Chaturthi', 'Birth of Ganesh ji', 5, 3, 'noon', 0, 'ॐ गं गणपतये नमः'],
     ['radha', 'Radha Ashtami', 'Birth of Shri Radha', 5, 7, 'noon2', 0, 'राधे राधे'],
     ['navratri', 'Sharad Navratri begins', 'Nine nights of Maa Durga', 6, 0, 'sunrise', 0, 'ॐ दुं दुर्गायै नमः'],
     ['ashtami', 'Durga Ashtami', 'Eighth day of Navratri', 6, 7, 'sunrise', 0, 'या देवी सर्वभूतेषु'],
@@ -73,7 +73,7 @@
     for (const near of [from, from + 365.25 * D, from - 365.25 * D]) {
       const day = (sign, rule, plus = 0) => ({ date: P.addDays(first(enter(sign, near), c, rule), plus) });
       const vaik = () => { for (let i = 0, t = enter(8, near), e = enter(9, t + 30 * D); i < 2; i++) { const s = P.reach('tithi', 120, t - D + mod(120 - P.F.tithi(t - D), 360) / 12.19 * D), n = P.reach('tithi', 132, s + D); if (s < e && n > t) { const v = P.ekadashi(s, n, c); return v && { date: v.smarta, start: s, end: n }; } return null; } };
-      if (region === 'tamil') { add('puthandu', 'Puthandu', 'Tamil new year', day(0, 'tamil')); add('aadi18', 'Aadi Perukku', 'Aadi 18, thanks to the rivers', day(3, 'tamil', 17)); add('thaipusam', 'Thaipusam', 'Day of Lord Murugan', star(7, 9, near, c)); add('visakam', 'Vaikasi Visakam', 'Birth of Lord Murugan', star(15, 1, near, c)); add('deepam', 'Karthigai Deepam', 'Lamps at dusk', star(2, 7, near, c, 'dusk'), 'ॐ नमः शिवाय'); }
+      if (region === 'tamil') { add('puthandu', 'Puthandu', 'Tamil new year', day(0, 'tamil')); add('aadi18', 'Aadi Perukku', 'Aadi 18, thanks to the rivers', day(3, 'tamil', 17)); add('thaipusam', 'Thaipusam', 'Day of Bhagwan Murugan', star(7, 9, near, c)); add('visakam', 'Vaikasi Visakam', 'Birth of Bhagwan Murugan', star(15, 1, near, c)); add('deepam', 'Karthigai Deepam', 'Lamps at dusk', star(2, 7, near, c, 'dusk'), 'ॐ नमः शिवाय'); }
       if (region === 'kerala') { add('vishu', 'Vishu', 'Vishu Kani at sunrise', day(0, 'vishu'), 'ॐ क्लीं कृष्णाय नमः'); add('onam', 'Thiruvonam', 'Main day of Onam', star(21, 4, near, c), VIS); }
       if (region === 'tamil' || region === 'kerala' || region === 'south') add('vaikuntha', 'Vaikuntha Ekadashi', 'Vaishnava temples can differ', vaik(), VIS);
       if (region === 'bengal') add('poila', 'Poila Boishakh', 'Bengali new year', day(0, 'bengal'));

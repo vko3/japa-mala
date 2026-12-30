@@ -17,7 +17,7 @@ with sync_playwright() as p:
   g.clock.set_fixed_time('2027-02-04T09:00:00+11:00');g.goto(f'http://127.0.0.1:{s.server_port}/index.html');g.wait_for_timeout(500);g.click('.mn >> nth=3');g.click('#sk-s')
   at('2026-12-30');ok('30 December: Makar Sankranti, the next one',"16 days to Makar Sankranti" in card(),card())
   at('2027-05-20');ok('nothing when no big festival is near',card()=='',card())
-  at('2027-02-04');ok('30 days to Maha Shivaratri',"30 days to Maha Shivaratri" in card() and 'Lord Shiva' in card() and 'ॐ नमः शिवाय' in card(),card());g.screenshot(path='/tmp/fc1.png')
+  at('2027-02-04');ok('30 days to Maha Shivaratri',"30 days to Maha Shivaratri" in card() and 'Bhagwan Shiva' in card() and 'ॐ नमः शिवाय' in card(),card());g.screenshot(path='/tmp/fc1.png')
   g.click('#ftake');g.click('#fs-g [data-g="3"]');t=g.inner_text('#fs-t');ok('31 days, 3 malas a day','31 days' in t and '10,044' in t and '6 Mar' in t,t);g.screenshot(path='/tmp/fc2.png');g.click('#fs-s');g.wait_for_timeout(300)
   ok('goes to the mala with that mantra and goal','ॐ नमः शिवाय' in g.inner_text('#mname') and g.inner_text('#n-goal')=='0 of 3',g.inner_text('#mname')+g.inner_text('#n-goal'));g.evaluate("for(let i=0;i<5;i++)document.querySelector('#tap').click()");g.wait_for_timeout(1800)
   at('2027-02-06','hi');ok('two days later it shows the day, in Hindi','31 में से दिन 3' in card() and 'महाशिवरात्रि' in card(),card());g.screenshot(path='/tmp/fc3.png');g.click('#fgo');g.wait_for_timeout(200);ok('Chant now opens the mala',g.is_visible('#mala'))

@@ -58,7 +58,7 @@
       <path d="M200 566C240 580 258 604 262 640C246 626 236 622 224 626C226 606 214 590 200 584Z" fill="#c8331f"/><path d="M200 566C240 580 258 604 262 640" stroke="#ff7d58" stroke-width="1.500" fill="none"/>
       ${mist(770, '#9db3ee', .12, 8)}${diya(330, 706, .9)}${diya(58, 790, 1)}${diya(300, 818, 1.100)}`; } },
 
-  { group: 'shiva', id: 'samadhi', name: 'Shiva on Kailash', bg: '#132a4c', ac: '#9ad3ff', acInk: '#04223a', disc: ['#fbf7ea', '#d5e0ec'], ink: '#14264a', bead: '#6b4a3c', lit: '#e8f5ff', svg: () => {
+  { group: 'shiva', id: 'samadhi', name: 'Bhagwan Shiva on Kailash', bg: '#132a4c', ac: '#9ad3ff', acInk: '#04223a', disc: ['#fbf7ea', '#d5e0ec'], ink: '#14264a', bead: '#6b4a3c', lit: '#e8f5ff', svg: () => {
     return `<defs>${grad('a', [[0, '#071334'], [.35, '#1f4079'], [.62, '#7fa9d2'], [.78, '#dbe6ee']])}${grad('k', [[0, '#ffffff'], [.5, '#cfdeec'], [1, '#6f90b6']])}${grad('sv', [[0, '#c4dcf0'], [1, '#7fa6cc']])}${grad('m', GOLD, 0)}${glow('g', '#fff6dc', .85)}${glow('h', '#bfe2ff', .75)}${glow('gd', '#ffb347', .65)}</defs>${all}${stars(130, 330, 23)}
       <path d="M200 120L262 196L300 250L346 330L400 430V720H0V446L58 336L108 246L150 190Z" fill="url(#k)"/><path d="M200 120L262 196L300 250L346 330L400 430V720H250L282 560L236 400L258 280L214 210Z" fill="#7f9fc4" opacity=".75"/><path d="M96 268L160 262L232 276L310 268M66 322L150 312L250 330L340 322M40 372L140 366" stroke="#5f82ab" stroke-width="3" opacity=".5" fill="none"/>${halo(200, 385, 250)}
       ${ridge(640, 60, 32, 12, '#9db7d3')}${mist(640, '#ffffff', .4, 3)}${ridge(690, 30, 26, 19, '#43668f')}
@@ -211,11 +211,10 @@ ${head('#4f86d6','#173a7a')}${crown}<path d="M-3-20C-14-28-13-42-4-48C4-42 5-30-
       <path d="M0 716C120 700 280 712 400 700V860H0Z" fill="#30142c"/><g fill="#ffcf7a">${(() => { const r = rng(55); return [...Array(70)].map(() => `<circle cx="${f1(r() * 400)}" cy="${f1(724 + r() * r() * 110)}" r="${f1(.7 + r())}" opacity="${f1(.4 + r() * .6)}"/>`).join(''); })()}</g>${diya(60, 760, .9)}${diya(330, 772, .9)}${diya(200, 812, 1)}</g>` },
 
   { group: 'ganesh', id: 'modak', name: 'Modak and Mushak', bg: '#4a1430', ac: '#ffcb5c', acInk: '#331700', disc: ['#fff4d0', '#ffc873'], ink: '#5a1a28', bead: '#7a4030', lit: '#fff0c0', svg: () => {
-    const c = '#3a1020';
     return `<defs>${grad('a', [[0, '#2a0a2c'], [.32, '#8a2040'], [.56, '#ec7a3c'], [.76, '#ffd37a']])}${grad('m', GOLD, 0)}${rad('mo', [[0, '#fffdf4'], [.55, '#fbe3b4'], [1, '#cf9a58']], .38, .4, .7)}${grad('le', [[0, '#5fae4c'], [1, '#1f5f34']])}${glow('g', '#fff0b4', .9)}${glow('gd', '#ffb347', .65)}</defs>${all}${halo(200, 385, 330)}${toran()}
       <rect y="694" width="400" height="166" fill="#3a1020"/><path d="M0 694H400M0 704H400" stroke="#ffcf7a" stroke-width="1.600"/>${[...Array(17)].map((_, i) => `<path d="M${i * 25} 714l10 9l-10 9l-10-9Z" fill="#e8a13a" opacity=".75"/>`).join('')}
       ${halo(86, 630, 110)}<g transform="translate(86 676)"><ellipse cy="6" rx="84" ry="14" fill="url(#m)"/><ellipse cy="2" rx="76" ry="10" fill="#8a4a1a"/><path d="M0-138C5-116 18-104 36-86C58-64 66-34 52-10C42 6 20 8 0 8S-42 6-52-10C-66-34-58-64-36-86C-18-104-5-116 0-138Z" fill="url(#mo)"/>${[-40, -24, -8, 8, 24, 40].map(k => `<path d="M0-134C${f1(k * .3)}-108 ${f1(k * 1.250)}-70 ${f1(k)} 4" stroke="#c88e4e" stroke-width="2" fill="none" opacity=".8"/>`).join('')}<path d="M-34-70C-44-54-48-36-42-20" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".8"/></g>
-      <g transform="translate(318 694)"><path d="M46-2C78-4 90-24 74-40C64-50 54-40 62-34" stroke="${c}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M54-2C62-40 40-66 10-70C-2-88-22-92-34-82C-52-78-66-66-72-56C-68-48-58-46-48-46C-40-38-36-30-34-22C-46-26-54-28-58-24C-54-18-44-14-34-12L-36-2Z" fill="${c}"/><circle cx="-14" cy="-86" r="15" fill="${c}"/><circle cx="-14" cy="-86" r="9" fill="#a8485a"/><circle cx="-46" cy="-68" r="3" fill="#ffe9b0"/><path d="M-72-56L-92-62M-72-54L-94-52M-70-52L-88-44" stroke="${c}" stroke-width="1.500"/><path d="M-30-44C-20-34-4-34 8-44" stroke="#ffcf5a" stroke-width="4" stroke-dasharray=".5 6" stroke-linecap="round" fill="none"/><path d="M10-70C40-66 62-40 54-2" stroke="#ffb870" stroke-width="2" fill="none"/><path d="M-6-66C10-56 34-50 52-24C50-46 34-66 10-70Z" fill="#c8331f"/><path d="M-6-66C10-56 34-50 52-24" stroke="#ffcf5a" stroke-width="2.500" fill="none"/></g>
+      <g transform="translate(322 698) scale(1.250)" stroke-linejoin="round" stroke-linecap="round">${window.SCN.mouse}</g>
       ${diya(200, 742, 1)}${diya(50, 800, 1)}${diya(350, 800, 1)}`; } },
 
   { group: 'ganesh', id: 'siddhivinayak', name: 'Siddhivinayak, Mumbai', bg: '#1f2c58', ac: '#ffc24a', acInk: '#331700', disc: ['#fff3cc', '#ffc56a'], ink: '#3a1c14', bead: '#6b4636', lit: '#fff0be', svg: () => {
@@ -253,6 +252,7 @@ ${head('#4f86d6','#173a7a')}${crown}<path d="M-3-20C-14-28-13-42-4-48C4-42 5-30-
       ${mist(736, '#bfe8dc', .14, 165)}${lotus(70, 800, .8)}${lotus(330, 806, .8)}${diya(200, 800, 1)}${dust(34, 240, 700, 167, '#ffe9a0')}`; } }
   ];
   S.forEach(w => window.WRAP(w));
+  window.SCN = { rad, all, mir, halo, mist, GOLD, pet, dust, mala, crown, kneel, LINE, boulders };
   // the first ones stand right after the first temple, so the short gallery shows one for each devotion
   const W = window.WALLS, first = ['trishul', 'maalotus', 'ganesha', 'gada', 'murli', 'lakshmi'], by = id => S.find(w => w.id === id);
   W.splice(1, 0, ...first.map(by)); W.push(...S.filter(w => !first.includes(w.id)));

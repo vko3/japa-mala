@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 os.chdir(os.path.dirname(os.path.abspath(__file__))+'/../app')
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME','/opt/pw-browsers/chromium'),args=['--no-sandbox']);g=b.new_page(viewport={'width':234,'height':416});g.set_content('<style>body{margin:0}body{overflow:hidden}svg{width:234px;height:503px;margin-top:-42px;display:block}</style><div id=x></div>')
-  for f in ('wallpapers','temples','temples2','scenes'):g.add_script_tag(path=f+'.js')
+  for f in ('wallpapers','temples','temples2','scenes','scenes2'):g.add_script_tag(path=f+'.js')
   o=[]
   for i in g.evaluate('WALLS.map(w=>w.id)'):
     g.evaluate("i=>{document.querySelector('#x').innerHTML=WALLS.find(w=>w.id===i).svg()}",i);m=Image.open(io.BytesIO(g.screenshot())).convert('RGB');f=io.BytesIO();m.save(f,'WEBP',quality=74,method=6);o.append(f"  {i}: '{base64.b64encode(f.getvalue()).decode()}'")
