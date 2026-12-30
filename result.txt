@@ -1,0 +1,16 @@
+PASS reminder is on
+     phone check: Notifications, sound and alarms are allowed on this phone.
+     alarms, of which exact: 61,61
+PASS the reminder sound plays
+     deep sleep: ACTIVE
+     locked, deep sleep: daily: on time
+PASS locked, deep sleep: daily
+PASS on the conch category
+PASS locked, deep sleep: the shankh played to the end
+     locked, deep sleep: second one 2 minutes after: on time
+     sound log: 12-30 09:28:00:271 player piid:183 new AudioAttributes:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null | 12-30 09:30:00:094 player piid:191 new AudioAttributes:AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null | AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null forVolume: true stream: STREAM_ALARM(4)
+     sound errors: none
+PASS says how late the last one was, and that the sound was played
+     app says: Last reminder came: today, 9:30 am, on time The sound was played.
+PASS no crashes
+ALL PASSED
