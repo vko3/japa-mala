@@ -1,7 +1,6 @@
 package com.japasadhana.mala;
 
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
 import android.content.BroadcastReceiver;
@@ -13,8 +12,9 @@ import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
+import android.media.AudioPlaybackConfiguration;
 import android.media.MediaPlayer;
-import android.net.Uri;
+import android.app.AlarmManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -24,17 +24,17 @@ import android.util.Log;
 import java.util.function.Consumer;
 
 /**
- * Plays the shankh or the temple bell when a reminder comes, as an alarm sound of the app's own. Some phones (Oppo) start new apps with notifications
- * set to silent, and then the notification's own sound is never heard. The notification itself is posted by the reminder library,
- * which then tells Ring (one added line, see build-www.py). It stays quiet when the whole phone is on silent, vibrate or Do Not Disturb,
+ * Makes sure the shankh or the temple bell is heard when a reminder comes. First the phone plays it, as the notification's own sound. Some phones
+ * (Oppo) start new apps with notifications set to silent, and then nothing sounds. So the reminder library tells Ring right after it has shown
+ * a notification (one added line, see build-www.py), Ring listens for a second if the phone is playing it, and if not the app plays it as an alarm.
+ * Never only the second way: on the owner's Oppo two daily reminders were silent with it (30 Dec 2026). It stays quiet when the whole phone is on silent, vibrate or Do Not Disturb,
  * and during a call. With a watch, car or headphones on Bluetooth it still comes from the phone's own speaker, like a clock's alarm.
- * If the sound does not start or does not move on, the notification is shown again with a sound that the phone itself plays (loud).
  */
 public class Conch extends Service {
 
-    /** Reminders in these two categories have no sound of their own: the app plays it. 0 for any other category. */
+    /** The recording for each of these two categories, 0 for any other. */
     static int sound(String channel) {
-        return "japa-shankh".equals(channel) ? R.raw.conch : "japa-bell".equals(channel) ? R.raw.bell : 0;
+        return "japa-conch-2".equals(channel) ? R.raw.conch : "japa-bell-2".equals(channel) ? R.raw.bell : 0;
     }
 
     private static MediaPlayer playing;
@@ -72,8 +72,6 @@ public class Conch extends Service {
         MediaPlayer p = new MediaPlayer();
         try (AssetFileDescriptor f = c.getResources().openRawResourceFd(sound)) {
             p.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-            // only for the test of the second way: adb shell setprop log.tag.ConchFail DEBUG
-            if (Log.isLoggable("ConchFail", Log.DEBUG)) throw new IllegalStateException("test");
             AudioDeviceInfo own = speaker(a);
             if (own != null) Log.i("Conch", "Bluetooth is connected, phone speaker chosen: " + p.setPreferredDevice(own));
             p.setWakeMode(c.getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
@@ -120,27 +118,6 @@ public class Conch extends Service {
         asked = null;
     }
 
-    /** Our own sound did not work: show the same reminder once more in a category whose sound the phone itself plays. */
-    private static void loud(Context c, int id, Notification n) {
-        try {
-            boolean bell = "japa-bell".equals(n.getChannelId());
-            NotificationManager m = c.getSystemService(NotificationManager.class);
-            NotificationChannel old = m.getNotificationChannel(n.getChannelId()), ch = new NotificationChannel(bell ? "japa-bell-2" : "japa-conch-2", old == null ? "Reminders" : old.getName(), NotificationManager.IMPORTANCE_HIGH);
-            ch.setSound(Uri.parse("android.resource://" + c.getPackageName() + "/raw/" + (bell ? "bell" : "conch")), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-            ch.enableVibration(true);
-            ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-            m.createNotificationChannel(ch);
-            Notification again = Notification.Builder.recoverBuilder(c, n).setChannelId(ch.getId()).setOnlyAlertOnce(false).build();
-            m.cancel(id);
-            m.notify(id, again);
-            note(c, id, "phone2", false);
-            Log.i("Conch", "shown again with the phone's own sound");
-        } catch (RuntimeException e) {
-            Log.w("Conch", "no second try", e);
-            note(c, id, "failed", false);
-        }
-    }
-
     private static synchronized boolean busy() {
         return playing != null;
     }
@@ -158,8 +135,45 @@ public class Conch extends Service {
         p.edit().putString(k, (fresh ? System.currentTimeMillis() + "" : old.split(" ")[0]) + " " + how).commit();
     }
 
+    /** Only with the person's "Alarms & reminders" permission may a closed app play a sound (Android 17). */
+    static boolean allowed(Context c) {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.S || c.getSystemService(AlarmManager.class).canScheduleExactAlarms();
+    }
+
+    /** Is the phone playing a notification sound now? It does not say whose. */
+    private static boolean phonePlays(Context c) {
+        // only for the test of the second way: adb shell setprop log.tag.ConchOwn DEBUG
+        if (Log.isLoggable("ConchOwn", Log.DEBUG)) return false;
+        for (AudioPlaybackConfiguration p : c.getSystemService(AudioManager.class).getActivePlaybackConfigurations()) {
+            int u = p.getAudioAttributes().getUsage();
+            if (u == AudioAttributes.USAGE_NOTIFICATION || u == AudioAttributes.USAGE_NOTIFICATION_EVENT || u == AudioAttributes.USAGE_NOTIFICATION_RINGTONE) return true;
+        }
+        return false;
+    }
+
+    /** The phone's own numbers at that moment, for finding out why a reminder was silent. Shown small in Settings. */
+    private static void numbers(Context c, Notification n, String what) {
+        AudioManager a = c.getSystemService(AudioManager.class);
+        android.app.NotificationChannel ch = c.getSystemService(NotificationManager.class).getNotificationChannel(n.getChannelId());
+        c.getSharedPreferences("MalaLocal", Context.MODE_PRIVATE).edit().putString("numbers",
+            what + " c" + (ch == null ? "-" : ch.getImportance() + (ch.getSound() == null ? "x" : "")) + " r" + a.getRingerMode() + " m" + a.getMode()
+            + " n" + a.getStreamVolume(AudioManager.STREAM_NOTIFICATION) + "/" + a.getStreamMaxVolume(AudioManager.STREAM_NOTIFICATION)
+            + " a" + a.getStreamVolume(AudioManager.STREAM_ALARM) + "/" + a.getStreamMaxVolume(AudioManager.STREAM_ALARM)).commit();
+    }
+
     /** Told by the reminder library right after it has shown a notification. */
     public static class Ring extends BroadcastReceiver {
+
+        /** Looks every fifth of a second, for up to 1.6 seconds, if the phone has started the sound. */
+        private void listen(Context c, int id, Notification n, PendingResult r, int left) {
+            if (phonePlays(c)) {
+                Log.i("Conch", "the phone plays it");
+                note(c, id, "played:phone", false);
+                numbers(c, n, "phone");
+                r.finish();
+            } else if (left > 0) new Handler(Looper.getMainLooper()).postDelayed(() -> listen(c, id, n, r, left - 1), 200);
+            else own(c, id, n, r);
+        }
 
         @Override
         @SuppressWarnings("deprecation")
@@ -169,26 +183,33 @@ public class Conch extends Service {
             NotificationManager m = c.getSystemService(NotificationManager.class);
             if (n == null || id == 0) return;
             boolean on = m.areNotificationsEnabled();
-            note(c, id, !on ? "off" : sound(n.getChannelId()) == 0 ? "phone" : "wait", true);
-            if (!on || sound(n.getChannelId()) == 0) return;
+            boolean ours = sound(n.getChannelId()) != 0 && allowed(c);
+            note(c, id, !on ? "off" : ours ? "wait" : "phone", true);
+            if (!on || !ours) return;
             if (m.getNotificationChannel(n.getChannelId()) == null || m.getNotificationChannel(n.getChannelId()).getImportance() == NotificationManager.IMPORTANCE_NONE) {
                 note(c, id, "off", false);
                 return;
             }
+            listen(c.getApplicationContext(), id, n, goAsync(), 8);
+        }
+
+        private void own(Context c, int id, Notification n, PendingResult r) {
             if (!may(c)) {
                 Log.i("Conch", "phone is quiet, no sound");
                 note(c, id, "quiet", false);
+                numbers(c, n, "quiet");
+                r.finish();
                 return;
             }
             try {
                 c.startForegroundService(new Intent(c, Conch.class).putExtra("id", id).putExtra("notification", n));
+                r.finish();
             } catch (RuntimeException e) {
                 // not allowed to start a service right now: play here, the phone gives a receiver a few seconds
                 Log.w("Conch", "no service", e);
-                PendingResult r = goAsync();
                 boolean ok = play(c, sound(n.getChannelId()), r::finish, w -> after(c, id, n, w, "-2"));
                 if (!ok) {
-                    loud(c, id, n);
+                    after(c, id, n, "", "-2");
                     r.finish();
                 }
             }
@@ -197,9 +218,10 @@ public class Conch extends Service {
 
     /** Writes down where the sound came from. "-1" and "-2" at the end: Android did not let the app play it as an alarm service. */
     private static void after(Context c, int id, Notification n, String where, String how) {
+        numbers(c, n, "app" + how + (where.isEmpty() ? "" : "-" + where));
         if (where.isEmpty()) {
             stop();
-            loud(c, id, n);
+            note(c, id, "failed", false);
         } else note(c, id, (c.getSystemService(AudioManager.class).getStreamVolume(AudioManager.STREAM_ALARM) == 0 ? "zero" : "played") + ":" + where + how, false);
     }
 
@@ -226,11 +248,11 @@ public class Conch extends Service {
         Context c = getApplicationContext();
         if (busy()) note(this, id, "played", false);
         else if (!play(this, sound(n.getChannelId()), this::end, w -> {
-            if (w.isEmpty()) end(); // lets go of the notification first, so that it can be shown again
             after(c, id, n, w, h);
+            if (w.isEmpty()) end();
         })) {
             end();
-            loud(c, id, n);
+            after(c, id, n, "", h);
         }
         return START_NOT_STICKY;
     }

@@ -249,12 +249,13 @@ public class MalaPlugin extends Plugin {
                 .put("bt", bt)
                 .put("came", came)
                 .put("rang", rang())
+                .put("numbers", prefs().getString("numbers", ""))
                 .put("notify", n.areNotificationsEnabled())
-                // the app plays the shankh by itself in that category, so only a category turned off matters there
-                .put("channel", ch == null || (still(ch) ? ch.getImportance() != NotificationManager.IMPORTANCE_NONE : ch.getImportance() >= NotificationManager.IMPORTANCE_DEFAULT && ch.getSound() != null))
-                .put("own", ch != null && Conch.sound(ch.getId()) != 0)
+                // where the app can play the sound by itself, only a category turned off matters
+                .put("channel", ch == null || (still(c, ch) ? ch.getImportance() != NotificationManager.IMPORTANCE_NONE : ch.getImportance() >= NotificationManager.IMPORTANCE_DEFAULT && ch.getSound() != null))
+                .put("own", ours(c, ch))
                 .put("alarm", Build.VERSION.SDK_INT < Build.VERSION_CODES.S || c.getSystemService(AlarmManager.class).canScheduleExactAlarms())
-                .put("quiet", a.getRingerMode() != AudioManager.RINGER_MODE_NORMAL || a.getStreamVolume(ch != null && Conch.sound(ch.getId()) != 0 ? AudioManager.STREAM_ALARM : AudioManager.STREAM_NOTIFICATION) == 0)
+                .put("quiet", a.getRingerMode() != AudioManager.RINGER_MODE_NORMAL || (a.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0 && !(ours(c, ch) && a.getStreamVolume(AudioManager.STREAM_ALARM) > 0)))
                 .put("dnd", filter != NotificationManager.INTERRUPTION_FILTER_ALL && filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN)
                 .put("free", c.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(c.getPackageName()))
                 .put("strict", strict)
@@ -266,8 +267,13 @@ public class MalaPlugin extends Plugin {
         );
     }
 
-    private static boolean still(NotificationChannel ch) {
-        return Conch.sound(ch.getId()) != 0 || ch.getId().equals("japa-still");
+    /** The app plays the sound by itself if the phone does not. */
+    private static boolean ours(Context c, NotificationChannel ch) {
+        return ch != null && Conch.sound(ch.getId()) != 0 && Conch.allowed(c);
+    }
+
+    private static boolean still(Context c, NotificationChannel ch) {
+        return ours(c, ch) || ch.getId().equals("japa-still");
     }
 
     /** A category that shows and vibrates but has no sound. The reminder library can only make ones with a sound. */
@@ -315,7 +321,8 @@ public class MalaPlugin extends Plugin {
         Context c = getContext();
         AudioManager a = c.getSystemService(AudioManager.class);
         NotificationChannel ch = c.getSystemService(NotificationManager.class).getNotificationChannel(call.getString("channel", ""));
-        if (ch != null && Conch.sound(ch.getId()) != 0) {
+        // as a reminder does: the phone's way, and the app's own only if this phone keeps the category silent
+        if (ours(c, ch) && (ch.getSound() == null || ch.getImportance() < NotificationManager.IMPORTANCE_DEFAULT || a.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0)) {
             boolean ok = Conch.may(c) && Conch.play(c, Conch.sound(ch.getId()), () -> {}, w -> {});
             call.resolve(
                 new JSObject()

@@ -623,7 +623,6 @@ Last reminder came: {}, {} = पिछली याद: $1, $2
 The sound was played. = आवाज़ बजी थी।
 It came from the phone's speaker. = फ़ोन के स्पीकर से बजी।
 It went to a Bluetooth device. = ब्लूटूथ वाले उपकरण पर बजी।
-The app could not play it, so the phone played it. = ऐप नहीं बजा सका, इसलिए फ़ोन ने बजाई।
 The phone was on silent, vibrate or Do Not Disturb, so there was no sound. = फ़ोन साइलेंट, वाइब्रेट या डू नॉट डिस्टर्ब पर था, इसलिए आवाज़ नहीं आई।
 The alarm volume was zero, so there was no sound. = अलार्म की आवाज़ शून्य थी, इसलिए आवाज़ नहीं आई।
 The sound could not be played. = आवाज़ बज नहीं सकी।

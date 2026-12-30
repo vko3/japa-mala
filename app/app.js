@@ -745,22 +745,22 @@ function savedNote(id) {
 }
 // what on this phone could keep a reminder quiet, each with a button to the right setting
 // what really happened: when the newest reminder still on the phone's screen came, and how late it was
-const SOUNDED = { played: 'The sound was played.', quiet: 'The phone was on silent, vibrate or Do Not Disturb, so there was no sound.', zero: 'The alarm volume was zero, so there was no sound.', failed: 'The sound could not be played.', off: 'Notifications were off.', phone2: 'The app could not play it, so the phone played it.' }, FROM = { speaker: 'It came from the phone\'s speaker.', bt: 'It went to a Bluetooth device.' };
+const SOUNDED = { played: 'The sound was played.', quiet: 'The phone was on silent, vibrate or Do Not Disturb, so there was no sound.', zero: 'The alarm volume was zero, so there was no sound.', failed: 'The sound could not be played.', off: 'Notifications were off.' }, FROM = { speaker: 'It came from the phone\'s speaker.', bt: 'It went to a Bluetooth device.' };
 // how: what became of the sound, then where it came from, then a note for us: 1 or 2 if Android did not take it as an alarm (Conch.java)
 const sounded = h => { const [a, b = ''] = (h || '').split(':'), [w, x] = b.split('-'); return `<span>${SOUNDED[a] || ''}</span>` + (a === 'played' && FROM[w] ? ` <span>${FROM[w]}</span>` : '') + (x ? ` <span data-notr>(${x})</span>` : ''); };
-function lastCame(l, rang) {
+function lastCame(l, rang, nums) {
   const o = S.meta.set, kept = [1, 2, 3].filter(i => rang?.[i]).map(i => ({ id: i * 1000, ...rang[i] })), n = [...kept, ...(kept.length ? [] : l || [])].filter(x => x.id >= 1000 && x.id <= 3000).sort((a, b) => b.at - a.at)[0]; let r = null; try { r = JSON.parse(localStorage.getItem('japa.last')); } catch (e) {}
   if (n && (n.at !== r?.at || n.how !== r?.how)) {
     const d = new Date(n.at), t = (n.id < 2000 ? o.rtime || '06:00' : o.etime || '20:00').split(':').map(Number), due = n.id === 3000 ? +localStorage.getItem('japa.testat') : new Date(d.getFullYear(), d.getMonth(), d.getDate(), t[0], t[1]).getTime(), gap = n.at - due, late = gap > -5000 ? Math.max(0, Math.floor(gap / 6e4)) : -1;
     r = { at: n.at, how: n.how, late: due && late >= 0 && late < 180 ? late : -1 }; try { localStorage.setItem('japa.last', JSON.stringify(r)); } catch (e) {}
   }
-  const say = !r ? '' : 'Last reminder came: ' + (dkey(new Date(r.at)) === today() ? 'today' : dshort(dkey(new Date(r.at)))) + ', ' + clock(new Date(r.at)) + (r.late < 0 ? '' : r.late < 1 ? ', on time' : ', ' + r.late + (r.late === 1 ? ' minute late' : ' minutes late')); $('rlast').innerHTML = say && `<span>${say}</span> ${sounded(r.how)}`;
+  const say = !r ? '' : 'Last reminder came: ' + (dkey(new Date(r.at)) === today() ? 'today' : dshort(dkey(new Date(r.at)))) + ', ' + clock(new Date(r.at)) + (r.late < 0 ? '' : r.late < 1 ? ', on time' : ', ' + r.late + (r.late === 1 ? ' minute late' : ' minutes late')); $('rlast').innerHTML = say && `<span>${say}</span> ${sounded(r.how)}${nums ? ` <span data-notr style="opacity:.6">${esc(nums)}</span>` : ''}`;
 }
 async function renderGuard() {
-  if (!NATIVE || !$('rchk')) return; let g; try { g = await NATIVE.guard(); } catch (e) { return; } guarded = g; renderNext(); lastCame(g.came, g.rang);
+  if (!NATIVE || !$('rchk')) return; let g; try { g = await NATIVE.guard(); } catch (e) { return; } guarded = g; renderNext(); lastCame(g.came, g.rang, g.numbers);
   const seen = localStorage.getItem('japa.batt'), l = [
     !g.notify && ['notify', 'Notifications are off for this app.'], ...[0, 1].map(e => [e, NATIVE.missing(!!e, g.rang)]).filter(x => x[1] && Date.now() - x[1] > 6e4).map(x => ['app', `Today's ${clock(new Date(x[1]))} reminder has not come. The phone is holding it back. Tap Fix, open Battery usage, then allow background activity and auto launch.`]), g.notify && !g.channel && ['channel', 'The reminder notification is off or silent.'], g.notify && g.channel && g.oppo && !g.own && (g.muted || !heard()) && ['notify', SILENT], g.held && ['app', HELD + ' Tap Fix, open the battery page, then allow background use.'], !g.alarm && ['alarm', LATE],
-    g.quiet && ['sound', 'The phone is on silent or vibrate, or its ' + (g.own ? 'alarm' : 'notification') + ' volume is zero, so reminders come without sound.'], g.dnd && ['sound', 'Do Not Disturb is on.'], g.bt && !g.own && ['sound', 'A Bluetooth device is connected, so the sound may play there and not on the phone.'], g.strict && !g.free && !g.held && !seen && !NATIVE.missing(false, g.rang) && ['app', 'This phone may stop reminders to save battery. Tap Fix, open Battery usage, then allow background activity. Allow auto launch too, if you see it.'] ].filter(Boolean);
+    g.quiet && ['sound', 'The phone is on silent or vibrate, or its notification volume is zero, so reminders come without sound.'], g.dnd && ['sound', 'Do Not Disturb is on.'], g.bt && ['sound', 'A Bluetooth device is connected, so the sound may play there and not on the phone.'], g.strict && !g.free && !g.held && !seen && !NATIVE.missing(false, g.rang) && ['app', 'This phone may stop reminders to save battery. Tap Fix, open Battery usage, then allow background activity. Allow auto launch too, if you see it.'] ].filter(Boolean);
   const h = (l.length && g.notify && g.alarm ? '<p class="sm" style="margin-bottom:8px"><span class="good2">✓</span> <span>Notifications and alarms at the exact time are allowed.</span></p>' : '') + l.map(x => `<div class="chk"><span>${x[1]}</span><button class="b" data-fix="${x[0]}">Fix</button></div>`).join('') || '<p class="sm dim msg">Notifications, sound and alarms are allowed on this phone.</p>'; if ($('rchk').dataset.h !== h) { $('rchk').dataset.h = h; $('rchk').innerHTML = h; }
 }
 const openFix = w => { if (w === 'app') try { localStorage.setItem('japa.batt', '1'); } catch (e) {} return NATIVE?.fix(w).catch(() => {}); };
@@ -770,7 +770,7 @@ $('rplay').onclick = async () => {
 };
 $('rtest').onclick = e => { $('rhear').hidden = true; NATIVE?.test(API, e.currentTarget); };
 $('rhy').onclick = () => { hear('1'); $('rhear').hidden = true; $('rtm').textContent = 'Good. Your reminders will sound like that.'; renderGuard(); };
-$('rhn').onclick = () => { hear('0'); $('rhear').hidden = true; if (guarded?.own) $('rtm').textContent = 'Check the list below. If nothing is listed there, turn up the alarm volume and send the test again.'; else if (guarded?.oppo) { $('rtm').textContent = SILENT; askSilent(); } else $('rtm').textContent = 'Check the sound in the list below. If nothing is listed there, turn up the notification volume and send the test again.'; renderGuard(); };
+$('rhn').onclick = () => { hear('0'); $('rhear').hidden = true; if (guarded?.oppo) { $('rtm').textContent = SILENT; askSilent(); } else $('rtm').textContent = 'Check the sound in the list below. If nothing is listed there, turn up the notification volume and send the test again.'; renderGuard(); };
 const rrule = () => rdays() === '1111111' ? 'FREQ=DAILY' : 'FREQ=WEEKLY;BYDAY=' + ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'].filter((_, i) => rdays()[i] === '1').join(',');
 const CALTXT = ['Ready to connect to the divine?', 'Spend a few moments in bliss.'];
 const plus15 = (d, t) => new Date(Date.parse(d + 'T' + t + ':00Z') + 9e5).toISOString().slice(0, 19);
