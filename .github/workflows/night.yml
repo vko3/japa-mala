@@ -28,7 +28,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
           script: node test/person.mjs /tmp/app.apk /tmp/old.apk
       - name: Keep the results on a branch
         run: |
