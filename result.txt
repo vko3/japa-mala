@@ -1,0 +1,38 @@
+     alarms before the restart 60, after 60, now 03:54
+
+     after a restart, app not opened: on time
+PASS after a restart, app not opened
+     battery saver 1, group 45
+     deep sleep: IDLE
+     battery saver, least used group, deep sleep: on time
+PASS says that the phone stops it in the background
+     deep sleep: IDLE
+     background use not allowed, deep sleep: not there 8 min after its time
+PASS and stops saying it once allowed
+     deep sleep: IDLE
+     background use allowed again: on time
+PASS background use allowed again
+PASS alarms not allowed is said
+PASS asks to allow alarms
+     refused, alarms and exact: 61,1
+     deep sleep: IDLE
+     alarm permission refused, deep sleep: 2.0 min late
+PASS the button opens Alarms and reminders
+PASS allowing it makes every alarm exact at once
+     deep sleep: IDLE
+     permission allowed afterwards: on time
+PASS permission allowed afterwards
+     test 3 says: Daily reminder, Remind me again if I haven't finished, alarms 120,0
+PASS installs over test 3
+     alarms right after the update, app not opened: 120,0
+PASS both reminders are still on
+     after opening it: 121,1, On. Next reminder: today, 4:35 am Alarms are not allowed, so it can come up to an hour late.
+PASS and it says alarms are not allowed
+PASS the new category has sound and vibration
+     allowed: 121,121
+     deep sleep: IDLE
+     updated from test 3: daily: on time
+PASS updated from test 3: daily
+     updated from test 3: second: on time
+PASS no crashes
+ALL PASSED
