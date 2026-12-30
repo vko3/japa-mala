@@ -1,0 +1,14 @@
+PASS test button answers
+     deep sleep: ACTIVE
+     test button, locked: on time
+PASS test button, locked
+PASS and the app says it arrived
+     app says: Last reminder came: today, 8:55 am, on time The sound was played.
+     test button, app open: on time
+PASS test button, app open
+     time set in the current minute: 0.1 min late
+PASS time set in the current minute
+     switched on in the current minute: 0.1 min late
+PASS switched on in the current minute
+PASS no crashes
+ALL PASSED
