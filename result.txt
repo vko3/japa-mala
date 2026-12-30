@@ -1,0 +1,7 @@
+     49 wallpapers
+     memory of the app after 49 wallpapers: 84 MB
+PASS every wallpaper is drawn
+     and after the gallery: 93 MB
+PASS the gallery can be scrolled
+PASS no crashes
+ALL PASSED
