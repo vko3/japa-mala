@@ -1,0 +1,58 @@
+     anjanadri 3691 MB free 10962 
+     hanumandhyan 3691 MB free 10963 
+     siddhivinayak 3706 MB free 10947 
+     modak 3736 MB free 10913 
+     chamundi 3736 MB free 10914 
+     jwala 3736 MB free 10914 
+     saraswati 3736 MB free 10915 
+     maaeyes 3736 MB free 10914 
+     hampi 3736 MB free 10913 
+     murudeshwar 3736 MB free 10912 
+     srisailam 3736 MB free 10912 
+     chidambaram 3736 MB free 10912 
+     arunachala 3736 MB free 10911 
+     forest 3752 MB free 10895 
+     gita 3760 MB free 10887 
+     samadhi 3760 MB free 10890 
+     black 3760 MB free 10890 
+     bilva 3760 MB free 10890 
+     yantra 3761 MB free 10890 
+     himalaya 3760 MB free 10890 
+     lotus 3760 MB free 10890 
+     ganga 3760 MB free 10890 
+     kailash 3760 MB free 10890 
+     meenakshi 3760 MB free 10890 
+     dakshineswar 3760 MB free 10889 
+     kamakhya 3760 MB free 10888 
+     vaishno 3761 MB free 10889 
+     trimbak 3761 MB free 10893 
+     omkareshwar 3761 MB free 10892 
+     dhyan 3760 MB free 10891 
+     shankh 3760 MB free 10893 
+     srirangam 3760 MB free 10893 
+     badrinath 3760 MB free 10893 
+     dwarka 3760 MB free 10896 
+     tirupati 3761 MB free 10897 
+     puri 3761 MB free 10897 
+     thanjavur 3761 MB free 10897 
+     rameswaram 3760 MB free 10897 
+     mahakal 3760 MB free 10896 
+     somnath 3760 MB free 10896 
+     kashi 3760 MB free 11255 
+     kedarnath 3760 MB free 11255 
+     lakshmi 3761 MB free 11255 
+     murli 3761 MB free 11255 
+     gada 3761 MB free 11255 
+     ganesha 3761 MB free 11229 
+     maalotus 3856 MB free 11177 
+     trishul free 14769 
+FAIL the phone draws trishul -> the virtual phone died
+[  267.232507] RenderThread[3439]: segfault at 55c3dd7a0fd0 ip 000055c41e0abe7c sp 00007fac0f87abf0 error 4 likely on CPU 0 (core 0, socket 0)
+[  267.232519] RenderThread[3441]: segfault at 55c3db75af90 ip 000055c41e0abe7c sp 00007fac0d878bf0 error 4
+/tmp/android-runner/:
+total 16
+drwxr--r--  4 runner runner 4096 Dec 30 06:49 .
+drwxrwxrwt 16 root   root   4096 Dec 30 06:52 ..
+drwx------  6 runner runner 4096 Dec 30 06:49 emu-crash-37.3.10.db
+drwxr-xr-x  2 runner runner 4096 Dec 30 06:52 netsimd
+
