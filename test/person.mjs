@@ -94,8 +94,8 @@ async function ring1c() {
   // hours apart: the phone's clock is moved on to just before the second one
   await settings(); await clear(); let a = inMin(3), b = inMin(183); await turn('#reve', true); await setT('#rtime', a); await setT('#etime', b); await wait(3000); await night(); await came('deep sleep, hours apart: daily', 1000, DUE[a]); adb('settings put global auto_time 0'); adb(`date @${DUE[b] / 1000 - 90}`); adb('am broadcast -a android.intent.action.TIME_SET >/dev/null'); await came('deep sleep, hours apart: second', 2000, DUE[b]); await dawn();
 }
-async function ring1d() {
-  await calm(); await ready(); await turn('#rday', true); await setT('#rtime', inMin(3)); await wait(1500);
+async function ring1d() { // the first time lies far ahead, else it can fall on the same minute as the last part and has rung already
+  await calm(); await ready(); await turn('#rday', true); await setT('#rtime', inMin(40)); await wait(1500);
   // the test button, locked and with the app open
   await settings(); await clear(); await tap('#rtest', 2500); ok('test button answers', /Lock your phone now/.test(await T('#rtm')), await T('#rtm')); let t = now() + 57e3; await night(); await came('test button, locked', 3000, t, 1.5, 6); await dawn(); await settings(); await wait(1500); ok('and the app says it arrived', /test arrived/.test(await T('#rtm')), await T('#rtm')); log('     app says: ' + await T('#rlast'));
   await clear(); await tap('#rtest', 1500); t = now() + 57e3; await came('test button, app open', 3000, t, 1.5, 6);
