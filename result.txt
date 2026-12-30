@@ -1,0 +1,23 @@
+     black 3643 MB free 11025 
+     black 3643 MB free 11021 
+     black 3643 MB free 11018 
+     black 3643 MB free 11017 
+     black 3643 MB free 11019 
+     black 3643 MB free 11030 
+     black 3643 MB free 11029 
+     black 3643 MB free 11027 
+     black 3643 MB free 11027 
+     black 3643 MB free 11025 
+     black 3643 MB free 11025 
+     black 3643 MB free 11024 
+     black 3643 MB free 11025 
+     black 3643 MB free 11025 
+     black 3643 MB free 11025 
+     black 3643 MB free 11026 
+     black 3643 MB free 11026 
+     black 3643 MB free 11026 
+     black 3643 MB free 11026 
+     black 3643 MB free 11026 
+PASS every wallpaper is drawn
+PASS no crashes
+ALL PASSED
