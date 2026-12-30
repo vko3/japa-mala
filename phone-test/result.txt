@@ -1,0 +1,42 @@
+PASS first open asks for a mantra
+     WebView Chrome/124, screen 412x842
+PASS 112 counted
+     edges 16,5.71429443359375,6px,16px
+PASS fonts are bundled
+PASS a real tap counts once
+PASS taps beside the mala and swipes do not count
+PASS count is there after closing the app
+PASS daily reminder accepted
+PASS evening check accepted
+PASS Ekadashi reminders accepted
+     phone check: Notifications, sound and alarms are allowed on this phone.
+PASS phone holds the alarms
+PASS reminder arrives while the app is in the background
+PASS the app plays the conch by itself, to the end
+PASS and the reminder stays after the sound
+PASS screen stays on for the diya
+PASS back button closes the diya
+PASS back button returns to Japa
+PASS a reminder waits while Dhyan runs, without a sound
+PASS and comes when Dhyan ends
+     location reason: 
+     location result: Place: Delhi / Finding your place
+PASS location finds Delhi
+PASS total from another app is added
+     Package com.japasadhana.mala with result: Success Backup finished with result: Success
+PASS counts come back from Android backup after reinstalling
+PASS and so does the total from another app
+PASS share sheet opens with the copy
+PASS save screen opens and is accepted
+PASS backup is on
+PASS leaving the app saves the new count by itself
+PASS widget is on the Home screen
+PASS and shows today's count
+PASS microphone opens
+PASS Hindi menus
+PASS 1.1.1 installs
+PASS new version installs over 1.1.1 and keeps the counts
+PASS release build installs
+PASS release build still running
+PASS no crashes
+ALL PASSED
