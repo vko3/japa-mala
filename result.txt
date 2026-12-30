@@ -1,0 +1,21 @@
+FAIL nothing covers #rday -> 
+FAIL reminder is on -> Off
+     phone check: 
+     alarms, of which exact: 0,0
+FAIL nothing covers #rplay -> 
+FAIL the reminder sound plays -> 
+FAIL nothing covers #reve -> 
+     deep sleep: IDLE
+     locked, deep sleep: daily: not there 5 min after its time
+     the phone holds: Next alarm clock information:
+FAIL locked, deep sleep: daily -> not there 5 min after its time
+FAIL on the conch category -> 
+FAIL locked, deep sleep: the shankh played to the end -> 
+     locked, deep sleep: second one 2 minutes after: not there 5 min after its time
+     the phone holds: Next alarm clock information:
+     sound log: AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null forVolume: true stream: STREAM_ALARM(4)
+     sound errors: 12-30 08:19:46.622   562  2019 D MediaSessionService: onSessionPlaybackStateChanged: record=com.google.android.googlequicksearchbox/AssistantMediaPlayer: AMP-auto-session-identifier/6 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=33358, actions=2359815, custom actions=[], active item id=-1, error=null} | 12-30 08:19:46.651   562  2017 D MediaSessionService: onSessionPlaybackStateChanged: record=com.google.android.googlequicksearchbox/AssistantMediaPlayer: AMP-auto-session-identifier/6 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=33373, actions=2616839, custom actions=[], active item id=-1, error=null} | 12-30 08:19:46.658   562  2017 D MediaSessionService: onSessionActiveStateChanged: record=com.google.android.googlequicksearchbox/AssistantMediaPlayer: AMP-auto-session-identifier/6 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=33373, actions=2616839, custom actions=[], active item id=-1, error=null}
+FAIL says how late the last one was, and that the sound was played -> 
+     app says: 
+PASS no crashes
+9 FAILED
