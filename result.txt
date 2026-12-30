@@ -1,0 +1,15 @@
+     ayodhya 3621 MB free 10769 
+     trishul 3621 MB free 10771 
+     maalotus 3621 MB free 10773 
+     ganesha 3652 MB free 10741 
+     gada 3665 MB free 10658 
+     murli 3751 MB free 10668 
+     lakshmi free 14366 
+FAIL the phone draws lakshmi -> the virtual phone died
+/tmp/android-runner/:
+total 16
+drwxr--r--  4 runner runner 4096 Dec 30 06:49 .
+drwxrwxrwt 17 root   root   4096 Dec 30 06:51 ..
+drwx------  6 runner runner 4096 Dec 30 06:49 emu-crash-37.3.10.db
+drwxr-xr-x  2 runner runner 4096 Dec 30 06:51 netsimd
+
