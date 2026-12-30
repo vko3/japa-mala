@@ -1,0 +1,5 @@
+     49 wallpapers
+PASS every wallpaper is drawn
+PASS the gallery can be scrolled
+PASS no crashes
+ALL PASSED
