@@ -1,0 +1,15 @@
+     ayodhya 3685 MB free 10986 
+     trishul 3686 MB free 10987 
+     maalotus 3686 MB free 10990 
+     ganesha 3710 MB free 10964 
+     murli 3815 MB free 10852 
+     lakshmi free 14401 
+FAIL the phone draws lakshmi -> the virtual phone died
+[  286.247134] RenderThread[3428]: segfault at 55b649a0afd0 ip 000055b69810de7c sp 00007f15d1872bf0 error 4 likely on CPU 2 (core 1, socket 0)
+/tmp/android-runner/:
+total 16
+drwxr--r--  4 runner runner 4096 Dec 30 06:49 .
+drwxrwxrwt 16 root   root   4096 Dec 30 06:51 ..
+drwx------  6 runner runner 4096 Dec 30 06:49 emu-crash-37.3.10.db
+drwxr-xr-x  2 runner runner 4096 Dec 30 06:51 netsimd
+
