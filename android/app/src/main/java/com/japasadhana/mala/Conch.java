@@ -30,6 +30,7 @@ public class Conch extends Service {
     }
 
     private static MediaPlayer playing;
+    private int shown;
 
     static boolean may(Context c) {
         AudioManager a = c.getSystemService(AudioManager.class);
@@ -66,6 +67,10 @@ public class Conch extends Service {
             p.release();
             return false;
         }
+    }
+
+    private static synchronized boolean busy() {
+        return playing != null;
     }
 
     private static synchronized void stop() {
@@ -105,13 +110,18 @@ public class Conch extends Service {
         Notification n = i.getParcelableExtra("notification");
         // the reminder itself is the service's notification, so nothing extra appears and nothing buzzes twice
         n.flags |= Notification.FLAG_ONLY_ALERT_ONCE;
+        int id = i.getIntExtra("id", 1);
+        // two reminders at once: let go of the first one before taking the next, or Android removes the first from the screen
+        if (shown != 0 && shown != id) stopForeground(STOP_FOREGROUND_DETACH);
+        shown = id;
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) startForeground(i.getIntExtra("id", 1), n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED);
-            else startForeground(i.getIntExtra("id", 1), n);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) startForeground(id, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED);
+            else startForeground(id, n);
         } catch (RuntimeException e) {
             Log.w("Conch", "not in the foreground", e);
         }
-        if (!play(this, sound(n.getChannelId()), this::end)) end();
+        // a sound that is already playing goes on to its end, once for both
+        if (!busy() && !play(this, sound(n.getChannelId()), this::end)) end();
         return START_NOT_STICKY;
     }
 
