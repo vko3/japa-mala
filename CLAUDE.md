@@ -33,7 +33,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | app/thumbs.js, tools/thumbs.py | Small pictures of the wallpapers for the gallery. Run the script after any change to a wallpaper |
 | native.js | Android only: storage, reminders, location, sharing, back button |
 | build-www.py | Joins app/ and native.js for Android |
-| store/ | Icon, banner, screenshots, listing text, privacy policy |
+| store/ | Icon, banner, screenshots, listing text. The privacy policy is in the repository vko3/japa-mala-app |
 | Play Store guide.html | Upload steps |
 | test/ | Tests. phone.mjs runs on a virtual phone in every GitHub build. person.mjs uses the finished app like a person over several days (workflow person.yml, started by hand, results on branches person-days, person-phone, person-ring1a to person-ring1d and person-ring2. The ring ones write down how late every reminder came). Workflow night.yml: hours locked, random touches, Android 14 and 16, results on night-... branches |
 
