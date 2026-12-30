@@ -930,6 +930,7 @@ Jwala Ji = ज्वाला जी
 Chamundi Hill, Mysuru = चामुंडी पहाड़ी, मैसूरु
 Modak and Mushak = मोदक और मूषक
 Siddhivinayak, Mumbai = सिद्धिविनायक, मुंबई
+Hanuman ji with folded hands = हाथ जोड़े हनुमान जी
 Hanuman ji in meditation = ध्यान में हनुमान जी
 Anjanadri Hill, Hampi = अंजनाद्री पहाड़ी, हम्पी
 Flute and peacock feather = बाँसुरी और मोरपंख
