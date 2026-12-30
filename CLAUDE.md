@@ -49,6 +49,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 - Breaking the fast (general): first fifth of the day after Hari Vasara, else the fourth fifth. Vaishnava: first third.
 - Vaishnava dates include the Mahadvadashis (Vyanjuli, Pakshavardhini, Shravana in the bright half). Purnima shows its fast on the day before when Purnima begins there by the end of midday. test/vrat-dates.js checks 201 published dates for 2027 (Delhi, Sydney, Vrindavan, Lancaster).
 - Checked against Swiss Ephemeris (within 13 seconds on 150 random dates) and a published 2027 list for Delhi (all 25 dates).
+- test/pages.py 0 to 3 reads the Panchang, Vrat and Festival pages in English and Hindi and compares every time with PyEphem (`pip install ephem`). test/city.py switches between five cities and back. The app drops the seconds, other calendars round, so 1 minute apart is normal.
 - Do not use the name "Drik Panchang" in the app or listing. It is another company's trademark.
 
 ## Lists, voice, Hindi (1.2)
@@ -146,5 +147,6 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | 30 Dec 2026 | Preview on a Mac: the trishul wallpaper lost its top and the damru lay under the mala (owner) | Pictures were fixed to the bottom of the screen whatever its shape. Fixed with `place()` and `frame()`, test/placement.py |
 | 30 Dec 2026 | Virtual phone, Android 16: of two reminders in the same minute only the second stayed on the screen | The sound service took the second as its own notice and Android removed the first. Fixed in Conch.java, part `ring1` in person.mjs |
 | 30 Dec 2026 | Dimmed chanting: the button to leave it lay over the mantra, and it was offered on the breathing page, where it made no sense (owner) | Fixed, now "Chant with eyes closed" in the menu |
+| 30 Dec 2026 | Before sunrise the Panchang page showed the tithi, nakshatra, yoga and karana that begin the day at sunrise, not the ones running at that moment (found by test/city.py) | Fixed with `nowDay()`: before sunrise the top of the page uses the list of the day before. test/pages.py opens the page at 5:00, 4:45 and 0:20 am |
 
 When a bug is found, add a row here with the phone model, what was tapped and what happened.

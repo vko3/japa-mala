@@ -334,19 +334,21 @@ function wireFest() {
   };
 }
 const folds = new Set(), fold = (id, t) => `<details class="pf" data-f="${id}"${folds.has(id) ? ' open' : ''}><summary>${t}</summary>`; // the main things stay in view, the rest opens with a tap
+// a day's lists begin at sunrise, so before it the running tithi, nakshatra, yoga and karana are in the list of the day before
+const nowDay = (k, c, d) => (Date.now() < d.rise && P.day(P.addDays(k, -1), c)) || d;
 function renderPanchang() {
   const c = city(), now = Date.now(), k = pkey || cityNow(), isT = k === cityNow();
   $('pdate').textContent = (isT ? 'Today, ' : '') + D0(k).toLocaleDateString(LOC(), { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: hindi() ? 'long' : 'short', year: 'numeric' }); $('pplace').textContent = c.name; $('pinput').value = k;
   const d = P.day(k, c); if (!d) { $('pbody').innerHTML = '<p>The sun doesn\'t both rise and set here on this date, so a panchang can\'t be worked out.</p>'; return; }
-  const ti = isT ? d.tithi.find(x => now < x.end) || d.tithi[0] : d.tithi[0], deg = P.F.tithi(isT ? now : d.rise);
+  const h0 = isT ? nowDay(k, c, d) : d, ti = isT ? h0.tithi.find(x => now < x.end) || h0.tithi[0] : d.tithi[0], deg = P.F.tithi(isT ? now : d.rise);
   const rk = isT && now >= d.rahu.start && now < d.rahu.end, L = d.set - d.rise, y = t => ((t - d.rise) / L * 100).toFixed(2) + '%', h = x => ((x.end - x.start) / L * 100).toFixed(2) + '%';
   const blk = (n, x, cl = '') => `<i class="${cl}" style="top:${y(x.start)};height:${h(x)}"><b>${n}</b><span>${range(x)}</span></i>`;
   const ln = (l, extra) => l.map(x => `<div>${esc(x.name)} <small>until ${tf(x.end, k)}</small></div>`).join('') + (extra || '');
   const now1 = l => [(isT && l.find(x => now < x.end)) || l[0]]; // the one running now; the full list is folded below
   const Q = { Amrit: ['#b7dd8a', 'best'], Shubh: ['#b7dd8a', 'good'], Labh: ['#b7dd8a', 'gain'], Char: ['#f1d489', 'fine for travel'], Rog: ['#e86a52', 'avoid'], Kaal: ['#e86a52', 'avoid'], Udveg: ['#e86a52', 'avoid'] };
-  $('pbody').innerHTML = `${skyArc(d, deg, isT ? now : 0)}<div class="skyt"><span>Sunrise<b>${tf(d.rise)}</b></span><span>Sunset<b>${tf(d.set)}</b></span></div><div id="hero"><p class="t">${ti.hi}</p><p><b>${ti.paksha} ${ti.name}</b> until ${tf(ti.end, k)}</p>${(x => x ? `<p class="sm" id="preg">${x}</p>` : '')(Festivals.regional(k, c, S.meta.set.region, d))}<p class="dim sm">${mname(d.month)}, Vikram Samvat ${S.meta.set.region === 'guj' ? Festivals.kartikadi(d) : d.vikram}, Shaka ${d.shaka}</p></div>${isT ? festCard() : ''}
+  $('pbody').innerHTML = `${skyArc(d, deg, isT ? now : 0)}<div class="skyt"><span>Sunrise<b>${tf(d.rise)}</b></span><span>Sunset<b>${tf(d.set)}</b></span></div><div id="hero"><p class="t">${ti.hi}</p><p><b>${ti.paksha} ${ti.name}</b> until ${tf(ti.end, k)}</p>${(x => x ? `<p class="sm" id="preg">${x}</p>` : '')(Festivals.regional(k, c, S.meta.set.region, d))}<p class="dim sm">${mname(h0.month)}, Vikram Samvat ${S.meta.set.region === 'guj' ? Festivals.kartikadi(h0) : h0.vikram}, Shaka ${h0.shaka}</p></div>${isT ? festCard() : ''}
   <div class="rk ${rk ? 'on' : ''}"><span>Rahu Kaal<small>${rk ? 'Now. ' : ''}Avoid starting new work</small></span><b>${range(d.rahu)}</b></div>
-  <dl class="pk"><div><dt>Nakshatra</dt><dd>${ln(now1(d.nakshatra))}</dd></div><div><dt>Yoga</dt><dd>${ln(now1(d.yoga))}</dd></div><div><dt>Karana</dt><dd>${ln(now1(d.karana))}</dd></div><div><dt>Abhijit</dt><dd>${d.abhijit ? range(d.abhijit, k) : 'Not used on Wednesdays'}</dd></div><div><dt>Yamaganda</dt><dd>${range(d.yama)}</dd></div><div><dt>Gulika Kaal</dt><dd>${range(d.gulika)}</dd></div></dl>
+  <dl class="pk"><div><dt>Nakshatra</dt><dd>${ln(now1(h0.nakshatra))}</dd></div><div><dt>Yoga</dt><dd>${ln(now1(h0.yoga))}</dd></div><div><dt>Karana</dt><dd>${ln(now1(h0.karana))}</dd></div><div><dt>Abhijit</dt><dd>${d.abhijit ? range(d.abhijit, k) : 'Not used on Wednesdays'}</dd></div><div><dt>Yamaganda</dt><dd>${range(d.yama)}</dd></div><div><dt>Gulika Kaal</dt><dd>${range(d.gulika)}</dd></div></dl>
   ${fold('day', 'The day at a glance')}<div class="hd"><span></span><span>Avoid new work</span><span>Good time</span></div>
   <div class="tl"><div class="ax"><span style="top:0;transform:none">${tf(d.rise)}</span><span style="top:25%">${tf(d.rise + L / 4)}</span><span style="top:50%">${tf(d.rise + L / 2)}</span><span style="top:75%">${tf(d.rise + L * .75)}</span><span style="top:100%;transform:translateY(-100%)">${tf(d.set)}</span></div>
   <div class="bad">${blk('Rahu Kaal', d.rahu, 'r')}${blk('Yamaganda', d.yama)}${blk('Gulika Kaal', d.gulika)}</div><div class="good">${d.abhijit ? blk('Abhijit', d.abhijit).replace(range(d.abhijit), tf(d.abhijit.start)) : ''}${blk('Vijaya', d.vijaya).replace(range(d.vijaya), tf(d.vijaya.start))}</div>${isT && now > d.rise && now < d.set ? `<i id="nowline" style="top:${y(now)};left:54px" title="Now"></i>` : ''}</div>
@@ -364,7 +366,7 @@ function tick() { // strip on the japa screen, for those who turned it on
   if (tab === 'japa') renderCount(); else if (tab === 'settings') renderNext(); $('strip').hidden = S.meta.set.homep !== '1'; if ($('strip').hidden) return;
   try {
     const c = city(), now = Date.now(); let k = cityNow(), d = P.day(k, c); if (!d) return;
-    const ti = d.tithi.find(x => now < x.end) || d.tithi[0], r = d.rahu, on = now >= r.start && now < r.end; let nx = d;
+    const l = nowDay(k, c, d).tithi, ti = l.find(x => now < x.end) || l[0], r = d.rahu, on = now >= r.start && now < r.end; let nx = d;
     if (now >= r.end) nx = P.day(P.addDays(k, 1), c) || d;
     $('strip').innerHTML = `<span><b>${ti.paksha} ${ti.name}</b> until ${tf(ti.end, k)}</span><span class="${on ? 'now' : ''}"><b>Rahu Kaal</b> ${on ? 'now, until ' + tf(r.end) : (nx === d ? '' : 'tomorrow ') + range(nx.rahu)}</span>`;
   } catch (e) { $('strip').textContent = 'Open panchang'; }
