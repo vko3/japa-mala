@@ -1,0 +1,26 @@
+FAIL nothing covers #rday -> 
+FAIL test button answers -> 
+     deep sleep: IDLE
+     test button, locked: not there 6 min after its time
+     the phone holds: Next alarm clock information:
+FAIL test button, locked -> not there 6 min after its time
+FAIL and the app says it arrived -> 
+     app says: 
+     test button, app open: not there 6 min after its time
+     the phone holds: Next alarm clock information:
+FAIL test button, app open -> not there 6 min after its time
+     deep sleep: IDLE
+     phone keeps it silent: not there 6 min after its time
+     the phone holds: Next alarm clock information:
+FAIL phone keeps it silent -> not there 6 min after its time
+FAIL phone keeps it silent: the shankh played to the end -> 
+FAIL and Settings says it came from the speaker -> 
+     app says: 
+     time set in the current minute: not there 5 min after its time
+     the phone holds: Next alarm clock information:
+FAIL time set in the current minute -> not there 5 min after its time
+     switched on in the current minute: not there 5 min after its time
+     the phone holds: Next alarm clock information:
+FAIL switched on in the current minute -> not there 5 min after its time
+PASS no crashes
+10 FAILED
