@@ -1,0 +1,19 @@
+FAIL nothing covers #rday -> 
+FAIL reminder is on -> Off
+     phone check: Notifications, sound and alarms are allowed on this phone.
+     alarms, of which exact: 0,0
+FAIL the reminder sound plays -> 
+     deep sleep: IDLE
+     locked, deep sleep: daily: not there 5 min after its time
+     the phone holds: Next alarm clock information:
+FAIL locked, deep sleep: daily -> not there 5 min after its time
+FAIL on the conch category -> 
+FAIL locked, deep sleep: the shankh played to the end -> 
+     locked, deep sleep: second one 2 minutes after: not there 5 min after its time
+     the phone holds: Next alarm clock information:
+     sound log: AudioAttributes: usage=USAGE_ALARM content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null forVolume: true stream: STREAM_ALARM(4)
+     sound errors: none
+FAIL says how late the last one was, and that the sound was played -> 
+     app says: 
+PASS no crashes
+7 FAILED
