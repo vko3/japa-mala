@@ -1,0 +1,7 @@
+     deep sleep: INACTIVE
+     deep sleep, both at the same minute: daily: on time
+PASS deep sleep, both at the same minute: daily
+     deep sleep, both at the same minute: second: on time
+PASS deep sleep, both at the same minute: second
+PASS no crashes
+ALL PASSED
