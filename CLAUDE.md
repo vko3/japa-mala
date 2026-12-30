@@ -7,8 +7,8 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 
 - Web version (private Claude artifact): https://claude.ai/artifact/8GVgojpP1QWph3x4HgfCUc
 - Code: github.com/vko3/japa-mala, branch `main`. Finished files and phone test results: branch `builds`.
-- Android ID: com.japasadhana.mala (permanent after the first Play Store upload). Version 1.2.0, versionCode 4 (1.1.1 is kept on branch `old-1-1-1-build` to test updating). Targets Android 17, needs Android 8 or later with an up-to-date Android System WebView (Google Play updates it by itself). With an old one the app says what to do, seen on Android 11 and 13.
-- Status: built, signed and passing on a virtual phone. Not uploaded to Google Play yet.
+- Android ID: com.japasadhana.mala (permanent after the first Play Store upload). Version 1.2.0. versionCode 4 was uploaded as the internal test on 30 Dec 2026, the next upload is 5 (1.1.1 is kept on branch `old-1-1-1-build` to test updating). Targets Android 17, needs Android 8 or later with an up-to-date Android System WebView (Google Play updates it by itself). With an old one the app says what to do, seen on Android 11 and 13.
+- Status: test 6 (build 513046d) is on Google Play as a private internal test. Not public yet. Google's warning about missing debug symbols can be ignored: the only native code is a small Android library that comes without them.
 
 ## Where things are
 | File | What it does |
@@ -117,7 +117,8 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 - Android: SharedPreferences, copied by Android's own backup to the person's Google account.
 
 ## Still to do
-- [ ] Try it on a real Oppo: sound, vibration, reminders with Oppo's battery limits
+- [x] Reminders with sound on a real Oppo, on time (test 6)
+- [ ] The same after a night and a restart on the Oppo
 - [ ] Voice counting on a real phone with a real voice
 - [ ] Backup to a real Google Drive from the app
 - [ ] A fluent reader to check app/hindi.js
@@ -158,7 +159,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | 30 Dec 2026 | Wallpaper Krishna and Arjuna looked poor: the horses like dogs, the figures one dark shape (owner) | Drawn again in colour. The one-colour figures of Hanuman (two wallpapers), Shiva on Kailash and Murudeshwar too. `kneel` and `shivaji` in scenes.js are shared. New figures: colour with a thin line, not dark shapes |
 | 30 Dec 2026 | Virtual phone shut down while wallpapers or the gallery were shown (Android 15 and 16) | Not our app: the drawing thread of the virtual phone's own program crashes on the build machine (`RenderThread segfault` in dmesg), at another wallpaper each time. Part `kill` in person.mjs shows it. Run `walls` again when it happens |
 | 30 Dec 2026 | Reminder set for 6:20 pm came at 6:21 (owner, Oppo, Bluetooth on, ringer on, no amber warning, so exact alarms were allowed) | Most likely ColorOS moves ordinary exact alarms. Now set like a clock app's alarm, not yet confirmed on the Oppo. Found on the way: opening the app while a reminder was late threw it away. Fixed |
-| 30 Dec 2026 | Test 5: reminders at 8:25 pm and, with Bluetooth off, 8:30 pm came without the shankh (owner, Oppo, ringer on) | A little later the 1-minute test did sound, after the owner had been asked to turn up the alarm volume. So most likely that volume was too low, or the closed app was not allowed to sound (not known). The 9:00 pm daily reminder, most likely still test 5, then came on time and worked. Now the phone plays it first and the app only if the phone does not. Not yet confirmed on the Oppo |
+| 30 Dec 2026 | Test 5: reminders at 8:25 pm and, with Bluetooth off, 8:30 pm came without the shankh (owner, Oppo, ringer on) | A little later the 1-minute test did sound, after the owner had been asked to turn up the alarm volume. So most likely that volume was too low, or the closed app was not allowed to sound (not known). The 9:00 pm daily reminder, most likely still test 5, then came on time and worked. Now the phone plays it first and the app only if the phone does not. Confirmed on the Oppo with test 6: the 1-minute test and the 9:15 pm daily reminder both sounded |
 | 30 Dec 2026 | A tap on a switch under a short message ("Saved...") did nothing until the message went away (found by the reminder tests on the virtual phone) | Fixed, taps go through the message. Its Undo button still works |
 
 When a bug is found, add a row here with the phone model, what was tapped and what happened.
