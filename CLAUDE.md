@@ -7,7 +7,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 
 - Web version (private Claude artifact): https://claude.ai/artifact/8GVgojpP1QWph3x4HgfCUc
 - Code: github.com/vko3/japa-mala, branch `main`. Finished files and phone test results: branch `builds`.
-- Android ID: com.japasadhana.mala (permanent after the first Play Store upload). Version 1.2.0. versionCode 4 was uploaded as the internal test on 30 Dec 2026, the next upload is 6 (5 was built but not used) (1.1.1 is kept on branch `old-1-1-1-build` to test updating). Targets Android 17, needs Android 8 or later with an up-to-date Android System WebView (Google Play updates it by itself). With an old one the app says what to do, seen on Android 11 and 13.
+- Android ID: com.japasadhana.mala (permanent after the first Play Store upload). Version 1.2.0. versionCode 4 was uploaded as the internal test on 30 Dec 2026, 5 only reached a draft of the closed test, the next upload is 6 (1.1.1 is kept on branch `old-1-1-1-build` to test updating). Targets Android 17, needs Android 8 or later with an up-to-date Android System WebView (Google Play updates it by itself). With an old one the app says what to do, seen on Android 11 and 13.
 - Status: test 6 (build 513046d) is on Google Play as a private internal test. Not public yet. Google's warning about missing debug symbols can be ignored: the only native code is a small Android library that comes without them.
 
 ## Where things are
