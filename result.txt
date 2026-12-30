@@ -1,0 +1,20 @@
+PASS test button answers
+     deep sleep: ACTIVE
+     test button, locked: on time
+PASS test button, locked
+PASS and the app says it arrived
+     app says: Last reminder came: today, 10:54 am, on time The sound was played. It came from the phone's speaker. app-speaker c4 r2 m0 n5/7 a6/7
+     test button, app open: on time
+PASS test button, app open
+     deep sleep: ACTIVE
+     phone keeps it silent: on time
+PASS phone keeps it silent
+PASS phone keeps it silent: the shankh played to the end
+PASS and Settings says it came from the speaker
+     app says: Last reminder came: today, 10:56 am, on time The sound was played. It came from the phone's speaker. app-speaker c4 r2 m0 n5/7 a6/7
+     time set in the current minute: 0.1 min late
+PASS time set in the current minute
+     switched on in the current minute: 0.1 min late
+PASS switched on in the current minute
+PASS no crashes
+ALL PASSED
