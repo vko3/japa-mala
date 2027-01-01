@@ -17,7 +17,8 @@
     { group: 'vishnu', id: 'vishnuji', name: 'Bhagwan Vishnu', bg: '#111a42', ac: '#ffcb57', acInk: '#2d1b00', disc: ['#fff3cc', '#f7c866'], ink: '#23234f', bead: '#8a6a44', lit: '#fff0b8', full: true, svg: god('vishnu', 699, 30, 268, '#080c22', '0 600 vishnu-tall', '204 292 128 25 vishnu-mala 879') },
     { group: 'maa', id: 'adishakti', name: 'Maa Adi Shakti', bg: '#45101a', ac: '#ffc65a', acInk: '#331400', disc: ['#fff1cf', '#ffb878'], ink: '#5a0f1c', bead: '#7a2f2c', lit: '#ffeab8', full: true, svg: god('maa', 1500, 49, 385, '#160a0c', '0 600', '201 297 133 9 maa-mala 937.500') },
     { group: 'ganesh', id: 'ganeshji', name: 'Ganesh ji with the modak', bg: '#3a2418', ac: '#ffcf5e', acInk: '#331a00', disc: ['#fff4cf', '#ffc46c'], ink: '#5a1c0c', bead: '#7a3f28', lit: '#fff0bd', full: true, svg: god('ganesh', 1500, 49, 480, '#1d120b', '0 600', '200 340 150 3 ganesh-mala 937.500') },
-    { group: 'hanuman', id: 'hanumanji', name: 'Hanuman ji with folded hands', bg: '#3d1d14', ac: '#ffb05a', acInk: '#331a00', disc: ['#fff1d4', '#f2b878'], ink: '#4a1a0c', bead: '#6e3425', lit: '#ffe6b0', full: true, svg: god('hanuman', 1780, 234, 545, '#1a0d08', '130 650', '200 355 155 5 hanuman-mala 937.500', RAM) }
+    { group: 'hanuman', id: 'hanumanji', name: 'Hanuman ji with folded hands', bg: '#3d1d14', ac: '#ffb05a', acInk: '#331a00', disc: ['#fff1d4', '#f2b878'], ink: '#4a1a0c', bead: '#6e3425', lit: '#ffe6b0', full: true, svg: god('hanuman', 1780, 234, 545, '#1a0d08', '130 650', '200 355 155 5 hanuman-mala 937.500', RAM) },
+    { group: 'hanuman', id: 'hanumandhyan', name: 'Hanuman ji in dhyan', bg: '#33200f', ac: '#ffb95a', acInk: '#331a00', disc: ['#fff1d4', '#f2b878'], ink: '#4a1a0c', bead: '#6e3425', lit: '#ffe6b0', full: true, svg: god('hanuman-dhyan', 1035, 10, 330, '#1e0a05', '0 420', '195 305 140 10') }
   ];
   T.forEach(w => window.WRAP(w));
   window.WALLS.unshift(...T);

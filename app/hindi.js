@@ -945,6 +945,7 @@ Bhagwan Shiva in meditation = ध्यान में भगवान शि�
 Bhagwan Vishnu = भगवान विष्णु
 Maa Adi Shakti = माँ आदि शक्ति
 Ganesh ji with the modak = मोदक लिए गणेश जी
+Hanuman ji in dhyan = ध्यान में हनुमान जी
 Hanuman ji with folded hands = हाथ जोड़े हनुमान जी
 Lotus of Maa = माँ का कमल
 Lakshmi Maa = माँ लक्ष्मी
