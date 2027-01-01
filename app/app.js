@@ -618,11 +618,11 @@ function frame() { if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.
 // Then the parts that must be seen are fitted: data-up="top y" goes between the mantra and the mala, and
 // data-dn="x y  x y ..." shrinks towards its first point until its other points (heads) are clear of the beads
 let lapK = 1;
-function lapSize() { // as large as fits: the crown just under the mantra, 80% of the width at most (owner: no small mala, but in balance with the deity, 1 Jan 2027)
+function lapSize() { // as large as fits: the crown just under the mantra, 80% of the width at most, less where the picture says so (owner: no small mala, but in balance with the deity, 1 Jan 2027)
   const fit = $('wall').querySelector('[data-fit]'), on = fit && !$('app').classList.contains('side') && $('app').classList.contains('lap') && $('tap').offsetHeight && !$('app').classList.contains('focus'), q = $('tap').style; if (!on) { q.height = q.marginTop = ''; return; }
   const [, y, r, top, , , part = .4] = fit.dataset.lap.split(' ').map(Number), a = $('app').getBoundingClientRect(), text = Math.max(...['mname', 'mtext'].map(i => $(i).getBoundingClientRect().bottom)), low = document.querySelector('main').getBoundingClientRect().bottom - 12 - ($('acts').offsetHeight || $('ear').offsetHeight);
   // crown to beads (head) and the mala share the height, so the deity and the mala stay in balance on every screen
-  const A = low - text - 46, R = Math.max(76, Math.min(a.width * part, A / 3.3)), head = Math.max(R * .7, Math.min(A - 2.42 * R, (y - r - top) * a.width * part / r)), h = R * 404 / 164;
+  const A = low - text - 46, R = Math.max(76, Math.min(a.width * part, A / (2.42 + (part < .4 ? (y - r - top) / r : .88)))), head = Math.max(R * .7, Math.min(A - 2.42 * R, (y - r - top) * a.width * part / r)), h = R * 404 / 164;
   lapK = head / (y - r - top); q.height = h.toFixed(1) + 'px'; q.marginTop = Math.max(0, head + R + 2 - h * 172 / 404 - 10).toFixed(1) + 'px';
 }
 function place() {
