@@ -1,0 +1,45 @@
+# A test app of the new layout that installs beside the real one: another Android ID and name, test key. It never touches the branch builds.
+name: New look test app
+on: { push: { branches: [darshan-layout] } }
+permissions: { contents: write }
+concurrency: { group: look, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: python3 build-www.py
+      - run: npx cap sync android
+      - name: Its own name and Android ID
+        run: |
+          sed -i 's/applicationId "com.japasadhana.mala"/applicationId "com.japasadhana.mala.look"/' android/app/build.gradle
+          sed -i 's#>Japa Mala</string>#>Japa Mala NEW</string>#; s#\(name="package_name">com.japasadhana.mala\)<#\1.look<#' android/app/src/main/res/values/strings.xml
+          grep -q mala.look android/app/build.gradle
+      - working-directory: android
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug
+      - name: Allow the virtual phone to run fast
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Open it on a virtual phone
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash test/look.sh
+      - name: Put it on its own branch
+        run: |
+          mkdir -p out && cp android/app/build/outputs/apk/debug/app-debug.apk out/japa-mala-new-look.apk && cp look-*.png look.txt out/ 2>/dev/null || true
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); $BT/aapt2 dump badging out/japa-mala-new-look.apk | grep -E "^package|application-label:" | tee out/details.txt
+          cd out && git init -q -b builds-new-look && git add -A && git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Build ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" builds-new-look
