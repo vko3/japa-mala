@@ -932,6 +932,7 @@ Shankh and chakra = शंख और चक्र
 Shiv Parvati = शिव पार्वती
 Dashavatar (Buddha) = दशावतार (बुद्ध)
 Dashavatar (Balaram) = दशावतार (बलराम)
+Panchmukhi Hanuman ji = पंचमुखी हनुमान जी
 Mahakaal = महाकाल
 Kaal Bhairav ji = काल भैरव जी
 Bhagwan Shiva with Ganga ji = गंगा जी के साथ भगवान शिव
