@@ -929,6 +929,7 @@ Dwarkadhish, Dwarka = द्वारकाधीश, द्वारका
 Badrinath = बद्रीनाथ
 Srirangam = श्रीरंगम
 Shankh and chakra = शंख और चक्र
+Shivling before Kailash = कैलाश के सामने शिवलिंग
 Bhagwan Shiva in meditation = ध्यान में भगवान शिव
 Omkareshwar = ओंकारेश्वर
 Trimbakeshwar = त्र्यंबकेश्वर

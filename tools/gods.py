@@ -11,7 +11,7 @@ h,w=e.shape[:2];y=np.arange(h)[:,None];x=np.arange(w)[None]
 d=np.maximum(np.maximum(PX-x,x-(PX+W-1)),np.maximum(PT-y,y-(PT+H-1))).astype(np.float32);s=np.clip(d/26,0,1)[...,None]
 e=e*(1-s)+np.stack([gf(e[...,i],9) for i in range(3)],-1)*s
 f=lambda t:(lambda q:q*q*(3-2*q))(np.clip(t,0,1))
-al=f(np.minimum(x,w-1-x)/(PX*.9))*f(y/(PT*.6))*f((h-1-y)/(PB+(.04 if n in("vwide","vlap","slap","mlap","glap") else .16)*H))
+al=f(np.minimum(x,w-1-x)/(PX*.9))*f(y/(PT*.6))*f((h-1-y)/(PB+(.04 if n in("vwide","vlap","slap","mlap","glap","llap") else .16)*H))
 Image.fromarray((np.dstack([e,np.broadcast_to(al,(h,w))]).clip(0,1)*255).astype(np.uint8),'RGBA').save(f'/home/user/vko3/jm-new/app/gods/{n}.webp',quality=82,method=6)
 g=ImageEnhance.Brightness(im.resize((40,60)).filter(ImageFilter.GaussianBlur(7))).enhance(.7).resize((60,130),Image.BICUBIC);b=io.BytesIO();g.save(b,'WEBP',quality=70)
 open(f'/tmp/w/bd-{n}.txt','w').write(f'{H} '+base64.b64encode(b.getvalue()).decode())
