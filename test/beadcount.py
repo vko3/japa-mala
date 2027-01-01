@@ -10,10 +10,10 @@ def ok(n,c,x=''):
 SUM="()=>{const g=[...document.querySelectorAll('#mbeads .bd2')].map(x=>+x.getAttribute('opacity'));return [+document.querySelector('#cnt').textContent,g.length?g.length===36?g.reduce((a,x)=>a+({0:0,.4:1,.7:2,1:3})[x],0):g.filter(x=>x===1).length:document.querySelectorAll('#mbeads .bd[href=\"#bd1\"]').length,document.querySelectorAll('#mbeads > g').length]}"
 with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ.get('CHROME','/opt/pw-browsers/chromium'),args=['--no-sandbox'])
-  for wall,n in (('vishnuji','108'),('vishnuji','36'),('kedarnath','108'),('kedarnath','36')):
+  for wall,n,look in (('vishnuji','108','mala'),('vishnuji','36','mala'),('vishnuji','108','whole'),('kedarnath','108',''),('kedarnath','36','')):
     g=b.new_context(viewport={'width':390,'height':844}).new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)));g.route('**/capacitor.js',lambda r:r.fulfill(body=M,content_type='text/javascript'));g.goto(f'http://127.0.0.1:{s.server_port}/index.html');g.wait_for_timeout(500);g.click('.mn >> nth=1');g.click('#sk-s');g.wait_for_timeout(300)
     if (wall,n)==('vishnuji','108'):ok('a new person has 108 beads',g.evaluate(SUM)[2]==108)
-    g.evaluate("([w,n])=>{document.querySelector('nav [data-v=settings]').click();const m=document.querySelector('#wmore');if(!m.hidden)m.click();document.querySelector(`#walls [data-w=${w}]`).click();document.querySelector(`#beadn [data-n='${n}']`).click()}",[wall,n])
+    g.evaluate("([w,n,l])=>{document.querySelector('nav [data-v=settings]').click();const m=document.querySelector('#wmore');if(!m.hidden)m.click();document.querySelector(`#walls [data-w=${w}]`).click();document.querySelector(`#beadn [data-n='${n}']`).click();if(l)document.querySelector(`#lookn [data-n=${l}]`).click()}",[wall,n,look]);ok(f'{wall} {n}: layout choice only for a full picture',g.evaluate("document.querySelector('#lookb').hidden")==(not look));g.evaluate("document.querySelector('nav [data-v=japa]').click()");g.wait_for_timeout(200);ok(f'{wall} {n} {look}: layout',g.evaluate("document.querySelector('#app').classList.contains('lap')")==(look=='mala'));g.evaluate("document.querySelector('nav [data-v=settings]').click()")
     ok(f'{wall} {n}: the choice is marked',g.evaluate("document.querySelector('#beadn [aria-pressed=true]').dataset.n")==n);g.evaluate("document.querySelector('nav [data-v=japa]').click()");g.wait_for_timeout(300)
     wrong=[]
     for i in range(1,112):

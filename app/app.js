@@ -14,7 +14,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- state: saved counts (base) + changes not yet saved (delta) ---------- */
 const guess = () => { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; return CITIES.find(c => c.tz === tz) || CITIES.find(c => c.tz.split('/')[0] === tz.split('/')[0]) || CITIES[0]; };
-const DEF = { at: 0, cur: 'm1', mantras: [{ id: 'm1', name: 'ॐ नमः शिवाय', goal: 1, target: 125000, carry: 0 }], set: { wall: 'kailash', sound: 'both', vib: '1', trad: 'smarta', mstyle: 'pm', region: '', theme: '', lang: 'hi', autob: '0', off: {}, dmin: '10', dpat: 'calm', ddr: '1', dimg: '', rtime: '06:00', rdays: '1111111', etime: '20:00', nsound: 'conch', beads: 'auto', bcount: '108', ui: '', city: null, lastBackup: 0, reminded: {} } };
+const DEF = { at: 0, cur: 'm1', mantras: [{ id: 'm1', name: 'ॐ नमः शिवाय', goal: 1, target: 125000, carry: 0 }], set: { wall: 'kailash', sound: 'both', vib: '1', trad: 'smarta', mstyle: 'pm', region: '', theme: '', lang: 'hi', autob: '0', off: {}, dmin: '10', dpat: 'calm', ddr: '1', dimg: '', rtime: '06:00', rdays: '1111111', etime: '20:00', nsound: 'conch', beads: 'auto', bcount: '108', look: 'mala', ui: '', city: null, lastBackup: 0, reminded: {} } };
 let S = { base: {}, delta: {}, meta: clone(DEF) };
 try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.meta) S = { base: x.base || {}, delta: x.delta || {}, meta: { ...clone(DEF), ...x.meta, set: { ...DEF.set, ...x.meta.set } } }; } catch (e) {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -87,13 +87,13 @@ const BESIDE = .099, turnOf = n => { const q = Math.PI / 2; return n <= 27 ? BES
 const AT = [...Array(BEADS)].map((_, i) => { const n = i + 1, a = Math.PI / 2 + turnOf(n); return [180 + 158 * Math.cos(a), 172 + 158 * Math.sin(a), n % 27 || n === BEADS ? 4.7 : 6.2, (a * 180 / Math.PI + 90) % 360]; });
 // Tradition is 108 beads, one chant on each, and that is how the app starts. The person can choose 36 large ones in Settings (`bcount`): 3 chants on each, still 108 for one circle
 const AT36 = [...Array(36)].map((_, i) => { const g = .175, a = Math.PI / 2 + g + i * (2 * Math.PI - 2 * g) / 35; return [180 + 158 * Math.cos(a), 172 + 158 * Math.sin(a), 11.8, (a * 180 / Math.PI + 90) % 360]; });
-const few = () => !!WALLS.find(w => w.id === S.meta.set.wall)?.full;
+const isFull = () => !!WALLS.find(w => w.id === S.meta.set.wall)?.full, inLap = () => isFull() && S.meta.set.look !== 'whole'; // look: big mala in front, or the whole figure
 const spot = ([x, y, r, a], k = 1) => `transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)}) scale(${(r * k / 10).toFixed(3)})"`;
 $('mala').innerHTML = `<defs><radialGradient id="dg" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="var(--d1)"/><stop offset="1" stop-color="var(--d2)"/></radialGradient><radialGradient id="gg1"><stop offset="0" stop-color="#fff6d0"/><stop offset=".3" stop-color="#ffd36b" stop-opacity=".9"/><stop offset=".62" stop-color="#ffab3d" stop-opacity=".35"/><stop offset="1" stop-color="#ffab3d" stop-opacity="0"/></radialGradient><radialGradient id="gold" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fffbe0"/><stop offset=".4" stop-color="#ffd566"/><stop offset="1" stop-color="#b8720f"/></radialGradient><g id="bdefs"></g></defs><circle id="disc" cx="180" cy="172" r="140" fill="url(#dg)"/><circle cx="180" cy="172" r="158" fill="none" stroke="var(--thread)" stroke-width="1.6"/><g id="mbeads"></g><g id="curb"></g><path d="M180 338V352" stroke="var(--thread)" stroke-width="4"/><path d="M172 352H188L193 398Q180 404 167 398Z" fill="var(--thread)"/><path d="M174 360L171 398M180 358V400M186 360L189 398" stroke="rgba(0,0,0,.3)" stroke-width="1.2"/><rect x="171" y="349" width="18" height="6" rx="3" fill="#d8a53a" stroke="rgba(0,0,0,.35)"/><circle id="gglow" cx="180" cy="330" r="42" fill="url(#gg1)"/><g id="guru"></g><g id="sym"></g><text class="n" x="180" y="237" id="cnt">0</text><text class="u" x="180" y="265" id="cntu">of 108</text>`;
 let beads = [], beadKind = '', gold = false, SP = AT; // gold: chanted beads turn gold, in the layout under a full picture and always with the 36
 const kindOf = a => { const k = S.meta.set.beads; return k === 'plain' || BEADS_.list[k] ? k : BEADS_.of(symOf(a)); };
 function renderBeads(a) {
-  const k = kindOf(a), sp = S.meta.set.bcount === '36' ? AT36 : AT, q = few() || sp === AT36; sizeCount(); if (k === beadKind && q === gold && sp === SP) return; beadKind = k; gold = q; SP = sp; lastB = -1; const plain = k === 'plain';
+  const k = kindOf(a), sp = S.meta.set.bcount === '36' ? AT36 : AT, q = isFull() || sp === AT36; sizeCount(); if (k === beadKind && q === gold && sp === SP) return; beadKind = k; gold = q; SP = sp; lastB = -1; const plain = k === 'plain';
   $('bdefs').innerHTML = plain ? '' : BEADS_.defs(k); $('app').style.setProperty('--thread', plain ? 'var(--ac)' : BEADS_.thread(k));
   if (q) $('mbeads').innerHTML = SP.map(p => `<g ${spot(p)}>${plain ? '<circle r="9.700" fill="var(--bead)" stroke="rgba(0,0,0,.35)"/>' : '<use href="#bd1" x="-11" y="-11" width="22" height="22"/>'}<circle class="bd2" r="9.900" fill="url(#gold)" opacity="0"/></g>`).join('');
   else $('mbeads').innerHTML = AT.map(p => plain ? `<circle class="bd" r="${p[2]}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}"/>` : `<g ${spot(p)}><use class="bd" href="#bd0" x="-11" y="-11" width="22" height="22"/></g>`).join('');
@@ -125,7 +125,7 @@ const pos = m => { const p = (get(m.id, today()) - offs(m)) % BEADS; return p < 
 const need = m => m.goal > 0 ? m.goal : 0;
 const symOf = m => SYMBOLS.list[m.sym] ? m.sym : SYMBOLS.guess(m.name, [m.text, m.en, m.we].filter(Boolean).join(' '));
 function renderSym() { const k = symOf(act()); if ($('sym').dataset.k !== k) { $('sym').dataset.k = k; const a = SYMBOLS.at(k); $('sym').innerHTML = SYMBOLS.art(k); $('sym').setAttribute('transform', a.t); $('sym').setAttribute('opacity', a.o); if (!still.matches) $('sym').animate?.([{ opacity: 0 }, { opacity: a.o }], { duration: 700, easing: 'ease-out' }); } }
-function sizeCount() { const a = SYMBOLS.at(symOf(act())), q = few(), y = q ? 196 : a.y; $('cnt').setAttribute('y', y); $('cnt').style.fontSize = (q ? 104 : a.z) + 'px'; $('cntu').setAttribute('y', y + (q ? 38 : 29)); $('cntu').style.fontSize = q ? '25px' : ''; }
+function sizeCount() { const a = SYMBOLS.at(symOf(act())), q = isFull() && !inLap(), y = q ? 196 : a.y; $('cnt').setAttribute('y', y); $('cnt').style.fontSize = (q ? 104 : a.z) + 'px'; $('cntu').setAttribute('y', y + (q ? 38 : 29)); $('cntu').style.fontSize = q ? '25px' : ''; }
 // lists are shown with the most regular first (days chanted in the last 30)
 const regular = m => { let n = 0; for (let i = 0; i < 30; i++) if (got(m, P.addDays(today(), -i))) n++; return n; };
 const byHabit = () => S.meta.mantras.map(m => [regular(m), m]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
@@ -608,32 +608,47 @@ function applyWall() {
   let id = S.meta.set.wall; if (id === 'own' && !photo) id = 'kailash'; const own = id === 'own' ? OWN : WALLS.find(x => x.id === id) || WALLS[0], th = THEMES[S.meta.set.theme], w = th ? { ...own, id: '', ...th } : own, r = document.documentElement.style; $('app').dataset.theme = S.meta.set.theme || '';
   for (const [k, v] of Object.entries({ bg: w.bg, ac: w.ac, acInk: w.acInk, bead: w.bead, lit: w.lit, cut: w.id === 'own' ? '#1c1b1e' : w.disc[0], d1: w.disc[0], d2: w.disc[1], dink: w.ink })) r.setProperty('--' + k, v);
   NATIVE?.bars?.(S.meta.set.theme === 'light');
+  const lap = inLap(); if ($('app').classList.contains('lap') !== lap) { $('app').classList.toggle('lap', lap); beadKind = ''; renderBeads(act(cur())); if (tab === 'japa') renderCount(); place(); }
   if ($('wall').dataset.id === id && id !== 'own') return; $('wall').dataset.id = id; $('app').classList.toggle('darshan', !!own.full); frame(); renderBeads(act(cur())); if (tab === 'japa') renderCount();
   if (id === 'own') { const i = new Image(); i.alt = ''; i.src = photo; $('wall').replaceChildren(i); } else { $('wall').innerHTML = own.svg(); place(); }
 }
 // A window wider than a phone gets a phone-shaped app, or the picture would be cut at the top and the mala would lie over it
-function frame() { if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return; const side = few() && innerWidth >= 580 && innerWidth > innerHeight * 1.05 && innerHeight < 720; $('app').classList.toggle('side', side); $('app').style.maxWidth = side ? Math.max(580, innerHeight * 1.5) + 'px' : innerWidth < 500 ? '' : Math.min(560, Math.max(360, innerHeight * .52)) + 'px'; }
+function frame() { if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return; const side = isFull() && innerWidth >= 580 && innerWidth > innerHeight * 1.05 && innerHeight < 720; $('app').classList.toggle('side', side); $('app').style.maxWidth = side ? Math.max(580, innerHeight * 1.5) + 'px' : innerWidth < 500 ? '' : Math.min(560, Math.max(360, innerHeight * .52)) + 'px'; }
 // Slides the picture up or down so that its own place for the mala (centre y 385 of 860) lies under the real mala.
 // Then the parts that must be seen are fitted: data-up="top y" goes between the mantra and the mala, and
 // data-dn="x y  x y ..." shrinks towards its first point until its other points (heads) are clear of the beads
+let lapK = 1;
+function lapSize() { // as large as fits: the crown just under the mantra, 80% of the width at most (owner: no small mala, but in balance with the deity, 1 Jan 2027)
+  const fit = $('wall').querySelector('[data-fit]'), on = fit && !$('app').classList.contains('side') && $('app').classList.contains('lap') && $('tap').offsetHeight && !$('app').classList.contains('focus'), q = $('tap').style; if (!on) { q.height = q.marginTop = ''; return; }
+  const [, y, r, top] = fit.dataset.lap.split(' ').map(Number), a = $('app').getBoundingClientRect(), text = Math.max(...['mname', 'mtext'].map(i => $(i).getBoundingClientRect().bottom)), low = document.querySelector('main').getBoundingClientRect().bottom - 12 - ($('acts').offsetHeight || $('ear').offsetHeight);
+  // crown to beads (head) and the mala share the height, so the deity and the mala stay in balance on every screen
+  const A = low - text - 46, R = Math.max(76, Math.min(a.width * .4, A / 3.3)), head = Math.max(R * .7, Math.min(A - 2.42 * R, (y - r - top) * a.width * .4 / r)), h = R * 404 / 164;
+  lapK = head / (y - r - top); q.height = h.toFixed(1) + 'px'; q.marginTop = Math.max(0, head + R + 2 - h * 172 / 404 - 10).toFixed(1) + 'px';
+}
 function place() {
+  lapSize();
   const v = $('wall').querySelector('svg'), t = $('mala').getScreenCTM(), a = $('app').getBoundingClientRect(); if (!v || !t || $('v-japa').hidden || !$('ear').hidden || !$('tap').offsetHeight || $('app').classList.contains('focus')) return;
   const fit = v.querySelector('[data-fit]'), side = fit && $('app').classList.contains('side'), pic = fit?.querySelector('image');
-  if (fit) { const f = side && fit.dataset.side.split(' ')[2], wide = fit.dataset.pic ||= pic.getAttribute('href') + '|' + pic.getAttribute('height'), [u, h] = f ? ['gods/' + f + '.webp', 708] : wide.split('|'); if (pic.getAttribute('href') !== u) { pic.setAttribute('href', u); pic.setAttribute('height', h); } }
+  const lap = fit && !side && $('app').classList.contains('lap'), L = lap && fit.dataset.lap.split(' ');
+  if (fit) { const wide = fit.dataset.pic ||= pic.getAttribute('href') + '|' + pic.getAttribute('height'), f = side ? fit.dataset.side.split(' ')[2] : lap && L[4], [u, h] = f ? ['gods/' + f + '.webp', ((side ? 1500 : +L[5]) + 270) * .4] : wide.split('|'); if (pic.getAttribute('href') !== u) { pic.setAttribute('href', u); pic.setAttribute('height', h); } }
   if (side) { // the whole picture on the left, as high as the page
     const W = a.width / 2, H = document.querySelector('main').clientHeight, q = Math.max(W / 400, H / 860), [from, to] = fit.dataset.side.split(' ').map(Number), k = H / q / (to - from);
     v.style.cssText = `position:absolute;left:0;top:0;width:50%;height:${(860 * q).toFixed(1)}px`; fit.setAttribute('transform', `translate(${200 - 200 * k} ${-from * k}) scale(${k})`); v.querySelectorAll('[data-fade]').forEach(g => g.setAttribute('transform', 'translate(0 2000)')); return; }
   const s = Math.max(a.width / 400, a.height / 860), y0 = Math.round(Math.min(0, Math.max(a.height - 860 * s, t.f + t.d * 172 - a.top - 385 * s)));
   v.style.cssText = `position:absolute;left:0;width:100%;height:${(860 * s).toFixed(1)}px;top:${y0}px`;
+  if (lap) { // the real mala lies exactly where it lies on the picture
+    const [x, y, r] = L.map(Number), e = t.a * 164 / s, k = lapK / s; fit.setAttribute('transform', `translate(${(t.e + t.a * 180 - a.left) / s - x * k} ${(t.f + t.d * 172 - a.top - y0) / s - e - (y - r) * k}) scale(${k})`);
+    v.querySelectorAll('[data-fade]').forEach(g => g.setAttribute('transform', `translate(0 ${(t.f + t.d * 172 - a.top - y0) / s + e * .45})`)); return; }
   const Y = y => (y - a.top - y0) / s, off = g => g.parentNode.transform?.baseVal.consolidate()?.matrix.f || 0, cy = Y(t.f + t.d * 172), R = t.a * 168 / s, text = Y(Math.max(...['mname', 'mtext'].map(i => $(i).getBoundingClientRect().bottom)));
   v.querySelectorAll('[data-up]').forEach(g => { const h = 214 - g.dataset.up, k = Math.min(1, a.width / s / 400, Math.max(.4, (cy - R - text) / h)); g.setAttribute('transform', `translate(${200 - 200 * k} ${cy - R + 4 - off(g) - 214 * k}) scale(${k})`); });
   v.querySelectorAll('[data-fit]').forEach(g => { const [top, low] = g.dataset.fit.split(' ').map(Number), y = text + 2, k = Math.min(1.35, Math.max(.6, (cy - R - y + 8) / (low - top))); g.setAttribute('transform', `translate(${200 - 200 * k} ${y - top * k}) scale(${k})`); });
   v.querySelectorAll('[data-fade]').forEach(g => g.setAttribute('transform', `translate(0 ${cy - R - 62})`));
   v.querySelectorAll('[data-dn]').forEach(g => { const [x, y, ...p] = g.dataset.dn.split(' ').map(Number); let k = 1; while (k > .5 && p.some((_, i) => i % 2 === 0 && Math.hypot(x + (p[i] - x) * k - 200, y + (p[i + 1] - y) * k + off(g) - cy) < R + 3)) k -= .04; g.setAttribute('transform', `translate(${x - x * k} ${y - y * k}) scale(${k})`); });
 }
-frame(); addEventListener('resize', () => { frame(); place(); }); new ResizeObserver(place).observe($('tap'));
+frame(); addEventListener('resize', () => { frame(); place(); }); { const o = new ResizeObserver(place); ['tap', 'mname', 'mtext', 'acts'].forEach(i => o.observe($(i))); }
 let wfilter = 'all', wall = false; const thumbs = {}, thumb = w => thumbs[w.id] ||= THUMBS[w.id] ? 'data:image/webp;base64,' + THUMBS[w.id] : 'data:image/svg+xml,' + encodeURIComponent(w.svg('t'));
 function renderWalls() {
+  $('lookb').hidden = !isFull(); $('lookn').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === (S.meta.set.look === 'whole' ? 'whole' : 'mala')));
   const card = w => `<button data-w="${w.id}" aria-pressed="${S.meta.set.wall === w.id}"><span class="th"><img alt="" src="${thumb(w)}"><u style="background:${w.disc[0]}"></u></span>${w.name}</button>`;
   $('wf').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.n === wfilter); b.onclick = () => { wfilter = b.dataset.n; renderWalls(); }; });
   // a short choice first, so the settings under it are easy to reach. The one in use is always there
@@ -641,7 +656,7 @@ function renderWalls() {
   if (short) { const i = list.findIndex(w => w.id === S.meta.set.wall); list = i >= few ? [list[i], ...list.slice(0, few - 1)] : list.slice(0, few); }
   $('walls').innerHTML = list.map(card).join('') + `<button data-w="own" aria-pressed="${S.meta.set.wall === 'own'}"><span class="th" style="display:grid;place-items:center">${photo ? '' : '<svg viewBox="0 0 24 24" style="width:34px;height:34px"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2"/></svg>'}</span>My photo</button>`;
   if (photo) { const i = new Image(); i.alt = ''; i.src = photo; $('walls').lastElementChild.firstElementChild.append(i); }
-  $('walls').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.w === 'own') { if (!photo || S.meta.set.wall === 'own') return $('photo').click(); } setMeta(m => m.set.wall = b.dataset.w); applyWall(); renderThemes(); $('walls').querySelectorAll('button').forEach(q => q.setAttribute('aria-pressed', q === b)); });
+  $('walls').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.w === 'own') { if (!photo || S.meta.set.wall === 'own') return $('photo').click(); } setMeta(m => m.set.wall = b.dataset.w); applyWall(); renderThemes(); $('lookb').hidden = !isFull(); $('walls').querySelectorAll('button').forEach(q => q.setAttribute('aria-pressed', q === b)); });
 }
 $('wmore').onclick = () => { wall = true; renderWalls(); };
 $('photo').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const u = URL.createObjectURL(f), i = new Image();
@@ -649,7 +664,7 @@ $('photo').onchange = e => { const f = e.target.files[0]; e.target.value = ''; i
   i.onerror = () => toast('That picture couldn\'t be opened. Try a JPG or PNG.'); i.src = u; };
 
 /* ---------- backup ---------- */
-const RESTORED = ['region', 'theme', 'beads', 'bcount', 'homep', 'ui', 'wall', 'sound', 'vib', 'trad', 'mstyle', 'lang', 'dmin', 'dpat', 'ddr', 'dimg', 'rtime', 'rdays', 'etime', 'nsound'], get2 = id => Object.fromEntries(daysOf(id).map(d => [d, get(id, d)]));
+const RESTORED = ['region', 'theme', 'beads', 'bcount', 'look', 'homep', 'ui', 'wall', 'sound', 'vib', 'trad', 'mstyle', 'lang', 'dmin', 'dpat', 'ddr', 'dimg', 'rtime', 'rdays', 'etime', 'nsound'], get2 = id => Object.fromEntries(daysOf(id).map(d => [d, get(id, d)]));
 const FILE = 'Japa mala backup', DRIVE = 'Google Drive', CAL = 'Google Calendar';
 const backup = () => JSON.stringify({ app: 'japa-mala', v: 1, saved: new Date().toISOString(), days: allDays(), meta: S.meta }, null, 1);
 const word = q => ({ name: String(q.name).slice(0, 200), ...(typeof q.text === 'string' ? { text: q.text.slice(0, 600) } : {}), ...(typeof q.en === 'string' ? { en: q.en.slice(0, 200) } : {}), ...(typeof q.we === 'string' ? { we: q.we.slice(0, 600) } : {}), ...(SYMBOLS.list[q.sym] ? { sym: q.sym } : {}) });
@@ -898,6 +913,7 @@ const SEL = ['lang', 'trad', 'region', 'mstyle', 'rtime', 'etime', 'nsound'];
 SEL.forEach(id => $(id).onchange = () => { if (!$(id).value) return; setMeta(m => { m.set[id] = $(id).value; if (id === 'region') m.set.mstyle = Festivals.AMANTA.includes(m.set.region) ? 'am' : 'pm'; }); renderAll(); if (NATIVE && /^(rtime|etime|nsound)$/.test(id)) { NATIVE.timeSet(id); if (id !== 'nsound') savedNote(id); } });
 const when = ms => { const k = P.localKey(ms, tzHere()), t = clock(new Date(ms), tzHere()); return (k === today() ? 'today' : k === P.addDays(today(), -1) ? 'yesterday' : dshort(k)) + ', ' + t; };
 function renderBeadPick() { $('beadn').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === (S.meta.set.bcount === '36' ? '36' : '108'))); const now = S.meta.set.beads || 'auto', h = `<button data-n="auto" aria-pressed="${now === 'auto'}">${BEADS_.svg(BEADS_.of(symOf(act())))}Match mantra</button>` + Object.entries(BEADS_.list).map(([k, n]) => `<button data-n="${k}" aria-pressed="${now === k}">${BEADS_.svg(k)}${n}</button>`).join('') + `<button data-n="plain" aria-pressed="${now === 'plain'}"><svg viewBox="-34 -13 68 26" aria-hidden="true"><path d="M-34 0H34" stroke="var(--ac)" stroke-width="2"/><g fill="var(--lit)"><circle cx="-22" r="9"/><circle r="9"/><circle cx="22" r="9"/></g></svg>Plain</button>`; if ($('beadpick').dataset.h !== h) { $('beadpick').dataset.h = h; $('beadpick').innerHTML = h; } }
+$('lookn').onclick = e => { const b = e.target.closest('button'); if (b) { setMeta(m => m.set.look = b.dataset.n); renderAll(); renderWalls(); } };
 $('beadn').onclick = e => { const b = e.target.closest('button'); if (b) { setMeta(m => m.set.bcount = b.dataset.n); renderAll(); } };
 $('beadpick').onclick = e => { const b = e.target.closest('button'); if (b) { setMeta(m => m.set.beads = b.dataset.n); renderAll(); } };
 const hasTick = () => /^(both|tick)$/.test(S.meta.set.sound), hasBell = () => /^(both|bell)$/.test(S.meta.set.sound), sounds = (t, b) => t ? (b ? 'both' : 'tick') : b ? 'bell' : 'off';
