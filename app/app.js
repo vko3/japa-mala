@@ -604,21 +604,26 @@ function applyWall() {
   let id = S.meta.set.wall; if (id === 'own' && !photo) id = 'kailash'; const own = id === 'own' ? OWN : WALLS.find(x => x.id === id) || WALLS[0], th = THEMES[S.meta.set.theme], w = th ? { ...own, id: '', ...th } : own, r = document.documentElement.style; $('app').dataset.theme = S.meta.set.theme || '';
   for (const [k, v] of Object.entries({ bg: w.bg, ac: w.ac, acInk: w.acInk, bead: w.bead, lit: w.lit, cut: w.id === 'own' ? '#1c1b1e' : w.disc[0], d1: w.disc[0], d2: w.disc[1], dink: w.ink })) r.setProperty('--' + k, v);
   NATIVE?.bars?.(S.meta.set.theme === 'light');
-  if ($('wall').dataset.id === id && id !== 'own') return; $('wall').dataset.id = id; $('app').classList.toggle('darshan', !!own.full); renderBeads(act(cur())); if (tab === 'japa') renderCount();
+  if ($('wall').dataset.id === id && id !== 'own') return; $('wall').dataset.id = id; $('app').classList.toggle('darshan', !!own.full); frame(); renderBeads(act(cur())); if (tab === 'japa') renderCount();
   if (id === 'own') { const i = new Image(); i.alt = ''; i.src = photo; $('wall').replaceChildren(i); } else { $('wall').innerHTML = own.svg(); place(); }
 }
 // A window wider than a phone gets a phone-shaped app, or the picture would be cut at the top and the mala would lie over it
-function frame() { if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return; $('app').style.maxWidth = innerWidth < 500 ? '' : Math.min(560, Math.max(360, innerHeight * .52)) + 'px'; }
+function frame() { if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) return; const side = few() && innerWidth >= 580 && innerWidth > innerHeight * 1.05 && innerHeight < 720; $('app').classList.toggle('side', side); $('app').style.maxWidth = side ? Math.max(580, innerHeight * 1.5) + 'px' : innerWidth < 500 ? '' : Math.min(560, Math.max(360, innerHeight * .52)) + 'px'; }
 // Slides the picture up or down so that its own place for the mala (centre y 385 of 860) lies under the real mala.
 // Then the parts that must be seen are fitted: data-up="top y" goes between the mantra and the mala, and
 // data-dn="x y  x y ..." shrinks towards its first point until its other points (heads) are clear of the beads
 function place() {
   const v = $('wall').querySelector('svg'), t = $('mala').getScreenCTM(), a = $('app').getBoundingClientRect(); if (!v || !t || $('v-japa').hidden || !$('ear').hidden || !$('tap').offsetHeight || $('app').classList.contains('focus')) return;
+  const fit = v.querySelector('[data-fit]'), side = fit && $('app').classList.contains('side'), pic = fit?.querySelector('image');
+  if (fit) { const f = side && fit.dataset.side.split(' ')[2], wide = fit.dataset.pic ||= pic.getAttribute('href') + '|' + pic.getAttribute('height'), [u, h] = f ? ['gods/' + f + '.webp', 708] : wide.split('|'); if (pic.getAttribute('href') !== u) { pic.setAttribute('href', u); pic.setAttribute('height', h); } }
+  if (side) { // the whole picture on the left, as high as the page
+    const W = a.width / 2, H = document.querySelector('main').clientHeight, q = Math.max(W / 400, H / 860), [from, to] = fit.dataset.side.split(' ').map(Number), k = H / q / (to - from);
+    v.style.cssText = `position:absolute;left:0;top:0;width:50%;height:${(860 * q).toFixed(1)}px`; fit.setAttribute('transform', `translate(${200 - 200 * k} ${-from * k}) scale(${k})`); v.querySelectorAll('[data-fade]').forEach(g => g.setAttribute('transform', 'translate(0 2000)')); return; }
   const s = Math.max(a.width / 400, a.height / 860), y0 = Math.round(Math.min(0, Math.max(a.height - 860 * s, t.f + t.d * 172 - a.top - 385 * s)));
   v.style.cssText = `position:absolute;left:0;width:100%;height:${(860 * s).toFixed(1)}px;top:${y0}px`;
   const Y = y => (y - a.top - y0) / s, off = g => g.parentNode.transform?.baseVal.consolidate()?.matrix.f || 0, cy = Y(t.f + t.d * 172), R = t.a * 168 / s, text = Y(Math.max(...['mname', 'mtext'].map(i => $(i).getBoundingClientRect().bottom)));
   v.querySelectorAll('[data-up]').forEach(g => { const h = 214 - g.dataset.up, k = Math.min(1, a.width / s / 400, Math.max(.4, (cy - R - text) / h)); g.setAttribute('transform', `translate(${200 - 200 * k} ${cy - R + 4 - off(g) - 214 * k}) scale(${k})`); });
-  v.querySelectorAll('[data-fit]').forEach(g => { const [top, low] = g.dataset.fit.split(' ').map(Number), y = text + 2, k = Math.min(1.35, Math.max(.82, (cy - R - y + 8) / (low - top))); g.setAttribute('transform', `translate(${200 - 200 * k} ${y - top * k}) scale(${k})`); });
+  v.querySelectorAll('[data-fit]').forEach(g => { const [top, low] = g.dataset.fit.split(' ').map(Number), y = text + 2, k = Math.min(1.35, Math.max(.6, (cy - R - y + 8) / (low - top))); g.setAttribute('transform', `translate(${200 - 200 * k} ${y - top * k}) scale(${k})`); });
   v.querySelectorAll('[data-fade]').forEach(g => g.setAttribute('transform', `translate(0 ${cy - R - 62})`));
   v.querySelectorAll('[data-dn]').forEach(g => { const [x, y, ...p] = g.dataset.dn.split(' ').map(Number); let k = 1; while (k > .5 && p.some((_, i) => i % 2 === 0 && Math.hypot(x + (p[i] - x) * k - 200, y + (p[i + 1] - y) * k + off(g) - cy) < R + 3)) k -= .04; g.setAttribute('transform', `translate(${x - x * k} ${y - y * k}) scale(${k})`); });
 }
