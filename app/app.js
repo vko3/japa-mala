@@ -611,7 +611,7 @@ function place() {
   const s = Math.max(a.width / 400, a.height / 860), y0 = Math.round(Math.min(0, Math.max(a.height - 860 * s, t.f + t.d * 172 - a.top - 385 * s)));
   v.style.cssText = `position:absolute;left:0;width:100%;height:${(860 * s).toFixed(1)}px;top:${y0}px`;
   const Y = y => (y - a.top - y0) / s, off = g => g.parentNode.transform?.baseVal.consolidate()?.matrix.f || 0, cy = Y(t.f + t.d * 172), R = t.a * 168 / s, text = Y(Math.max(...['mname', 'mtext'].map(i => $(i).getBoundingClientRect().bottom)));
-  v.querySelectorAll('[data-up]').forEach(g => { const h = 214 - g.dataset.up, k = Math.min(1, a.width / s / 400, Math.max(.4, (cy - R - text) / h)); g.setAttribute('transform', `translate(${200 - 200 * k} ${cy - R + 4 - off(g) - 214 * k}) scale(${k})`); });
+  v.querySelectorAll('[data-up]').forEach(g => { const h = 214 - g.dataset.up, k = Math.min(1, a.width / s / 400, Math.max(g.dataset.min || .4, (cy - R - text) / h)); g.setAttribute('transform', `translate(${200 - 200 * k} ${cy - R + 4 - off(g) - 214 * k}) scale(${k})`); });
   v.querySelectorAll('[data-dn]').forEach(g => { const [x, y, ...p] = g.dataset.dn.split(' ').map(Number); let k = 1; while (k > .5 && p.some((_, i) => i % 2 === 0 && Math.hypot(x + (p[i] - x) * k - 200, y + (p[i + 1] - y) * k + off(g) - cy) < R + 3)) k -= .04; g.setAttribute('transform', `translate(${x - x * k} ${y - y * k}) scale(${k})`); });
 }
 frame(); addEventListener('resize', () => { frame(); place(); }); new ResizeObserver(place).observe($('tap'));

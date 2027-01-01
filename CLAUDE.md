@@ -3,7 +3,7 @@
 Read this first when fixing a bug or adding something. Last updated 30 December 2026.
 
 ## What it is
-A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankalp, diya breathing and 55 wallpapers. Free, no ads, no login, no server, so no monthly running cost.
+A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankalp, diya breathing and 60 wallpapers. Free, no ads, no login, no server, so no monthly running cost.
 
 - Web version (private Claude artifact): https://claude.ai/artifact/8GVgojpP1QWph3x4HgfCUc
 - Code: github.com/vko3/japa-mala, branch `main`. Finished files and phone test results: branch `builds`.
@@ -30,6 +30,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | app/wallpapers.js, temples.js, temples2.js | Drawn wallpapers |
 | app/scenes.js | 22 more, asked for on 30 Dec 2026: symbols drawn large (trishul, lotus, Maa's eyes), figures as silhouettes, South Indian Shiva temples, and the groups Ganesha and Hanuman. The mala hides the middle: draw between y 120 and 215 at the top, or below y 545 at the sides. `place()` in app.js slides every picture so that y 385 lies under the middle of the mala. Parts that must be seen go in `<g data-up>` (fitted between mantra and mala) or `<g data-dn>` (made smaller until clear of the beads). `frame()` gives wide windows a phone shape. test/placement.py checks all of them on ten screen shapes |
 | app/scenes2.js | Eight large pictures (30 Dec 2026). The owner liked the Shivling best and gave cartoon faces 7 of 10, so all follow it: one sacred form as large as the screen, in stone or metal, with the mala inside it. Virat Rupa (id `gita`, after the temple and calendar paintings the owner showed: the devas' faces in one row, many arms, garland, Arjuna below, soft shading with blur filters and no black outlines, helpers `face`, `crown`, `arm` inside it), Bhagwan Ram (`ram`, the Kodanda bow drawn), Bhagwan Shiva in meditation (`dhyan`, closed eyes and the third eye), Shivling, Maa Durga (her weapons and lion), Ganesh ji, Hanuman ji in His Virat form (`gada`), in Ram naam (`hanumandhyan`), under the banyan (`hanumanvat`) and his gada (`bajrang`), Bhagwan Balaji (the namam). A scene with the id of an older one takes its place, so the old drawing of `gita`, `ganesha` and `dhyan` in the other files is not shown |
+| app/scenes3.js, app/gods/ | Five pictures made by the owner with Copilot, turned into flat shapes, first in the gallery (1 Jan 2027): Bhagwan Shiva with the Shivling, Bhagwan Vishnu, Maa Adi Shakti, Ganesh ji, Hanuman ji. Real pictures, not SVG. Microsoft's terms do not clearly allow use in an app; the owner was told on 1 Jan 2027 and decided to use them. To take them out, remove scenes3.js from index.html and the folder gods/. Never change the figures themselves |
 | app/thumbs.js, tools/thumbs.py | Small pictures of the wallpapers for the gallery. Run the script after any change to a wallpaper |
 | native.js | Android only: storage, reminders, location, sharing, back button |
 | build-www.py | Joins app/ and native.js for Android |
@@ -107,7 +108,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 - "No sound, only vibration" is channel `japa-still`, the phone's own sound `japa-2`. Only the channel in use is kept. Channels without the 2 had no vibration and are deleted on opening, `japa-shankh` and `japa-bell` too. Android never changes the sound of a channel that exists, so a new sound needs a new channel id.
 - The recording is tagged "SOUNDWAVE PRODUCTION KOTA ... Free Use" and comes from https://youtu.be/7JLJPuSDuVM. Permission is unconfirmed: no licence was found. The owner was told and chose to use it on 29 Dec 2026. It is credited under About. If the maker objects, empty CONCH and the app falls back to the phone's sound.
 - Days in a row count any chanting in any mantra. Days left out of the reminders never break the run.
-- Maa Durga, Chamunda and Kali mantras use the three eyes (Durga is called Tryambake, the three-eyed). All symbols are original drawings. Do not use photos of deities from the web, because of copyright on the Play Store.
+- Maa Durga, Chamunda and Kali mantras use the three eyes (Durga is called Tryambake, the three-eyed). All symbols are original drawings. Do not use photos of deities from the web, because of copyright on the Play Store. The five pictures in app/gods/ are the owner's own, see scenes3.js above.
 
 ## Saving
 - Counts are kept as a saved copy plus unsaved changes. The app reads the saved copy again before every save, so two devices do not overwrite each other. Do not remove that step.
