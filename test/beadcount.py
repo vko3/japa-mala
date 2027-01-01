@@ -24,4 +24,15 @@ with sync_playwright() as p:
   g=b.new_context(viewport={'width':390,'height':844}).new_page();g.route('**/capacitor.js',lambda r:r.fulfill(body=M,content_type='text/javascript'));U=f'http://127.0.0.1:{s.server_port}/index.html';g.goto(U);g.wait_for_timeout(500);g.click('.mn >> nth=1');g.click('#sk-s');g.wait_for_timeout(300)
   A="()=>document.querySelector('#mala').innerHTML.includes(SYMBOLS.art('gada').slice(0,0)+'rotate(28 50 50)')";P="document.querySelector('#sympick [aria-pressed=true]').dataset.s"
   ok('centre symbol: matches the mantra at first',g.evaluate(P)=='' and not g.evaluate(A));g.click('nav [data-v=settings]');g.click('#sympick [data-s=gada]');ok('centre symbol: drawn',g.evaluate(P)=='gada' and g.evaluate(A));g.wait_for_timeout(1500);g.reload();g.wait_for_timeout(700);ok('centre symbol: kept',g.evaluate(P)=='gada' and g.evaluate(A));g.click('nav [data-v=settings]');g.click('#sympick [data-s=""]');ok('centre symbol: back',not g.evaluate(A))
+  # the symbol in the centre fills with gold from below: a part for each bead, all at 108, right after undo and after a restart, for all symbols
+  F="()=>{const r=document.querySelector('#symc rect'),s=document.querySelector('#sym'),q=s.getBBox(),m=s.transform.baseVal.consolidate().matrix,a=Math.max(30,m.f+q.y*m.d-3),z=Math.min(314,m.f+(q.y+q.height)*m.d+3),y=+r.getAttribute('y'),h=+r.getAttribute('height');return [+(h/(z-a)*108).toFixed(0),Math.abs(y+h-z)<.3,document.querySelector('#mala').classList.contains('lit')]}"
+  def tap(n):g.evaluate("n=>{for(let i=0;i<n;i++)document.querySelector('#tap').click()}",n);return g.evaluate(F)
+  f=[g.evaluate(F),tap(1),tap(29)];g.evaluate("document.querySelector('#undo').click()");f+=[g.evaluate(F)];ok('gold symbol: 0, 1, 30 and undo',f==[[n,True,False] for n in (0,1,30,29)],f)
+  g.wait_for_timeout(1500);g.reload();g.wait_for_timeout(700);f=g.evaluate(F);ok('gold symbol: right after a restart',f==[29,True,False],f)
+  e=[]
+  for k in g.evaluate("Object.keys(SYMBOLS.list)"):
+    g.evaluate("k=>document.querySelector(`#sympick [data-s=${k}]`).click()",k);f=g.evaluate(F)
+    if f!=[29,True,False]:e.append((k,f))
+  ok('gold symbol: every symbol',not e,e);f=tap(79);ok('gold symbol: all lit at 108',f==[108,True,True],f);g.wait_for_timeout(1900);f=g.evaluate(F);ok('gold symbol: empty for the next round',f==[0,True,False],f)
+  g.emulate_media(reduced_motion='reduce');ok('gold symbol: no movement when the phone asks for less',float(g.evaluate("getComputedStyle(document.querySelector('#symc rect')).transitionDuration.split('s')[0]"))<.02)
 print('FAIL' if bad else 'ALL PASSED');sys.exit(bad>0)
