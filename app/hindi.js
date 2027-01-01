@@ -930,6 +930,7 @@ Badrinath = बद्रीनाथ
 Srirangam = श्रीरंगम
 Shankh and chakra = शंख और चक्र
 Shiv Parvati = शिव पार्वती
+Dashavatar = दशावतार
 Mahakaal = महाकाल
 Kaal Bhairav ji = काल भैरव जी
 Bhagwan Shiva with Ganga ji = गंगा जी के साथ भगवान शिव
