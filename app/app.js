@@ -85,19 +85,24 @@ const buzz = p => { if (S.meta.set.vib === '1') try { navigator.vibrate?.(p); } 
 // the first and last bead lie just beside the guru bead, not under it. The larger beads 27, 54 and 81 stand exactly left, top and right
 const BESIDE = .099, turnOf = n => { const q = Math.PI / 2; return n <= 27 ? BESIDE + (n - 1) * (q - BESIDE) / 26 : n <= 81 ? n * q / 27 : 3 * q + (n - 81) * (q - BESIDE) / 27; };
 const AT = [...Array(BEADS)].map((_, i) => { const n = i + 1, a = Math.PI / 2 + turnOf(n); return [180 + 158 * Math.cos(a), 172 + 158 * Math.sin(a), n % 27 || n === BEADS ? 4.7 : 6.2, (a * 180 / Math.PI + 90) % 360]; });
+// under a picture that fills the top (`full` in scenes3.js) the mala is smaller, so it has 36 large beads with 3 chants on each: still 108 for one circle
+const FEW = 36, EACH = BEADS / FEW, AT2 = [...Array(FEW)].map((_, i) => { const g = .175, a = Math.PI / 2 + g + i * (2 * Math.PI - 2 * g) / (FEW - 1); return [180 + 158 * Math.cos(a), 172 + 158 * Math.sin(a), 11.8, (a * 180 / Math.PI + 90) % 360]; });
+const few = () => !!WALLS.find(w => w.id === S.meta.set.wall)?.full;
 const spot = ([x, y, r, a], k = 1) => `transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(0)}) scale(${(r * k / 10).toFixed(3)})"`;
-$('mala').innerHTML = `<defs><radialGradient id="dg" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="var(--d1)"/><stop offset="1" stop-color="var(--d2)"/></radialGradient><radialGradient id="gg1"><stop offset="0" stop-color="#fff6d0"/><stop offset=".3" stop-color="#ffd36b" stop-opacity=".9"/><stop offset=".62" stop-color="#ffab3d" stop-opacity=".35"/><stop offset="1" stop-color="#ffab3d" stop-opacity="0"/></radialGradient><g id="bdefs"></g></defs><circle cx="180" cy="172" r="140" fill="url(#dg)"/><circle cx="180" cy="172" r="158" fill="none" stroke="var(--thread)" stroke-width="1.6"/><g id="mbeads"></g><g id="curb"></g><path d="M180 338V352" stroke="var(--thread)" stroke-width="4"/><path d="M172 352H188L193 398Q180 404 167 398Z" fill="var(--thread)"/><path d="M174 360L171 398M180 358V400M186 360L189 398" stroke="rgba(0,0,0,.3)" stroke-width="1.2"/><rect x="171" y="349" width="18" height="6" rx="3" fill="#d8a53a" stroke="rgba(0,0,0,.35)"/><circle id="gglow" cx="180" cy="330" r="42" fill="url(#gg1)"/><g id="guru"></g><g id="sym"></g><text class="n" x="180" y="237" id="cnt">0</text><text class="u" x="180" y="265" id="cntu">of 108</text>`;
-let beads = [], beadKind = '';
+$('mala').innerHTML = `<defs><radialGradient id="dg" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="var(--d1)"/><stop offset="1" stop-color="var(--d2)"/></radialGradient><radialGradient id="gg1"><stop offset="0" stop-color="#fff6d0"/><stop offset=".3" stop-color="#ffd36b" stop-opacity=".9"/><stop offset=".62" stop-color="#ffab3d" stop-opacity=".35"/><stop offset="1" stop-color="#ffab3d" stop-opacity="0"/></radialGradient><radialGradient id="gold" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fffbe0"/><stop offset=".4" stop-color="#ffd566"/><stop offset="1" stop-color="#b8720f"/></radialGradient><g id="bdefs"></g></defs><circle id="disc" cx="180" cy="172" r="140" fill="url(#dg)"/><circle cx="180" cy="172" r="158" fill="none" stroke="var(--thread)" stroke-width="1.6"/><g id="mbeads"></g><g id="curb"></g><path d="M180 338V352" stroke="var(--thread)" stroke-width="4"/><path d="M172 352H188L193 398Q180 404 167 398Z" fill="var(--thread)"/><path d="M174 360L171 398M180 358V400M186 360L189 398" stroke="rgba(0,0,0,.3)" stroke-width="1.2"/><rect x="171" y="349" width="18" height="6" rx="3" fill="#d8a53a" stroke="rgba(0,0,0,.35)"/><circle id="gglow" cx="180" cy="330" r="42" fill="url(#gg1)"/><g id="guru"></g><g id="sym"></g><text class="n" x="180" y="237" id="cnt">0</text><text class="u" x="180" y="265" id="cntu">of 108</text>`;
+let beads = [], beadKind = '', isFew = false;
 const kindOf = a => { const k = S.meta.set.beads; return k === 'plain' || BEADS_.list[k] ? k : BEADS_.of(symOf(a)); };
 function renderBeads(a) {
-  const k = kindOf(a); if (k === beadKind) return; beadKind = k; lastB = -1; const plain = k === 'plain';
+  const k = kindOf(a), q = few(); sizeCount(); if (k === beadKind && q === isFew) return; beadKind = k; isFew = q; lastB = -1; const plain = k === 'plain';
   $('bdefs').innerHTML = plain ? '' : BEADS_.defs(k); $('app').style.setProperty('--thread', plain ? 'var(--ac)' : BEADS_.thread(k));
-  $('mbeads').innerHTML = AT.map(p => plain ? `<circle class="bd" r="${p[2]}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}"/>` : `<g ${spot(p)}><use class="bd" href="#bd0" x="-11" y="-11" width="22" height="22"/></g>`).join('');
-  $('guru').innerHTML = plain ? '<circle cx="180" cy="330" r="10" fill="var(--ac)" stroke="rgba(0,0,0,.35)"/>' : `<g ${spot([180, 330, 11, 0])}><use href="#bd1" x="-11" y="-11" width="22" height="22"/></g>`; beads = [...document.querySelectorAll('#mbeads .bd')];
+  if (q) $('mbeads').innerHTML = AT2.map(p => `<g ${spot(p)}>${plain ? '<circle r="9.700" fill="var(--bead)" stroke="rgba(0,0,0,.35)"/>' : '<use href="#bd1" x="-11" y="-11" width="22" height="22"/>'}<circle class="bd2" r="9.900" fill="url(#gold)" opacity="0"/></g>`).join('');
+  else $('mbeads').innerHTML = AT.map(p => plain ? `<circle class="bd" r="${p[2]}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}"/>` : `<g ${spot(p)}><use class="bd" href="#bd0" x="-11" y="-11" width="22" height="22"/></g>`).join('');
+  $('guru').innerHTML = plain ? '<circle cx="180" cy="330" r="10" fill="var(--ac)" stroke="rgba(0,0,0,.35)"/>' : `<g ${spot([180, 330, 11, 0])}><use href="#bd1" x="-11" y="-11" width="22" height="22"/></g>`; beads = [...document.querySelectorAll(q ? '#mbeads .bd2' : '#mbeads .bd')];
 }
 let lastB = -1;
 function drawBeads(b) { // only beads that change are touched, so fast tapping stays smooth
   const plain = beadKind === 'plain'; if (b === lastB) return;
+  if (isFew) { const from = lastB < 0 ? 0 : Math.floor(Math.max(0, Math.min(b, lastB) - 1) / EACH), to = lastB < 0 ? FEW : Math.ceil(Math.max(b, lastB) / EACH); for (let i = from; i < to; i++) beads[i].setAttribute('opacity', [0, .4, .7, 1][Math.max(0, Math.min(EACH, b - i * EACH))]); lastB = b; $('curb').innerHTML = ''; return; }
   const from = lastB < 0 ? 0 : Math.min(b, lastB), to = lastB < 0 ? BEADS : Math.max(b, lastB); for (let i = from; i < to; i++) plain ? beads[i].classList.toggle('on', i < b) : beads[i].setAttribute('href', i < b ? '#bd1' : '#bd0');
   lastB = b; const p = AT[b - 1], r = b === 1 ? 7.4 : 10.6; // at 108 the mala is whole again: no large bead, only the guru bead glows
   $('curb').innerHTML = !b || b === BEADS ? '' : plain ? `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${b === 1 ? 5.6 : 7}" fill="var(--lit)" stroke="var(--ac)" stroke-width="2.6"/>` : `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r + 1.9}" fill="rgba(0,0,0,.45)"/><g ${spot(p, r / p[2])}><use href="#bd1" x="-11" y="-11" width="22" height="22"/></g>`;
@@ -115,14 +120,15 @@ const want = m => need(m) * (m.items ? setMalas(m) : 1); // malas a day
 const pos = m => { const p = (get(m.id, today()) - offs(m)) % BEADS; return p < 0 ? p + BEADS : p; };
 const need = m => m.goal > 0 ? m.goal : 0;
 const symOf = m => SYMBOLS.list[m.sym] ? m.sym : SYMBOLS.guess(m.name, [m.text, m.en, m.we].filter(Boolean).join(' '));
-function renderSym() { const k = symOf(act()); if ($('sym').dataset.k !== k) { $('sym').dataset.k = k; const a = SYMBOLS.at(k); $('sym').innerHTML = SYMBOLS.art(k); $('sym').setAttribute('transform', a.t); $('sym').setAttribute('opacity', a.o); if (!still.matches) $('sym').animate?.([{ opacity: 0 }, { opacity: a.o }], { duration: 700, easing: 'ease-out' }); $('cnt').setAttribute('y', a.y); $('cnt').style.fontSize = a.z + 'px'; $('cntu').setAttribute('y', a.y + 29); } }
+function renderSym() { const k = symOf(act()); if ($('sym').dataset.k !== k) { $('sym').dataset.k = k; const a = SYMBOLS.at(k); $('sym').innerHTML = SYMBOLS.art(k); $('sym').setAttribute('transform', a.t); $('sym').setAttribute('opacity', a.o); if (!still.matches) $('sym').animate?.([{ opacity: 0 }, { opacity: a.o }], { duration: 700, easing: 'ease-out' }); } }
+function sizeCount() { const a = SYMBOLS.at(symOf(act())), q = few(), y = q ? 196 : a.y; $('cnt').setAttribute('y', y); $('cnt').style.fontSize = (q ? 104 : a.z) + 'px'; $('cntu').setAttribute('y', y + (q ? 38 : 29)); $('cntu').style.fontSize = q ? '25px' : ''; }
 // lists are shown with the most regular first (days chanted in the last 30)
 const regular = m => { let n = 0; for (let i = 0; i < 30; i++) if (got(m, P.addDays(today(), -i))) n++; return n; };
 const byHabit = () => S.meta.mantras.map(m => [regular(m), m]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
 let shown = '';
 function renderName() { // the mantra being chanted, and in a set where it sits
   const m = cur(), a = act(m), w = fullWords(a); $('mname').innerHTML = `<span data-notr>${esc(nameOf(a))}</span>`;
-  $('mtext').innerHTML = `<span data-notr>${esc(w)}</span>`; $('mtext').hidden = !w; $('mtext').classList.toggle('e', lang() === 'en'); $('v-japa').classList.toggle('full', !!w); $('mset').innerHTML = (!m.items ? '' : `<span data-notr>${esc(m.name)}</span>${live(m).map(x => `<i class="${x.id === a.id ? 'on' : rounds(x) >= x.n * Math.max(1, need(m)) ? 'ok' : ''}"></i>`).join('')}<span>${live(m).indexOf(a) + 1} of ${live(m).length}</span>`) + '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 4l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+  $('mtext').innerHTML = `<span data-notr>${esc(w)}</span>`; $('mtext').hidden = !w; $('mtext').classList.toggle('e', lang() === 'en'); $('v-japa').classList.toggle('full', !!w); $('mset').classList.toggle('lone', !m.items); $('mset').innerHTML = (!m.items ? '' : `<span data-notr>${esc(m.name)}</span>${live(m).map(x => `<i class="${x.id === a.id ? 'on' : rounds(x) >= x.n * Math.max(1, need(m)) ? 'ok' : ''}"></i>`).join('')}<span>${live(m).indexOf(a) + 1} of ${live(m).length}</span>`) + '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 4l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
   renderSym(); shown = a.id + rounds(a); renderBeads(a); if (ear && !hold && ear.a !== a.id) ear.aim?.();
 }
 function renderCount() {
@@ -598,7 +604,7 @@ function applyWall() {
   let id = S.meta.set.wall; if (id === 'own' && !photo) id = 'kailash'; const own = id === 'own' ? OWN : WALLS.find(x => x.id === id) || WALLS[0], th = THEMES[S.meta.set.theme], w = th ? { ...own, id: '', ...th } : own, r = document.documentElement.style; $('app').dataset.theme = S.meta.set.theme || '';
   for (const [k, v] of Object.entries({ bg: w.bg, ac: w.ac, acInk: w.acInk, bead: w.bead, lit: w.lit, cut: w.id === 'own' ? '#1c1b1e' : w.disc[0], d1: w.disc[0], d2: w.disc[1], dink: w.ink })) r.setProperty('--' + k, v);
   NATIVE?.bars?.(S.meta.set.theme === 'light');
-  if ($('wall').dataset.id === id && id !== 'own') return; $('wall').dataset.id = id;
+  if ($('wall').dataset.id === id && id !== 'own') return; $('wall').dataset.id = id; $('app').classList.toggle('darshan', !!own.full); renderBeads(act(cur())); if (tab === 'japa') renderCount();
   if (id === 'own') { const i = new Image(); i.alt = ''; i.src = photo; $('wall').replaceChildren(i); } else { $('wall').innerHTML = own.svg(); place(); }
 }
 // A window wider than a phone gets a phone-shaped app, or the picture would be cut at the top and the mala would lie over it
@@ -611,7 +617,9 @@ function place() {
   const s = Math.max(a.width / 400, a.height / 860), y0 = Math.round(Math.min(0, Math.max(a.height - 860 * s, t.f + t.d * 172 - a.top - 385 * s)));
   v.style.cssText = `position:absolute;left:0;width:100%;height:${(860 * s).toFixed(1)}px;top:${y0}px`;
   const Y = y => (y - a.top - y0) / s, off = g => g.parentNode.transform?.baseVal.consolidate()?.matrix.f || 0, cy = Y(t.f + t.d * 172), R = t.a * 168 / s, text = Y(Math.max(...['mname', 'mtext'].map(i => $(i).getBoundingClientRect().bottom)));
-  v.querySelectorAll('[data-up]').forEach(g => { const h = 214 - g.dataset.up, k = Math.min(1, a.width / s / 400, Math.max(g.dataset.min || .4, (cy - R - text) / h)); g.setAttribute('transform', `translate(${200 - 200 * k} ${cy - R + 4 - off(g) - 214 * k}) scale(${k})`); });
+  v.querySelectorAll('[data-up]').forEach(g => { const h = 214 - g.dataset.up, k = Math.min(1, a.width / s / 400, Math.max(.4, (cy - R - text) / h)); g.setAttribute('transform', `translate(${200 - 200 * k} ${cy - R + 4 - off(g) - 214 * k}) scale(${k})`); });
+  v.querySelectorAll('[data-fit]').forEach(g => { const [top, low] = g.dataset.fit.split(' ').map(Number), y = text + 2, k = Math.min(1.35, Math.max(.82, (cy - R - y + 8) / (low - top))); g.setAttribute('transform', `translate(${200 - 200 * k} ${y - top * k}) scale(${k})`); });
+  v.querySelectorAll('[data-fade]').forEach(g => g.setAttribute('transform', `translate(0 ${cy - R - 62})`));
   v.querySelectorAll('[data-dn]').forEach(g => { const [x, y, ...p] = g.dataset.dn.split(' ').map(Number); let k = 1; while (k > .5 && p.some((_, i) => i % 2 === 0 && Math.hypot(x + (p[i] - x) * k - 200, y + (p[i + 1] - y) * k + off(g) - cy) < R + 3)) k -= .04; g.setAttribute('transform', `translate(${x - x * k} ${y - y * k}) scale(${k})`); });
 }
 frame(); addEventListener('resize', () => { frame(); place(); }); new ResizeObserver(place).observe($('tap'));
