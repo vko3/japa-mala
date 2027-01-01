@@ -14,7 +14,7 @@ with sync_playwright() as p:
   def go(v):g.click(f'nav [data-v={v}]');g.wait_for_timeout(300)
   def shot(t):f=f'{T}/{len(SHOTS)}.png';g.wait_for_timeout(2600);g.screenshot(path=f);SHOTS.append((f,t))
   at('2027-01-24');g.set_default_timeout(6000);g.locator('.mn',has_text='जय श्री राम').first.click();g.click('#sk-s');g.wait_for_timeout(200)
-  go('settings');g.evaluate("document.querySelector('#walls [data-w=ayodhya]').click()")
+  go('settings');g.evaluate("document.querySelector('#walls [data-w=ramji]').click()")
   for i in range(11):
     at(f'2027-01-{24+i}' if i<8 else f'2027-02-0{i-7}');go('japa');n(108*[3,3,4,3,5,3,3,4,3,6,3][i])
   at('2027-02-04');go('japa');n(108+54);g.mouse.click(12,120);shot('Naam Jap on a\n108-bead mala')
@@ -23,7 +23,7 @@ with sync_playwright() as p:
   go('vrat');shot('Ekadashi dates and\nwhen to break the fast')
   go('japa');g.click('#dhome');g.wait_for_timeout(300);g.click('#dgo');g.wait_for_timeout(5000);shot('A few minutes of dhyan\nby the diya');g.goto(g.url);g.wait_for_timeout(500)
   go('history');shot('See the days\nyou kept')
-  go('settings');g.evaluate("document.querySelector('#wmore').click();document.querySelector('#walls').scrollIntoView({block:'start'});scrollBy(0,-90)");shot('55 wallpapers of\ntemples and deities')
+  go('settings');g.evaluate("document.querySelector('#wmore').click();document.querySelector('#walls').scrollIntoView({block:'start'});scrollBy(0,-90)");shot('58 wallpapers of\ntemples and deities')
   g.select_option('#ui','hi');go('japa');shot('पूरा ऐप हिन्दी में\nThe whole app in Hindi')
   o=b.new_context(viewport={'width':540,'height':960},device_scale_factor=2).new_page()
   for i,(f,t) in enumerate(SHOTS):

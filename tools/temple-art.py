@@ -22,7 +22,7 @@ def main():
   fr,mk=arch(sys.argv[1]);out=sys.argv[2];y=np.linspace(0,1,H)[:,None];x=np.linspace(0,1,W)[None]
   with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('CHROME','/opt/pw-browsers/chromium'),args=['--no-sandbox']);g=b.new_page(viewport={'width':400,'height':860},device_scale_factor=4);g.set_content('<style>body{margin:0;background:transparent}svg{width:400px;height:860px;display:block}</style><div id=x></div>')
-    for f in ('wallpapers','temples','temples2','scenes','scenes2'):g.add_script_tag(path=f'{HERE}/../app/{f}.js')
+    for f in ('wallpapers','temples','temples2','scenes','scenes2'):g.add_script_tag(path=f'{HERE}/../spare-wallpapers/{f}.js')
     for n,arg in enumerate(sys.argv[3:]):
       i,zm,dx,dy=(arg.split(':')+['','',''])[:4];zm=float(zm or .84);dx=float(dx or 0);dy=float(dy or 0)
       def shot(nosky):

@@ -1,4 +1,4 @@
-# A test app of the new layout that installs beside the real one: another Android ID and name, test key. It never touches the branch builds.
+# A test app of the new layout that installs beside the real one: another Android ID and name, test key. The job `store` makes the next Play Store file. Neither touches the branch builds.
 name: New look test app
 on: { push: { branches: [darshan-layout] } }
 permissions: { contents: write }
@@ -43,3 +43,50 @@ jobs:
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); $BT/aapt2 dump badging out/japa-mala-new-look.apk | grep -E "^package|application-label:" | tee out/details.txt
           cd out && git init -q -b builds-new-look && git add -A && git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Build ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" builds-new-look
+  # The next Play Store update as people will get it: the real Android ID, the unsigned bundle, and every check of phone.mjs with an update from the version of branch builds (1.2.0)
+  store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: git fetch -q --depth 1 origin builds && git show FETCH_HEAD:japa-mala-test.apk > /tmp/old.apk
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: python3 build-www.py
+      - run: npx cap sync android
+      - working-directory: android
+        run: chmod +x gradlew && ./gradlew --no-daemon lintVitalRelease assembleDebug assembleRelease bundleRelease
+      - name: Collect
+        run: |
+          mkdir -p out && cp android/app/build/outputs/apk/debug/app-debug.apk out/japa-mala-test.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab out/japa-mala-unsigned.aab
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/aapt2 dump badging out/japa-mala-test.apk | grep -E "^package|sdkVersion|targetSdk|uses-permission" | tee out/details.txt
+          $BT/zipalign -p -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/rel.apk
+          $BT/apksigner sign --ks android/app/test-only.keystore --ks-pass pass:android --out /tmp/release-check.apk /tmp/rel.apk
+      - name: Allow the virtual phone to run fast
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Test on a virtual phone
+        id: phone
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
+          script: adb install -r out/japa-mala-test.apk && node test/phone.mjs out/japa-mala-test.apk /tmp/release-check.apk /tmp/old.apk
+      - name: Put the files on their own branch
+        run: |
+          cp -r phone-test out/ 2>/dev/null || true
+          cd out && git init -q -b builds-next-store && git add -A && git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "Build ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" builds-next-store
+      - name: Result
+        if: steps.phone.outcome != 'success'
+        run: cat phone-test/result.txt; exit 1

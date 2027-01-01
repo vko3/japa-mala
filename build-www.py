@@ -21,7 +21,7 @@ a = '<script src="hindi.js">'; assert h.count(a) == 1; h = h.replace(a, '<script
 # which build this is, under About, so two copies of the same version can be told apart
 import subprocess
 v = subprocess.run(['git', '-C', here, 'rev-parse', '--short=7', 'HEAD'], capture_output=True, text=True).stdout.strip() or 'local'
-b = '<template id="about-t"><h2>Japa Mala</h2>'; assert h.count(b) == 1; h = h.replace(b, b + f'<p class="sm dim" data-notr>1.2.0, build {v}</p>')
+b = '<template id="about-t"><h2>Japa Mala</h2>'; assert h.count(b) == 1; h = h.replace(b, b + f'<p class="sm dim" data-notr>1.3.0, build {v}</p>')
 open(out + '/index.html', 'w').write(h)
 assert 'https://' not in re.sub(r'http://www\.w3\.org\S*|<a href="https://vko3\.github\.io/japa-mala-app/(privacy|terms)\.html"', '', h), 'the app must not load anything from the internet'
 open(out + '/update.html', 'w').write('<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="margin:0;background:#0d2233;color:#fff;font:18px/1.5 sans-serif;padding:80px 24px"><h1 style="font-size:28px">One quick update is needed</h1><p>Japa Mala uses Android System WebView, and the one on this phone is too old. Open the Play Store, search for Android System WebView, update it, then open Japa Mala again. Your counts are safe.</p>')
