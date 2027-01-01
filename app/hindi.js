@@ -934,6 +934,7 @@ Dashavatar (Buddha) = दशावतार (बुद्ध)
 Dashavatar (Balaram) = दशावतार (बलराम)
 Panchmukhi Hanuman ji = पंचमुखी हनुमान जी
 Bhagwan Ram at Ayodhya = अयोध्या में भगवान राम
+Bhagwan Krishna with the flute = बांसुरी लिए भगवान कृष्ण
 Mahakaal = महाकाल
 Kaal Bhairav ji = काल भैरव जी
 Bhagwan Shiva with Ganga ji = गंगा जी के साथ भगवान शिव
