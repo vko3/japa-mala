@@ -24,8 +24,8 @@ import java.util.Arrays;
 
 /**
  * The microphone for counting by voice. Sound goes straight to the app's own page in pieces of 64 ms, which works out the chants, and is then gone.
- * Nothing is written down and nothing is sent. The web part's own microphone is not used on Android, because Android treats it like a phone call:
- * the 108 bell could then come from the earpiece instead of the car, and it stops when another app is opened.
+ * Nothing is written down and nothing is sent. The web part's own microphone is not used on Android, because it can't be kept open behind another app.
+ * CAMCORDER is the kind of sound the web part's microphone takes, without the phone's own clean-up, so lessons from before still fit.
  *
  * As a service it keeps listening while another app such as Maps is on the screen, with a notification that has a Stop button. That part alone
  * needs Google's approval. To leave it out of a version, remove the two parts marked "listening with another app open" in AndroidManifest.xml. The app
@@ -68,7 +68,7 @@ public class Ear extends Service {
         AudioRecord r;
         try {
             int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-            r = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE * 2));
+            r = new AudioRecord(MediaRecorder.AudioSource.CAMCORDER, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE * 2));
             if (r.getState() != AudioRecord.STATE_INITIALIZED) {
                 r.release();
                 return false;

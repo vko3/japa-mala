@@ -1,12 +1,22 @@
 // Counting by voice as in a car, with real sound: a computer voice chants into the virtual phone's microphone (drive.yml) while Maps is on its screen.
-import { execFile, execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { PKG, OUT, state, sh, adb, wait, log, ok, pic, js, click, text, open, tapText, tap } from './lib.mjs';
-const play = f => new Promise(r => execFile('paplay', ['--device=room', `/tmp/ch/${f}.wav`], () => r())), chant = async (n, l) => { for (const k of l) { await play(n + '-' + k); await wait(450); } };
+/* The emulator takes sound for its microphone, and gives back what it plays, over its own control port. 20 ms at a time, in step with the clock:
+   silence, or the chant that is being played. Both are kept for the video. */
+const need = createRequire(import.meta.url), grpc = need('@grpc/grpc-js'), SDK = process.env.ANDROID_HOME, def = need('@grpc/proto-loader').loadSync(SDK + '/emulator/lib/emulator_controller.proto', { includeDirs: [SDK + '/emulator/lib'], keepCase: true, enums: String });
+const em = new (grpc.loadPackageDefinition(def).android.emulation.control.EmulatorController)('127.0.0.1:8554', grpc.credentials.createInsecure(), { 'grpc.max_receive_message_length': 1 << 26 });
+const FMT = { samplingRate: 16000, channels: 'Mono', format: 'AUD_FMT_S16', mode: 'MODE_REAL_TIME' }; let queue = [], room = null, sent = 0, car = null, T0 = 0; const inj = em.injectAudio(e => e && log('     microphone line: ' + e.message)); inj.on('error', e => log('     microphone line: ' + e.message));
+const began = Date.now(); setInterval(() => { while (sent * 20 < Date.now() - began) { let b = Buffer.alloc(640); const q = queue[0]; if (q) { q.b.copy(b, 0, q.p, q.p + 640); q.p += 640; if (q.p >= q.b.length) { queue.shift(); q.done(); } } sent++; room?.push(b); inj.write({ format: FMT, timestamp: String(Date.now() * 1000), audio: b }); } }, 10);
+const out = em.streamAudio({ samplingRate: 16000, channels: 'Mono', format: 'AUD_FMT_S16' }); let loud = 0; out.on('data', d => { const a = d.audio; let m = 0; for (let i = 0; i + 1 < a.length; i += 2) m = Math.max(m, Math.abs(a.readInt16LE(i))); if (m > 300) loud = Date.now(); if (car) car.push([Date.now() - T0, Buffer.from(a)]); }); out.on('error', e => log('     speaker line: ' + e.message));
+const play = f => new Promise(r => queue.push({ b: readFileSync(`/tmp/ch/${f}.raw`), p: 0, done: r })), chant = async (n, l) => { for (const k of l) { await play(n + '-' + k); await wait(450); } };
 const today = async () => +(await text('#n-today')), now = () => js("document.querySelector('#earnow').innerText.replace(/\\n/g,' | ')"), audio = () => adb('dumpsys audio');
 const players = () => audio().split('\n').filter(l => /AudioPlaybackConfiguration/.test(l) && /state:started/.test(l)), recs = () => (/Recording activity[\s\S]{0,1800}/i.exec(audio()) || [''])[0].split('\n').filter(l => /pack:|source|silenced/i.test(l)).slice(-3).join('\n');
-const teach = async n => { await js("document.querySelector('#vt-b').click()"); await wait(1500); for (let k = 0; k < 4; k++) { await play(n + '-' + k); await wait(350); await js("document.querySelector('#vt-b').click()"); await wait(300); } await wait(900); };
+const teach = async n => { await js("document.querySelector('#vt-b').click()"); await wait(1500); for (let k = 0; k < 4; k++) { await play(n + '-' + k); await wait(350); await js("document.querySelector('#vt-b').click()"); await wait(300); } await wait(900); log('     lesson: ' + await js("(document.querySelector('#vt-m')||document.querySelector('#vl-m')||{}).textContent") + ', level ' + lv.toFixed(0)); };
+let lv = 0; setInterval(async () => { const v = await js("parseFloat(document.querySelector('#vt-l')?.style.width)||0").catch(() => 0); lv = Math.max(lv, v || 0); }, 400).unref();
 try {
-  adb('settings put global hide_error_dialogs 1'); adb('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS'); await wait(15000); log(sh('adb emu avd hostmicon').trim());
+  adb('settings put global hide_error_dialogs 1'); adb('am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS'); await wait(15000); 
   for (const p of ['RECORD_AUDIO', 'POST_NOTIFICATIONS']) adb(`pm grant ${PKG} android.permission.${p}`);
   await open(); await click('.mn'); await wait(300); await click('#sk-s'); await wait(900);
   // what the page's own microphone would do to the sound, for comparison
@@ -14,7 +24,7 @@ try {
   await click('#voice'); await wait(500); await teach('parvati'); pic('v1-taught'); ok('one chant taught through the phone\'s microphone', await js("!!document.querySelector('#vl-go')"), await js("document.querySelector('#vt-m')?.textContent"));
   await click('#vl-add'); await wait(300); await js("document.querySelector('#vt-n').value='Shiva mantra'"); await teach('shivaya'); ok('a second one under it', await js("document.querySelectorAll('#vl-l .it').length") === 2, await js("document.querySelector('#vt-m')?.textContent"));
   await wait(400); pic('v2-two-chants');
-  const rec = spawn('adb', ['shell', 'screenrecord --time-limit 170 --size 720x1600 /sdcard/v.mp4'], { stdio: 'ignore' }), t0 = Date.now(), s1 = spawn('parecord', ['--device=room.monitor', OUT + '/room.wav'], { stdio: 'ignore' }), s2 = spawn('parecord', ['--device=car.monitor', OUT + '/car.wav'], { stdio: 'ignore' }); await wait(2500);
+  const rec = spawn('adb', ['shell', 'screenrecord --time-limit 170 --size 720x1600 /sdcard/v.mp4'], { stdio: 'ignore' }), t0 = Date.now(); room = []; car = []; T0 = Date.now(); await wait(2500);
   await js("document.querySelector('#sx').click()"); await wait(1200); await tap('#voice', 1500); await tap('#vl-go', 2000); ok('listening, and it says which chant', /Chant 1 of 2/.test(await now()), await now()); pic('v3-listening');
   log(recs() + '\n     mode ' + (/mMode[^\n]*|mode\s*=\s*[^\n]*/i.exec(audio()) || [''])[0]);
   await chant('parvati', [4, 5, 6, 7]); await wait(900); ok('4 chants, 4 counted, app on the screen', await today() === 4, await today() + ' ' + await now());
@@ -25,8 +35,8 @@ try {
   // the shade shows it, with a Stop button
   adb('cmd statusbar expand-notifications'); await wait(2000); pic('v5-notification'); const nt = adb('dumpsys notification --noredact'); ok('the notification shows the chant and its count', /Chant 1 of 2 · 10 of 108/.test(nt), (/android\.text=[^\n]*108[^\n]*/.exec(nt) || ['none'])[0]); adb('cmd statusbar collapse'); await wait(1000);
   // the end of the mala: 97 as if chanted, then one real chant rings the bell
-  await js("for(let i=0;i<97;i++)document.querySelector('#tap').click()"); await wait(1500); log('     before the last: ' + await now()); await play('parvati-6'); let bell = []; for (let i = 0; i < 8 && !bell.length; i++) { await wait(250); bell = players(); }
-  ok('the bell rings behind another app, where music plays', bell.some(l => /USAGE_MEDIA|USAGE_UNKNOWN|USAGE_GAME/.test(l)), bell.join(' ') || 'no player'); await wait(3500); ok('108 and on to the next', await today() === 108 && /Chant 2 of 2/.test(await now()), await today() + ' ' + await now());
+  await js("for(let i=0;i<97;i++)document.querySelector('#tap').click()"); await wait(1500); log('     before the last: ' + await now()); await play('parvati-6'); loud = 0; let bell = []; for (let i = 0; i < 8 && !bell.length; i++) { await wait(250); bell = players(); }
+  ok('the bell rings behind another app, where music plays', bell.some(l => /USAGE_MEDIA|USAGE_UNKNOWN|USAGE_GAME/.test(l)), bell.join(' ') || 'no player'); await wait(3500); ok('and is heard', loud > 0); ok('108 and on to the next', await today() === 108 && /Chant 2 of 2/.test(await now()), await today() + ' ' + await now());
   await chant('shivaya', [4, 5, 6, 7, 8]); await wait(900); ok('the next chant counts for itself, and the bell was not counted', await today() === 113 && /5 of 108/.test(await now()), await today() + ' ' + await now());
   // screen off
   adb('input keyevent KEYCODE_SLEEP'); await wait(4000); await chant('shivaya', [9, 10, 11, 4]); await wait(900); ok('the screen is off: still counting', await today() === 117, await today() + ' ' + await now()); adb('input keyevent KEYCODE_WAKEUP'); await wait(700); adb('wm dismiss-keyguard'); await wait(1200);
@@ -35,8 +45,8 @@ try {
   adb(`am start -n ${PKG}/.MainActivity`); await wait(2000); pic('v7-back'); ok('each chant has its own count', await js("(()=>{const d=JSON.parse(localStorage['japa.v1']),o={};for(const s of [d.base,d.delta])for(const k in s)if(k.startsWith('v.'))for(const x in s[k])o[k]=(o[k]||0)+s[k][x];return Object.values(o).sort((a,b)=>b-a).join()})()") === '108,9', await js("JSON.stringify(Object.keys(JSON.parse(localStorage['japa.v1']).base))"));
   // swiped away: nothing may go on listening
   await click('#voice'); await wait(400); await click('#vl-go'); await wait(1500); const tid = (/taskId=(\d+)[^\n]*japasadhana|#(\d+)[^\n]*japasadhana/.exec(adb('dumpsys activity recents')) || []).slice(1).find(Boolean); adb('input keyevent KEYCODE_HOME'); await wait(900); adb(`am stack remove ${tid}`); await wait(2500); ok('swiped away: it stops', !/isForeground=true/.test(adb(`dumpsys activity services ${PKG}`)), tid);
-  sh('adb shell pkill -INT screenrecord'); await wait(3000); s1.kill('SIGINT'); s2.kill('SIGINT'); sh(`adb pull /sdcard/v.mp4 ${OUT}/v.mp4`); await wait(500);
+  sh('adb shell pkill -INT screenrecord'); await wait(3000); const R = Buffer.concat(room), C = Buffer.alloc(R.length); for (const [t, b] of car) { const at = Math.max(0, Math.round(t * 16) * 2 - b.length); b.copy(C, at); } for (const [n, b] of [['room', R], ['car', C]]) { writeFileSync('/tmp/x.raw', b); sh(`ffmpeg -v error -y -f s16le -ar 16000 -ac 1 -i /tmp/x.raw ${OUT}/${n}.wav`); } sh(`adb pull /sdcard/v.mp4 ${OUT}/v.mp4`); await wait(500);
   log('     video ' + sh(`ffmpeg -v error -y -i ${OUT}/v.mp4 -i ${OUT}/room.wav -i ${OUT}/car.wav -filter_complex "[1:a][2:a]amix=inputs=2:normalize=0[a]" -map 0:v -map "[a]" -c:v libx264 -crf 28 -pix_fmt yuv420p -c:a aac -b:a 64k -shortest ${OUT}/demo.mp4`).trim() + sh(`rm -f ${OUT}/v.mp4; ffmpeg -v error -y -i ${OUT}/car.wav -b:a 48k ${OUT}/car.mp3; rm ${OUT}/*.wav; ls -la ${OUT}`));
   const fatal = sh('adb logcat -d').split('\n').filter(l => /FATAL EXCEPTION|Process: com\.japasadhana/.test(l)); ok('no crashes', !fatal.some(l => l.includes(PKG)), fatal.join(' '));
 } catch (e) { state.bad++; log('FAIL stopped: ' + e.message.slice(0, 2000)); pic('error'); }
-(await import('node:fs')).writeFileSync(OUT + '/logcat.txt', sh('adb logcat -d -t 3000 | grep -iE "japa|Ear|chromium|audio" | tail -400')); log(state.bad ? state.bad + ' FAILED' : 'ALL PASSED'); process.exit(state.bad ? 1 : 0);
+writeFileSync(OUT + '/logcat.txt', sh('adb logcat -d -t 3000 | grep -iE "japa|Ear|chromium|audio" | tail -400')); log(state.bad ? state.bad + ' FAILED' : 'ALL PASSED'); process.exit(state.bad ? 1 : 0);
