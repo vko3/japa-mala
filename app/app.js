@@ -906,7 +906,7 @@ function pickLang(v) { setMeta(m => m.set.ui = v); renderAll(); if (tab === 'set
 function renderAll() { setLang(); if (hold && !act().items && act().id !== hold) hold = null; applyWall(); renderName(); renderSettings(); if (tab !== 'settings') draw[tab](); }
 // what the Android layer may use
 const API = { S, T, backup, bkDone, bkSet: v => { bkOn = v; renderSettings(); }, act, live, got, want, malasDone, symOf, wall: () => getComputedStyle(document.documentElement), P, upcomingAll: upcoming, setMeta, today, planned, rdays, daysText, at12, renderNext, renderGuard, askAlarm, askSilent, heard, doneToday, streak, cur, nameOf, city, upcoming, vdate, parTxt, dshort, addDays: P.addDays, renderSettings, msg: t => toast(t), nextRing, back: () => { if (!$('sheet').hidden) closeSheet(); else if (PUJA.on) PUJA.close(); else if (DHYAN.on) DHYAN.back(); else if ($('app').classList.contains('focus')) focus(false); else if ($('app').classList.contains('calm')) calm(false); else if (tab !== 'japa') go('japa'); else return false; return true; } };
-$('about').onclick = () => sheet($('about-t').innerHTML); $('privacy').onclick = () => sheet($('privacy-t').innerHTML);
+$('about').onclick = () => sheet($('about-t').innerHTML); $('respect').onclick = () => sheet($('respect-t').innerHTML); $('privacy').onclick = () => sheet($('privacy-t').innerHTML);
 renderAll(); setTimeout(tick, 30); setInterval(tick, 30000); connect();
 window.claude?.hot?.snapshot?.(() => ({ tab }));
 window.claude?.hot?.ready?.(d => { if (d?.tab && draw[d.tab] && d.tab !== 'japa') go(d.tab); });

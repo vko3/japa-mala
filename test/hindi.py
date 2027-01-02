@@ -63,7 +63,7 @@ with sync_playwright() as p:
     for v in ('japa','panchang','vrat','history','settings'):g.click(f'nav [data-v={v}]');g.wait_for_timeout(150);x+=[v+': '+t for t in js(BACK)]
     ok('no Hindi left behind',not [t for t in x if not re.search('ॐ|भाषा',t) and not (t.startswith('panchang: ') and ' ' not in t[10:])],x)
     miss.update((x,'in the code') for x in static(g))
-NAMES=re.compile(r'Google (Drive|Calendar)?|Chrome|Claude|connectors?|Widgets|Allow|Language|JPG|PNG|Astronomy Engine|Don Cross|MIT License|Mukta|Ek Type|Tiro (Devanagari Hindi|Typeworks)|SIL Open Font License|Capacitor|Ionic|Soundwave Production Kota')
+NAMES=re.compile(r'Google (Drive|Calendar)?|Chrome|Claude|connectors?|Widgets|Allow|Language|JPG|PNG|Astronomy Engine|Don Cross|MIT License|Mukta|Ek Type|Tiro (Devanagari Hindi|Typeworks)|SIL Open Font License|Capacitor|Ionic|Soundwave Production Kota|freesound\.org\S*|OM AUM MANTRA MALE CHANT Bb|CarlosCarty|CC BY 4\.0|creativecommons\.org\S*')
 m={}
 miss={(t,w) for t,w in miss if not (re.search('[\u0900-\u097f]',t) and not re.search('[A-Za-z]',NAMES.sub('',t))) and not t.startswith('Om Asato')} # names stay in English, and so does a mantra in English letters
 for t,w in miss:m.setdefault(t,w)

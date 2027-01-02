@@ -24,6 +24,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-
 #all{z-index:3;background:var(--black);padding-inline:12px}
 #grid{flex:1;width:100%;min-height:0;overflow-y:auto;display:flex;flex-wrap:wrap;justify-content:center;align-content:safe center;gap:3px 0;padding:2px 0 8px}
 #grid button{width:33.3%;padding:6px 2px;background:none;font-size:16px;line-height:1.3;color:var(--soft);display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:16px}
+#grid button:focus-visible{outline-offset:-2px}
 #grid i{width:96px;height:96px;background:url(dhyan/small.webp) 0 0/1344px 96px;opacity:.72}
 #grid [aria-pressed=true]{color:var(--cream);font-weight:600;box-shadow:inset 0 0 0 1px #6b5439}#grid [aria-pressed=true] i{opacity:1}
 #shut{height:48px;padding:0 34px;border-radius:24px;background:var(--key)}

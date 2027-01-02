@@ -8,7 +8,7 @@ const CSS = `
 :host{--t:env(safe-area-inset-top,0px);--l:env(safe-area-inset-bottom,0px);display:block;color-scheme:dark;background:#081420;color:#fdf6e6;font:17px/1.4 Mukta,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
 #stage{position:absolute;inset:var(--t) 0 var(--l);touch-action:none;cursor:pointer;-webkit-touch-callout:none;outline-offset:-4px}
 #stage{--b:0px}@media(min-aspect-ratio:3/5){#stage{--b:74px}}
-#off,#offs,#gmala,#hmala,#mmala{filter:drop-shadow(0 2px 2px #0007)}#stage svg,canvas{position:absolute;inset:0;width:100%;height:calc(100% - var(--b));display:block;overflow:visible}#stage{overflow:clip}#stage #lotaw{position:absolute;left:0;top:0;pointer-events:none}#stage #lotaw svg{position:static;width:100%;height:100%}#lotaw,header,footer{will-change:transform}
+#off,#offs,#gmala,#hmala,#mmala{filter:drop-shadow(0 2px 2px #0007)}#stage svg,canvas{position:absolute;inset:0;width:100%;height:calc(100% - var(--b));display:block;overflow:visible}#stage{overflow:clip}footer,#gods,#snd{transition:opacity .7s,visibility .7s}:host(.auto:not(.peek)) :is(footer,#gods,#snd){opacity:0;visibility:hidden;pointer-events:none}#stage #lotaw{position:absolute;left:0;top:0;pointer-events:none}#stage #lotaw svg{position:static;width:100%;height:100%}#lotaw,header,footer{will-change:transform}#stage #aura{position:absolute;width:0;height:0;pointer-events:none}#aura>*{position:absolute;left:-50vmax;top:-50vmax;width:100vmax;height:100vmax;border-radius:50%;opacity:0}#aura i{background:radial-gradient(closest-side,#fff3c4a6,#ffd7778c 16%,#ffb34761 38%,#ff9a2e24 64%,#ff9a2e00)}#aura b{background:repeating-conic-gradient(#ffe9a800 0deg,#ffe9a866 4deg,#ffe9a800 9deg,#ffe9a800 15deg);-webkit-mask:radial-gradient(closest-side,#0000 12%,#000 26%,#0000 82%);mask:radial-gradient(closest-side,#0000 12%,#000 26%,#0000 82%)}#aura.show{opacity:1}#aura.show i{animation:bloom 9s ease-out both}#aura.show b{animation:rays 12s linear both}@keyframes bloom{0%{opacity:0;transform:scale(.08)}28%{opacity:1;transform:scale(1)}60%{opacity:.8;transform:scale(1.04)}100%{opacity:.34;transform:scale(1)}}@keyframes rays{0%{opacity:0;transform:scale(.3) rotate(0)}26%{opacity:.9}70%{opacity:.55}100%{opacity:0;transform:scale(1.1) rotate(24deg)}}#bless{font:400 clamp(20px,2.9vh,28px)/1.4 'Tiro Devanagari Hindi',serif;color:#fff3cf;text-shadow:0 1px 10px #000;margin:0;padding:0 58px;text-wrap:balance}#bless:not(:empty){animation:dab 2.4s both}
 canvas{pointer-events:none}
 .wall,#shiva,#lotaw,#dhoop,#deep{opacity:0;transition:opacity .9s}.show{opacity:1!important}.wall:not(.show){display:none}.wall.show{animation:dab .9s both}
 .drop{animation:fall .75s cubic-bezier(.3,.1,.5,1) both}.dab{animation:dab .9s both}@keyframes dab{from{opacity:0}}@keyframes fall{from{transform:translateY(-150px) rotate(-40deg);opacity:0}}
@@ -33,11 +33,11 @@ button:hover{background:#ffffff33}button:focus-visible,#stage:focus-visible{outl
 #tray button[aria-pressed=true]{background-color:#ffffff3d;box-shadow:inset 0 0 0 2px #ffe3a0}
 #tray svg{display:block;width:40px;height:40px;margin:0 auto 3px;overflow:visible}
 [hidden]{display:none!important}
-@media(prefers-reduced-motion:reduce){.drop,.fl{animation:none}}
+@media(prefers-reduced-motion:reduce){.drop,.fl,#aura b{animation:none!important}#aura.show i{animation:dab 2s both!important}}
 `, HTML = `<div id="stage" tabindex="0" role="application" aria-label="The puja. Touch to offer what is chosen below. For jal, hold to pour; on a keyboard hold space and move with the arrows.">
-<svg id="back" viewBox="0 0 400 800" aria-hidden="true"></svg><canvas id="cv"></canvas><svg id="front" viewBox="0 0 400 800" aria-hidden="true"></svg><div id="lotaw"></div>
+<svg id="back" viewBox="0 0 400 800" aria-hidden="true"></svg><canvas id="cv"></canvas><svg id="front" viewBox="0 0 400 800" aria-hidden="true"></svg><div id="lotaw"></div><div id="aura" aria-hidden="true"><i></i><b></b></div>
 </div>
-<header><h1 id="h">ॐ नमः शिवाय</h1><p id="msg" aria-live="polite"></p><div id="gods"></div><button id="auto"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path class="f" d="M7 4L20 12L7 20Z"/><path class="o" d="M6 5H10V19H6ZM14 5H18V19H14Z"/></svg><span id="autot">Auto</span></button><button id="shut" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button><button id="snd" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9H8L13 5V19L8 15H4Z" fill="currentColor"/><path class="w" d="M16.500 9Q19 12 16.500 15M19 6.500Q23 12 19 17.500"/><path class="x" d="M17 9.500L22 14.500M22 9.500L17 14.500"/></svg></button></header>
+<header><h1 id="h">ॐ नमः शिवाय</h1><p id="msg" aria-live="polite"></p><p id="bless" aria-live="polite"></p><div id="gods"></div><button id="auto"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path class="f" d="M7 4L20 12L7 20Z"/><path class="o" d="M6 5H10V19H6ZM14 5H18V19H14Z"/></svg><span id="autot">Auto</span></button><button id="shut" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button><button id="snd" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9H8L13 5V19L8 15H4Z" fill="currentColor"/><path class="w" d="M16.500 9Q19 12 16.500 15M19 6.500Q23 12 19 17.500"/><path class="x" d="M17 9.500L22 14.500M22 9.500L17 14.500"/></svg></button></header>
 <footer><div id="tray" hidden></div><div class="row"><button id="again" class="main" hidden>Offer again</button></div></footer>`;
 function build() {
  const $=i=>root.getElementById(i), T_=t=>window.HINDI?HINDI.T(t):t, R=92, TOP=306, DOME=84, cl=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -104,20 +104,24 @@ function build() {
  // sound: the app's temple bell, and soft running water made from noise
  let ac,bell,wg,on=true; const raw=async()=>Uint8Array.from(atob(window.BELL),c=>c.charCodeAt(0)).buffer;
  const wake=async()=>{try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();const n=ac.sampleRate*2,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let p=0;for(let i=0;i<n;i++){p=p*.6+(Math.random()*2-1)*.4;d[i]=p*(.7+.3*Math.sin(i/n*Math.PI*46))}const s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=b;s.loop=true;f.type='bandpass';f.frequency.value=1100;f.Q.value=.6;wg=ac.createGain();wg.gain.value=0;s.connect(f).connect(wg).connect(ac.destination);s.start();const a=await raw();if(a)bell=await ac.decodeAudioData(a)}if(open&&ac.state!='running')await ac.resume()}catch(e){}};
+ // a real tambura and a soft Om (tools/tanpura.py), far quieter than the bell, from the opening until the puja is complete
+ let hg,want=false;const HUM=.5,level=()=>{if(hg)hg.gain.setTargetAtTime(want&&on?HUM:0,ac.currentTime,want&&on?1.4:1.8)};
+ const hum=async v=>{want=v;if(v&&on&&!hg){await wake();try{const a=await ac.decodeAudioData(await(await fetch('puja/tanpura.mp3')).arrayBuffer());if(!hg){hg=ac.createGain();hg.gain.value=0;const s=ac.createBufferSource();s.buffer=a;s.loop=true;s.loopStart=.5;s.loopEnd=48.5;s.connect(hg).connect(ac.destination);s.start(0,.5)}}catch(e){}}level()};
+ const STILL=matchMedia('(prefers-reduced-motion:reduce)').matches;
  const ring=async()=>{await wake();if(!on||!bell)return;const s=ac.createBufferSource();s.buffer=bell;s.connect(ac.destination);s.start()};
- $('snd').onclick=e=>{on=!on;e.currentTarget.setAttribute('aria-pressed',on)};
+ $('snd').onclick=e=>{on=!on;e.currentTarget.setAttribute('aria-pressed',on);hum(want)};
 
  // water: every thread of it runs down its own line of the stone, from the crown to the basin
  const N=36,K=26,lines=Array.from({length:N},(_,i)=>{const a=(-82+164*i/(N-1))*Math.PI/180,u=Math.sin(a),p=[];for(let k=0;k<K;k++){const phi=Math.min(1,k/14)*Math.PI/2,end=514+10*Math.cos(a);let y=TOP+2+DOME*(1-Math.cos(phi));if(k>14)y+=(end-y)*(k-14)/(K-1-14);p.push([200+(R-2)*u*Math.sin(phi)+Math.sin(k*.8+i*2.1)*1.3*Math.cos(a),y])}return{u,c:Math.cos(a),p,w:new Float32Array(K)}});
  const M=18,S={w:new Float32Array(M),x:new Float32Array(M).fill(200)},F=new Float32Array(20);
  const flow=(w,d)=>{for(let k=w.length-1;k>=0;k--){const s=k-d,j=Math.floor(s);w[k]=s<0?(k?w[0]:w[0]):w[j]+((w[j+1]??w[j])-w[j])*(s-j)}};
  const puff=document.createElement("canvas");puff.width=puff.height=64;{const g=puff.getContext("2d"),q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,"rgba(240,236,244,1)");q.addColorStop(.5,"rgba(240,236,244,.4)");q.addColorStop(1,"rgba(240,236,244,0)");g.fillStyle=q;g.fillRect(0,0,64,64)}
- let god='shiva',auto=false,phase='setup',cur=0,done=[],down=false,px=212,py=190,lx=212,ly=190,tilt=0,given=0,pool=0,drops=[],rings=[],smoke=[],last=0,T=0,timers=[];
+ let god='shiva',auto=false,phase='setup',cur=0,done=[],down=false,px=212,py=190,lx=212,ly=190,tilt=0,given=0,pool=0,drops=[],rings=[],smoke=[],petals=[],rain=0,last=0,T=0,timers=[];
  const later=(f,ms)=>timers.push(setTimeout(f,ms)),say=t=>$('msg').textContent=T_(t),show=(i,v)=>$(i).classList.toggle('show',v),G=()=>GODS[god],item=()=>phase=='puja'?G().items[cur]:null;
  $('gods').innerHTML=Object.entries(GODS).map(([k,g])=>`<button data-g="${k}">${T_(g.n)}</button>`).join('');
  $('gods').onclick=e=>{const b=e.target.closest('button');if(b){setAuto(false);setup(b.dataset.g)}};
  function scene(){if(PIC[god]){$(god).innerHTML=PIC[god];delete PIC[god]}for(const g in GODS)show(g,g==god);$('far').style.display=god=='shiva'?'':'none';$('h').textContent=G().h;$('h').classList.toggle('long',G().h.length>20);host.style.background={shiva:'#081420',vishnu:'#0a0f2a',maa:'#0e0c18',ganesh:'#0a1a1c',hanuman:'#1c0f08'}[god]}
- function setup(g){timers.forEach(clearTimeout);timers=[];god=g;phase='puja';given=0;down=false;done=G().items.map(()=>0);scene();$('off').innerHTML=$('offs').innerHTML='';for(const i of['gmala','hmala','mmala'])if($(i))$(i).innerHTML='';if($('hsin'))$('hsin').innerHTML='';spots=[...SPOT];for(const i of['dhoop','deep','lotaw'])show(i,false);$('tray').hidden=false;$('again').hidden=true;px=212;py=190;
+ function setup(g){timers.forEach(clearTimeout);timers=[];god=g;phase='puja';given=0;petals=[];$('bless').textContent='';show('aura',false);size();hum(true);down=false;done=G().items.map(()=>0);scene();$('off').innerHTML=$('offs').innerHTML='';for(const i of['gmala','hmala','mmala'])if($(i))$(i).innerHTML='';if($('hsin'))$('hsin').innerHTML='';spots=[...SPOT];for(const i of['dhoop','deep','lotaw'])show(i,false);$('tray').hidden=false;$('again').hidden=true;px=212;py=190;
   $('gods').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g==g));
   $('tray').innerHTML=G().items.map((t,i)=>`<button data-i="${i}"><svg viewBox="-28 -32 56 56" aria-hidden="true"><g transform="scale(${['give','pile','mala','sind'].includes(t.k)?.78:1})${t.k=='give'&&t.s!=bilva?' translate(0 2)':''}${t.s==bilva?' translate(0 12)':''}">${t.s}</g></svg>${T_(t.n)}</button>`).join('');$('tray').classList.toggle('many',G().items.length>6);pick(0);if(G().sub){say(G().sub);later(()=>{if(cur==0&&item())line(item())},3600)}}
  const line=t=>say(auto?'Offering '+t.n:t.say);
@@ -136,25 +140,28 @@ function build() {
   else{x=cl(x,104,296);y=(662)+Math.random()*26-Math.abs(x-200)*.05}
   $(god=='shiva'?'offs':'off').insertAdjacentHTML('beforeend',`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="drop"><g transform="rotate(${a.toFixed(0)}) scale(${z})">${t.s}</g></g></g>`)}
   done[cur]=Math.min(1,done[cur]+1/t.of+1e-6);done[cur]>=1?next():tray()}
- function finish(){setAuto(false);phase='done';cur=-1;tray();show('lotaw',false);later(()=>{ring();say((god=='shiva'?'Abhishek':'Puja')+' complete. '+G().end);$('tray').hidden=true;$('again').hidden=false},1100)}
+ function finish(){setAuto(false);phase='done';cur=-1;tray();show('lotaw',false);later(()=>{ring();say((god=='shiva'?'Abhishek':'Puja')+' complete. '+G().end);$('tray').hidden=true;$('again').hidden=false;show('aura',true);rain=6;hum(false);later(()=>{$('msg').textContent='';$('bless').textContent=T_('May your prayer be accepted')},3200)},1100)}
  $('again').onclick=()=>setup(god);
  // auto: every step is offered by itself, in order. A touch hands it back to the person
  let at1=-1,wait1=0;
- const setAuto=v=>{auto=v;at1=-1;if(!v)down=false;$('auto').classList.toggle('on',v);if(item())line(item());$('autot').textContent=T_(v?'Pause':'Auto');$('auto').setAttribute('aria-label',T_(v?'Pause the automatic puja':'Do the whole puja automatically, step by step'))};
+ const setAuto=v=>{auto=v;at1=-1;if(!v)down=false;$('auto').classList.toggle('on',v);host.classList.toggle('auto',v);host.classList.remove('peek');if(item())line(item());$('autot').textContent=T_(v?'Pause':'Auto');$('auto').setAttribute('aria-label',T_(v?'Pause the automatic puja':'Do the whole puja automatically, step by step'))};
  $('auto').onclick=()=>{wake();if(auto)return setAuto(false);if(phase=='done')setup(god);setAuto(true)};
  function autoStep(dt){const t=item();if(!t)return;if(t.k=='jal'){down=true;px=200+40*Math.sin(T*1.1);py=190;return}
   if(at1!=cur){at1=cur;wait1=1.2}if((wait1-=dt)>0)return;wait1=.75;
   const leaf=god=='shiva'&&t.s==bilva,n=Math.round(done[cur]*(t.of||1));offer(200+[-1,1,0,-.55,.55,-.28,.28][n%7]*(leaf?46:god=='shiva'?128:84),leaf?340:640)}
  setAuto(false);
 
+ const HEART={shiva:[222,215],vishnu:[200,235],maa:[205,225],ganesh:[200,240],hanuman:[200,225]}; // where the light begins at the end
  const st=$('stage'),cv=$('cv'),c=cv.getContext('2d');let sc=1,ox=0,oy=0,dpr=1;
- const size=()=>{const w=cv.clientWidth,h=cv.clientHeight;dpr=Math.min(1.5,devicePixelRatio||1);cv.width=w*dpr;cv.height=h*dpr;sc=Math.min(w/400,h/800);ox=(w-400*sc)/2;oy=(h-800*sc)/2;const k=sc*.604,s=$('lotaw').style;s.width=180*k+'px';s.height=150*k+'px';s.transformOrigin=50*k+'px '+30*k+'px'};
+ const size=()=>{const w=cv.clientWidth,h=cv.clientHeight;dpr=Math.min(1.5,devicePixelRatio||1);cv.width=w*dpr;cv.height=h*dpr;sc=Math.min(w/400,h/800);ox=(w-400*sc)/2;oy=(h-800*sc)/2;const k=sc*.604,s=$('lotaw').style;s.width=180*k+'px';s.height=150*k+'px';s.transformOrigin=50*k+'px '+30*k+'px';const[ax,ay]=HEART[god],q=$('aura').style;q.left=ox+ax*sc+'px';q.top=oy+ay*sc+'px'};
  const ro=new ResizeObserver(size);ro.observe(st);size();
  const pos=e=>{const b=st.getBoundingClientRect();const x=(e.clientX-b.left-ox)/sc,y=(e.clientY-b.top-oy)/sc;return god=='shiva'?[(x-79.2)/.604,(y-281.3)/.604]:[x,y]},aim=e=>{const[x,y]=pos(e);px=cl(x,70,330);py=cl(y,150,232)};
- st.onpointerdown=e=>{wake();if(auto)setAuto(false);const t=item();if(!t)return;if(t.k=='jal'){aim(e);down=true;st.setPointerCapture(e.pointerId)}else offer(...pos(e))};
+ // on Auto the offerings are hidden, so that nothing stands before the deity. A touch shows them for a moment, and the puja goes on
+ let peekT;const peek=()=>{host.classList.add('peek');clearTimeout(peekT);peekT=setTimeout(()=>host.classList.remove('peek'),4000)};
+ st.onpointerdown=e=>{wake();if(auto)return peek();const t=item();if(!t)return;if(t.k=='jal'){aim(e);down=true;st.setPointerCapture(e.pointerId)}else offer(...pos(e))};
  st.onpointermove=e=>{if(item()?.k=='jal'&&(down||e.pointerType=='mouse'))aim(e)};
  st.onpointerup=st.onpointercancel=()=>{if(phase=='puja')down=false};st.oncontextmenu=e=>e.preventDefault();
- st.onkeydown=e=>{const t=item();if(!t)return;if(auto&&e.key!='Tab')setAuto(false);if(e.key==' '||e.key=='Enter'){e.preventDefault();wake();if(t.k=='jal')down=true;else if(!e.repeat)offer(px,god=='shiva'&&t.s==bilva?340:640)}if(e.key=='ArrowLeft')px=cl(px-12,70,330);if(e.key=='ArrowRight')px=cl(px+12,70,330)};
+ st.onkeydown=e=>{const t=item();if(!t)return;if(auto)return peek();if(e.key==' '||e.key=='Enter'){e.preventDefault();wake();if(t.k=='jal')down=true;else if(!e.repeat)offer(px,god=='shiva'&&t.s==bilva?340:640)}if(e.key=='ArrowLeft')px=cl(px-12,70,330);if(e.key=='ArrowRight')px=cl(px+12,70,330)};
  st.onkeyup=e=>{if((e.key==' '||e.key=='Enter')&&phase=='puja')down=false};addEventListener('blur',()=>{if(phase=='puja')down=false});
 
  function step(dt){T+=dt;if(auto)autoStep(dt);const e=1-Math.exp(-dt*11),jal=item()?.k=='jal';lx+=(px-lx)*e;ly+=(py-ly)*e;
@@ -176,7 +183,10 @@ function build() {
   for(const p of powder){p.vy+=110*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt}powder=powder.filter(p=>p.l>0);
   if($('dhoop').classList.contains('show')&&Math.random()<dt*34)smoke.push({x:346+[-11,0,11][Math.floor(Math.random()*3)],y:650,a:0,s:Math.random()*6});
   for(const p of smoke){p.a+=dt;p.y-=dt*46;p.x+=Math.sin(T*.9+p.s*.35+p.y*.022)*dt*13}smoke=smoke.filter(p=>p.a<5);
-  if(wg)wg.gain.setTargetAtTime(on?Math.min(.3,q*.2+pool*.12):0,ac.currentTime,.12)}
+  // flowers from heaven when the puja is complete
+ if(rain>0&&phase=='done'){rain-=dt;if(!STILL&&Math.random()<dt*9)petals.push({x:Math.random()*480-40,y:-60-oy/sc,s:5+Math.random()*5,r:Math.random()*6,v:55+Math.random()*40,p:Math.random()*6,c:['#ff9db8','#ffd257','#fff3e0','#ffb02e'][Math.floor(Math.random()*4)],l:1})}
+ for(const p of petals){p.y+=p.v*dt;p.x+=Math.sin(T*1.1+p.p)*22*dt;p.r+=Math.cos(T*.9+p.p)*1.4*dt;if(p.y>560)p.l-=dt*.9}petals=petals.filter(p=>p.l>0);
+ if(wg)wg.gain.setTargetAtTime(on?Math.min(.3,q*.2+pool*.12):0,ac.currentTime,.12)}
  const hit=x=>{const d=Math.abs(x-200)/R;return d<1?TOP+4+DOME*(1-Math.sqrt(1-d*d)):Math.abs(x-200)<186?528:700};
  function draw(){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);const Z=god=='shiva'?.604:1,z1=Z<1;c.setTransform(sc*dpr*Z,0,0,sc*dpr*Z,(ox+(z1?79.2:0)*sc)*dpr,(oy+(z1?281.3:0)*sc)*dpr);c.lineCap='round';
   for(const r of rings){c.strokeStyle=`rgba(216,242,255,${(r.l*.5).toFixed(2)})`;c.lineWidth=1.3;c.beginPath();c.ellipse(r.x,r.y,r.r,r.r*.17,0,0,7);c.stroke()}
@@ -190,7 +200,8 @@ function build() {
    c.strokeStyle=`rgba(150,212,242,${(w*.85).toFixed(3)})`;c.lineWidth=r*1.7;c.lineCap='butt';c.beginPath();c.moveTo(S.x[k-1],f(k-1)-.4);c.lineTo(S.x[k],f(k)+.4);c.stroke();c.strokeStyle=`rgba(255,255,255,${(w*.85).toFixed(3)})`;c.lineWidth=r*.45;c.beginPath();c.moveTo(S.x[k-1]-r*.25,f(k-1));c.lineTo(S.x[k]-r*.25,f(k));c.stroke()}
   for(const p of drops){c.fillStyle=`rgba(232,248,255,${Math.min(1,p.l*2.6).toFixed(2)})`;c.beginPath();c.arc(p.x,p.y,1.7,0,7);c.fill()}
   c.setTransform(sc*dpr,0,0,sc*dpr,ox*dpr,oy*dpr);for(const p of powder){c.fillStyle=`rgba(255,106,36,${Math.min(.85,p.l).toFixed(2)})`;c.beginPath();c.arc(p.x,p.y,1.5,0,7);c.fill()}
-  for(const p of smoke){const k=p.a/5;const r=4+k*20;c.globalAlpha=.2*Math.min(1,p.a*3)*(1-k);c.drawImage(puff,p.x-r,p.y-r,r*2,r*2)}c.globalAlpha=1;
+  for(const p of petals){c.save();c.globalAlpha=Math.min(.92,p.l);c.translate(p.x,p.y);c.rotate(p.r);c.scale(1,.45+.5*Math.abs(Math.sin(T*1.3+p.p)));c.fillStyle=p.c;c.beginPath();c.moveTo(0,-p.s);c.bezierCurveTo(p.s*.9,-p.s*.5,p.s*.7,p.s*.8,0,p.s);c.bezierCurveTo(-p.s*.7,p.s*.8,-p.s*.9,-p.s*.5,0,-p.s);c.fill();c.restore()}
+ for(const p of smoke){const k=p.a/5;const r=4+k*20;c.globalAlpha=.2*Math.min(1,p.a*3)*(1-k);c.drawImage(puff,p.x-r,p.y-r,r*2,r*2)}c.globalAlpha=1;
   const k=sc*.604;$('lotaw').style.transform=`translate(${(ox+79.2*sc+(lx-50)*k).toFixed(1)}px,${(oy+281.3*sc+(ly-30)*k).toFixed(1)}px) rotate(${tilt.toFixed(1)}deg)`}
  const loop=t=>{if(!open)return;let dt=Math.min(.24,(t-last)/1000||0);last=t;for(;dt>0;dt-=.04)step(Math.min(.04,dt));draw();requestAnimationFrame(loop)}; // a slow phone pours just as fast
  // opened and closed by the app. It counts nothing and saves nothing
@@ -198,12 +209,12 @@ function build() {
  document.addEventListener('visibilitychange',()=>{if(!open)return;if(document.hidden){down=false;ac?.suspend()}else{wake();hold()}});
  $('shut').onclick=()=>shut();
  function start(sound){open=true;host.hidden=false;host.parentNode.classList.add('inpuja');on=sound;$('snd').setAttribute('aria-pressed',on);for(const e of root.querySelectorAll('[aria-label]')){const q=e._en||=e.getAttribute('aria-label');e.setAttribute('aria-label',T_(q))}$('again').textContent=T_('Offer again');$('gods').querySelectorAll('button').forEach(b=>b.textContent=T_(GODS[b.dataset.g].n));setAuto(false);setup('shiva');size();last=performance.now();requestAnimationFrame(loop);hold();$('shut').focus({preventScroll:true})}
- function shut(){if(!open)return;open=false;host.hidden=true;host.parentNode.classList.remove('inpuja');timers.forEach(clearTimeout);timers=[];drops=[];rings=[];smoke=[];powder=[];if(wg)wg.gain.value=0;ac?.suspend();try{lock?.release()}catch(e){}lock=null;over?.()}
- return{start,shut};
+ function shut(){if(!open)return;open=false;host.hidden=true;host.parentNode.classList.remove('inpuja');timers.forEach(clearTimeout);timers=[];drops=[];rings=[];smoke=[];powder=[];petals=[];rain=0;if(wg)wg.gain.value=0;if(hg){hg.gain.cancelScheduledValues(0);hg.gain.value=0}want=false;ac?.suspend();try{lock?.release()}catch(e){}lock=null;over?.()}
+ return{start,shut,level:()=>hg?hg.gain.value:0};
 }
 window.PUJA = {
   get on() { return open; },
   open(el, sound, closed) { host = el; over = closed; if (!root) { root = host.attachShadow({ mode: 'open' }); root.innerHTML = '<style>' + CSS + '</style>' + HTML; page = build(); } page.start(sound); },
-  close() { page?.shut(); }
+  close() { page?.shut(); }, get level() { return page?.level() || 0; }
 };
 })();

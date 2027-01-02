@@ -34,6 +34,15 @@ with sync_playwright() as p:
   g.keyboard.press(' ');g.keyboard.press('Enter');g.keyboard.press('Escape');ok('Escape closes',g.evaluate("!PUJA.on&&document.querySelector('#puja').hidden&&document.activeElement.id=='pujab'"))
   g.wait_for_timeout(300);ok('nothing counted or saved',was==state(),state()[:300])
   opn(g);ok('opens again from the start',g.evaluate(R+".querySelector('#tray button').style.getPropertyValue('--p')=='0%'"));g.evaluate('N.back()');ok('Android back closes the page, not the app',g.evaluate('!PUJA.on&&N.min==0'))
+  # Auto: the offerings hide, a touch shows them for a moment while the puja goes on; then light and a blessing. The sound: soft, far under the bell, and off with the switch
+  hid=lambda:g.evaluate("getComputedStyle("+R+".querySelector('footer')).visibility")=='hidden'
+  lev=lambda:g.evaluate("window._hum?_hum.gain.value:-1")
+  g.evaluate("PUJA.close()");g.reload();g.wait_for_timeout(700);g.evaluate("(()=>{const P=AudioNode.prototype,c=P.connect;P.connect=function(n,...a){if(this instanceof AudioBufferSourceNode&&this.loop&&this.buffer.duration>40)window._hum=n;return c.call(this,n,...a)}})()")
+  opn(g);g.wait_for_timeout(6000);on=g.evaluate(R+".getElementById('snd').getAttribute('aria-pressed')=='true'");ok('tambura plays softly',(.3<lev()<=.5) if on else lev()<=0,lev())
+  if not on:g.click('#snd');g.wait_for_timeout(6000);ok('tambura starts with the switch',.3<lev()<=.5,lev())
+  g.click('#snd');g.wait_for_timeout(7000);ok('sound switch quiets it',lev()<.03,lev());g.click('#snd')
+  g.click('#auto');g.wait_for_timeout(1500);ok('Auto hides the offerings',hid());out and g.screenshot(path=f'{out}/puja-auto.png');g.mouse.click(180,360);g.wait_for_timeout(900);ok('a touch brings them back and Auto goes on',not hid() and g.evaluate(R+".getElementById('auto').classList.contains('on')"));out and g.screenshot(path=f'{out}/puja-peek.png');g.wait_for_timeout(4200);ok('they hide again',hid())
+  g.wait_for_function(R+".getElementById('bless').textContent!=''",timeout=70000);ok('blessing',g.evaluate(R+".getElementById('bless').textContent")=='May your prayer be accepted' and not hid());g.wait_for_timeout(300);out and g.screenshot(path=f'{out}/puja-bless.png');g.wait_for_timeout(7000);ok('the sound ends with the puja',lev()<.03,lev());out and g.screenshot(path=f'{out}/puja-after.png');g.click('#puja #again');g.wait_for_timeout(900);ok('a new puja begins without the light',g.evaluate(R+".getElementById('bless').textContent")=='');g.click('#puja #shut')
   opn(g);g.click('#auto');g.wait_for_function("!"+R+".getElementById('again').hidden",timeout=70000);ok('Auto does every step',True);g.click('#shut');ok('Close',g.evaluate('!PUJA.on'))
   n0=g.evaluate("document.querySelector('#cnt')?.textContent");g.click('#tap');g.wait_for_timeout(200);ok('the mala counts afterwards',g.evaluate("document.querySelector('#cnt')?.textContent")!=n0 if n0 else True);ok('no errors',not g.errs,g.errs);g.context.close()
   for w,h in [(320,568),(1200,750),(800,1280)]:
