@@ -1,0 +1,35 @@
+14 mantras offered
+PASS shivaji 0 to 4 108 beads, picture there
+PASS shivlingji 4 to 8 108 beads, picture there
+PASS mahakaalji 8 to 12 108 beads, picture there
+PASS bhairavji 12 to 16 108 beads, picture there
+PASS vishnuji 16 to 20 108 beads, picture there
+PASS adishakti 20 to 24 108 beads, picture there
+PASS ganeshji 24 to 28 108 beads, picture there
+PASS shivparvati 28 to 32 108 beads, picture there
+PASS dashavatarji 32 to 36 108 beads, picture there
+PASS dashavatarbal 36 to 40 108 beads, picture there
+PASS panchmukhiji 40 to 44 108 beads, picture there
+PASS ramji 44 to 48 108 beads, picture there
+PASS krishnaji 48 to 52 108 beads, picture there
+PASS lakshmiji 52 to 56 108 beads, picture there
+PASS saraswatiji 56 to 60 108 beads, picture there
+PASS radhaji 60 to 64 108 beads, picture there
+PASS ardhanari 64 to 68 108 beads, picture there
+PASS ashtalakshmi 68 to 72 108 beads, picture there
+PASS ramdarbar 72 to 76 108 beads, picture there
+PASS radhakrishna 76 to 80 108 beads, picture there
+PASS lakshminarayan 80 to 84 108 beads, picture there
+PASS venkateshwara 84 to 88 108 beads, picture there
+PASS kalima 88 to 92 108 beads, picture there
+PASS hanumanji 92 to 96 108 beads, picture there
+PASS hanumanvan 96 to 100 108 beads, picture there
+PASS kailash 100 to 104 108 beads, picture there
+PASS kashi 104 to 108 108 beads, picture there
+PASS tirupati 0 to 4 108 beads, picture there
+still open
+01-02 10:35:30.775  2294  2294 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 10:35:30.805  2294  2294 I AndroidRuntime: Using default boot image
+01-02 10:35:30.806  2294  2294 I AndroidRuntime: Leaving lock profiling enabled
+01-02 10:35:31.062  2294  2294 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+01-02 10:35:31.300  2294  2294 I AndroidRuntime: VM exiting with result code 0.
