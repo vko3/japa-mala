@@ -7,3 +7,4 @@ android/keystore.properties
 axe/
 !android/app/test-only.keystore
 preview-out/
+__pycache__/
