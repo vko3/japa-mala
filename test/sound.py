@@ -1,6 +1,7 @@
 # What each sound and vibration choice does with a bead and at 108. Run after build-www.py.
 import os,threading,http.server,functools
 from playwright.sync_api import sync_playwright
+import flat
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 class H(http.server.SimpleHTTPRequestHandler):
   def log_message(self,*a):pass

@@ -2,6 +2,7 @@
 # python3 test/placement.py a|b|c|d|e (two shapes each), after python3 build-www.py. Prints only problems, and FAIL if there are any
 import os,sys,threading,http.server,functools
 from playwright.sync_api import sync_playwright
+import flat
 class H(http.server.SimpleHTTPRequestHandler):
   def log_message(self,*a):pass
 s=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../www')));threading.Thread(target=s.serve_forever,daemon=True).start()

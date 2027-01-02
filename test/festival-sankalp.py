@@ -1,6 +1,7 @@
 # The invitation on the panchang page: which festival, taking the sankalp, progress, the day itself, putting it away. PNG=1 saves pictures
 import http.server,threading,functools,os,sys
 from playwright.sync_api import sync_playwright
+import flat
 os.chdir(os.path.dirname(os.path.abspath(__file__))+'/..');M=open('test/mock.js').read();bad=0
 def ok(n,c,x=''):
   global bad;bad+=not c;print('PASS' if c else 'FAIL',n,'' if c else x)

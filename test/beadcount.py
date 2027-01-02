@@ -1,6 +1,7 @@
 # Chants past a whole mala with 108 beads, in the new layout and on a temple: the beads and the number always agree. After build-www.py
 import os,sys,threading,http.server,functools
 from playwright.sync_api import sync_playwright
+import flat
 class H(http.server.SimpleHTTPRequestHandler):
   def log_message(self,*a):pass
 D=os.path.dirname(os.path.abspath(__file__));s=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=D+'/../www'));threading.Thread(target=s.serve_forever,daemon=True).start()

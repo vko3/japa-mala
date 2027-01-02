@@ -1,6 +1,7 @@
 # Opens every screen in Hindi and lists text that is still in English. CHROME=/path/to/chrome python3 test/hindi.py  (after build-www.py)
 import re,threading,http.server,functools,os,sys,json
 from playwright.sync_api import sync_playwright
+import flat
 class H(http.server.SimpleHTTPRequestHandler):
   def log_message(self,*a):pass
 s=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory='www'));threading.Thread(target=s.serve_forever,daemon=True).start();U=f'http://127.0.0.1:{s.server_port}/index.html'
@@ -57,7 +58,7 @@ with sync_playwright() as p:
       miss.update((x,'notification') for x in js("Object.values(N.sched).flatMap(x=>[x.title,x.body]).filter(x=>/[A-Za-z]{2}/.test(x))"));miss.update((x,'widget') for x in js("(()=>{const w=JSON.parse(N.widget);return [w.name,w.goal,w.goal0,...Object.values(w.tithi),...w.days.flatMap(d=>[d.text,d.today])].filter(x=>/[A-Za-z]{2}/.test(x))})()"))
     else:
       for i in ('rday','rics'):g.click('#'+i);g.wait_for_timeout(300);look(i)
-    g.click('nav [data-v=japa]');g.wait_for_timeout(50);g.click('#mset');g.click('#sbox [data-m] >> nth=0');g.click('#mset');look('other lists');g.click('#sx');g.click('#voice');look('voice');g.query_selector('#sbox [data-i="0"]') and g.click('#sbox [data-i="0"]');look('teach');g.click('#vt-b');g.wait_for_timeout(300);look('no mic');g.click('#sx')
+    g.click('nav [data-v=japa]');g.wait_for_timeout(50);g.click('#mset');g.click('#sbox [data-m] >> nth=0');g.click('#mset');look('other lists');g.click('#sx');g.click('#voice');look('voice');js("document.querySelector('#sheet').hidden||1");g.query_selector('#sbox [data-i="0"]') and g.click('#sbox [data-i="0"]');look('teach');g.click('#vt-b');g.wait_for_timeout(300);look('no mic');g.click('#sx')
     # walls in every group, then back to English
     g.click('nav [data-v=settings]');g.select_option('#ui','en');g.wait_for_timeout(150);d=js("[...document.querySelectorAll('nav button')].map(b=>b.textContent.trim()).join()");ok('back to English',d=='Japa,Panchang,Vrat,History,Settings',d);x=[]
     for v in ('japa','panchang','vrat','history','settings'):g.click(f'nav [data-v={v}]');g.wait_for_timeout(150);x+=[v+': '+t for t in js(BACK)]

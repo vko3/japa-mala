@@ -1,5 +1,6 @@
 import threading,http.server,functools,json
 from playwright.sync_api import sync_playwright
+import flat
 class H(http.server.SimpleHTTPRequestHandler):
   def log_message(self,*a):pass
 s=http.server.ThreadingHTTPServer(('127.0.0.1',8150),functools.partial(H,directory='www'));threading.Thread(target=s.serve_forever,daemon=True).start()

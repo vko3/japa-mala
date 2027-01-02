@@ -1,6 +1,7 @@
 # The owner's checklist of 2 Jan 2027: one mala is 108, fast taps, undo, closing in the middle, switching, midnight, totals, three phone sizes, and a count that can be read on the gold symbol. After build-www.py
 import os,sys,time,threading,http.server,functools
 from playwright.sync_api import sync_playwright
+import flat
 class H(http.server.SimpleHTTPRequestHandler):
   def log_message(self,*a):pass
 D=os.path.dirname(os.path.abspath(__file__));s=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=D+'/../www'));threading.Thread(target=s.serve_forever,daemon=True).start()

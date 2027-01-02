@@ -1,6 +1,7 @@
 # A reminder the phone is late with: opening the app must not throw it away, and Settings says what happened. Run after build-www.py.
 import os,threading,http.server,functools
 from playwright.sync_api import sync_playwright
+import flat
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 class H(http.server.SimpleHTTPRequestHandler):
   def log_message(self,*a):pass

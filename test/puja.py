@@ -2,6 +2,7 @@
 # python3 test/puja.py [folder for pictures], after python3 build-www.py. Prints FAIL if anything is wrong
 import os,sys,threading,http.server,functools
 from playwright.sync_api import sync_playwright
+import flat
 D=os.path.dirname(os.path.abspath(__file__))
 class H(http.server.SimpleHTTPRequestHandler):
   def log_message(self,*a):pass

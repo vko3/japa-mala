@@ -181,7 +181,7 @@ addEventListener('pointerup', e => { if (press?.id !== e.pointerId) return; cons
 addEventListener('pointercancel', e => { if (press?.id === e.pointerId) press = null; }); addEventListener('blur', () => { press = null; });
 $('tap').addEventListener('click', e => { if (!e.detail) count(); }); // screen readers press without a finger position
 $('tap').addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('keydown', e => { if (e.key === 'Tab') calm(false); if (e.key === 'Escape') { if (!$('sheet').hidden) closeSheet(); else if (PUJA.on) PUJA.close(); else if (DHYAN.on) DHYAN.back(); } if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && (e.target === $('tap') || e.target === document.body) && tab === 'japa' && $('sheet').hidden && $('diya').hidden && !PUJA.on) { e.preventDefault(); count(); } });
+addEventListener('keydown', e => { if (e.key === 'Tab') calm(false); if (e.key === 'Escape') { if (!$('sheet').hidden) closeSheet(); else if (PUJA.on) PUJA.close(); else if (DHYAN.on) DHYAN.back(); else if (tab === 'settings' && grp) openGrp(null); } if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && (e.target === $('tap') || e.target === document.body) && tab === 'japa' && $('sheet').hidden && $('diya').hidden && !PUJA.on) { e.preventDefault(); count(); } });
 $('undo').onclick = () => { unhold(); const m = cur(), l = ids(m); let i; while (trail.length && !i) { const x = trail.pop(); if (l.includes(x) && get(x, today())) i = x; } i ||= get(act(m).id, today()) ? act(m).id : l.findLast(x => get(x, today())); if (i) add(i, today(), -1); if (m.items) { chosen = null; renderName(); } renderCount(); };
 /* reset: every choice can be undone from the message that follows */
 function undoable(text, f) {
@@ -476,6 +476,7 @@ function editMantra(m) {
   const ey = wireSym('em-y', SYMBOLS.list[m?.sym] ? m.sym : '', () => [$('em-n').value, $('em-w').value + ' ' + $('em-e').value]); $('em-n').oninput = $('em-w').oninput = $('em-e').oninput = ey.mark;
   const num = wireLife('em', m);
   $('em-s').onclick = () => { const name = $('em-n').value.trim(); if (!name) { $('em-n').focus(); return; } const v = { name, sym: ey.get(), text: $('em-w').value.trim(), ...(e => e.length > 44 || /\n/.test(e) ? { we: e, en: LIB[name]?.en || e.replace(/\s+/g, ' ').slice(0, 34).replace(/\s+\S*$/, '') + '…' } : { we: '', en: e })($('em-e').value.trim()), ...num() };
+    if (m && name !== m.name && voices(m).length && !prints[name]) { for (const k of ['', '+']) if (prints[k + m.name]) prints[k + name] = prints[k + m.name]; if (!S.meta.mantras.some(q => q.id !== m.id && (q.name === m.name || q.items?.some(y => y.name === m.name)))) { delete prints[m.name]; delete prints['+' + m.name]; } savePrints(); } // a new name keeps the voice
     setMeta(x => { if (m) Object.assign(x.mantras.find(q => q.id === m.id), v); else { const id = 'm' + Date.now().toString(36); x.mantras.push({ id, goal: 1, ...v }); x.cur = id; } }); closeSheet(); renderAll(); };
   if ($('em-d')) $('em-d').onclick = e => { if (!e.target.dataset.ok) { e.target.dataset.ok = 1; e.target.textContent = 'Tap again to remove'; return; } setMeta(x => { x.mantras = x.mantras.filter(q => q.id !== m.id); x.cur = x.mantras[0].id; }); closeSheet(); renderAll(); };
 }
@@ -760,7 +761,7 @@ async function renderGuard() {
   const seen = localStorage.getItem('japa.batt'), l = [
     !g.notify && ['notify', 'Notifications are off for this app.'], ...[0, 1].map(e => [e, NATIVE.missing(!!e, g.rang)]).filter(x => x[1] && Date.now() - x[1] > 6e4).map(x => ['app', `Today's ${clock(new Date(x[1]))} reminder has not come. The phone is holding it back. Tap Fix, open Battery usage, then allow background activity and auto launch.`]), g.notify && !g.channel && ['channel', 'The reminder notification is off or silent.'], g.notify && g.channel && g.oppo && !g.own && (g.muted || !heard()) && ['notify', SILENT], g.held && ['app', HELD + ' Tap Fix, open the battery page, then allow background use.'], !g.alarm && ['alarm', LATE],
     g.quiet && ['sound', 'The phone is on silent or vibrate, or its notification volume is zero, so reminders come without sound.'], g.dnd && ['sound', 'Do Not Disturb is on.'], g.bt && ['sound', 'A Bluetooth device is connected, so the sound may play there and not on the phone.'], g.strict && !g.free && !g.held && !seen && !NATIVE.missing(false, g.rang) && ['app', 'This phone may stop reminders to save battery. Tap Fix, open Battery usage, then allow background activity. Allow auto launch too, if you see it.'] ].filter(Boolean);
-  const h = (l.length && g.notify && g.alarm ? '<p class="sm" style="margin-bottom:8px"><span class="good2">✓</span> <span>Notifications and alarms at the exact time are allowed.</span></p>' : '') + l.map(x => `<div class="chk"><span>${x[1]}</span><button class="b" data-fix="${x[0]}">Fix</button></div>`).join('') || '<p class="sm dim msg">Notifications, sound and alarms are allowed on this phone.</p>'; if ($('rchk').dataset.h !== h) { $('rchk').dataset.h = h; $('rchk').innerHTML = h; }
+  const h = (l.length && g.notify && g.alarm ? '<p class="sm" style="margin-bottom:8px"><span class="good2">✓</span> <span>Notifications and alarms at the exact time are allowed.</span></p>' : '') + l.map(x => `<div class="chk"><span>${x[1]}</span><button class="b" data-fix="${x[0]}">Fix</button></div>`).join('') || '<p class="sm dim msg">Notifications, sound and alarms are allowed on this phone.</p>'; if ($('rchk').dataset.h !== h) { $('rchk').dataset.h = h; $('rchk').innerHTML = h; } renderRows();
 }
 const openFix = w => { if (w === 'app') try { localStorage.setItem('japa.batt', '1'); } catch (e) {} return NATIVE?.fix(w).catch(() => {}); };
 $('rchk').onclick = e => { const b = e.target.closest('[data-fix]'); if (b) openFix(b.dataset.fix); }; $('rbat').onclick = () => openFix('app');
@@ -815,7 +816,11 @@ $('rdays').onclick = e => { const b = e.target.closest('button'); if (!b) return
 /* ---------- counting by voice ----------
    Voice prints are kept in this device's own storage under the mantra's words. They are not in backups and are never sent. */
 const VKEY = 'japa.voice', TEACH = 4; let prints = {}; try { prints = JSON.parse(localStorage.getItem(VKEY)) || {}; } catch (e) {}
-const taught = a => prints[a.name]?.v === 2 && prints[a.name], // lessons from before v 2 were heard through the phone's noise filter
+/* One mantra can have several taught chants that all count for it, such as a guru mantra and six others under one banner. prints['+' + name] is their
+   order: { main: 1 } is the first lesson, which stays in prints[name] as before, and the others are { n: name, p: voice print } */
+const first = a => prints[a.name]?.v === 2 && prints[a.name], voices = a => { const l = (Array.isArray(prints['+' + a.name]) ? prints['+' + a.name] : []).filter(x => x.main ? first(a) : x.p?.v === 2); return first(a) && !l.some(x => x.main) ? [{ main: 1 }, ...l] : l; },
+  printsOf = a => voices(a).map(x => x.main ? first(a) : x.p), VMAX = 12, savePrints = () => { try { localStorage.setItem(VKEY, JSON.stringify(prints)); return true; } catch (e) { return false; } }, setVoices = (a, l) => { prints['+' + a.name] = l; return savePrints(); };
+const taught = a => printsOf(a).length > 0, // lessons from before v 2 were heard through the phone's noise filter
   lists = m => m.items ? live(m) : [m];
 let mic = null, ear = null; // mic: the open microphone. ear: what is being counted
 const micErr = e => e?.name === 'NotFoundError' ? 'No microphone was found.' : NATIVE ? 'The microphone is off for this app. Allow it in your phone\'s settings, then try again.' : 'The microphone isn\'t available here. Open this page in Chrome and allow the microphone, or use the Android app.';
@@ -835,18 +840,34 @@ const lvl = db => Math.max(0, Math.min(1, (db + 62) / 45));
 
 // one taught mantra is enough. Only taught ones are listed, the rest wait behind one button. With none taught it goes straight to the lesson
 function voiceSheet(msg, more) {
-  stopEar(); unhold(); const m = cur(), l = lists(m); if (!m.items) return taught(m) ? listen() : teach(m); if (!l.some(taught)) return teach(act(m));
+  stopEar(); unhold(); const m = cur(), l = lists(m); if (!m.items) return taught(m) ? voiceList(m, msg) : teach(m); if (!l.some(taught)) return teach(act(m));
   sheet(`<h2>Count by voice</h2><p class="sm dim">${more ? 'Pick a mantra to teach.' : 'Press Start, put the phone down and chant.'}</p>${l.map((a, i) => !more === !taught(a) ? '' : `<div class="opt" style="grid-template-columns:minmax(0,1fr) auto auto"><span class="hi" style="padding:12px 0" data-notr>${esc(nameOf(a))}</span><button class="b" data-i="${i}"${taught(a) ? '' : ' style="grid-column:span 2;margin-right:0"'}>${taught(a) ? 'Teach again' : 'Teach'}</button>${taught(a) ? `<button class="b" data-go="${i}" style="background:var(--ac);color:var(--acInk);font-weight:600">Start</button>` : ''}</div>`).join('')}<p class="msg" role="status">${msg || ''}</p>${!more && l.some(a => !taught(a)) ? '<button class="b" id="vs-m">Teach another mantra</button>' : ''}`); if ($('vs-m')) $('vs-m').onclick = () => voiceSheet('', true);
   $('sbox').querySelectorAll('[data-i]').forEach(b => b.onclick = () => teach(l[+b.dataset.i])); $('sbox').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const a = l[+b.dataset.go]; if (act(m).id !== a.id) chosen = { d: today(), id: a.id }; closeSheet(); renderAll(); listen(); });
 }
+// one mantra: every chant taught for it, in the person's own order
+function voiceList(m, msg) {
+  const l = voices(m), q = quietMin(), save = () => setVoices(m, l), arm = {};
+  sheet(`<h2>Count by voice</h2><p class="sm dim">${l.length > 1 ? 'Any of these chants counts for this mantra.' : 'Press Start, put the phone down and chant.'}</p><p class="hi" data-notr style="font-size:20px;margin-top:6px">${esc(nameOf(m))}</p><button class="teach" id="vl-go" style="min-height:72px">Start</button><p class="msg" role="status" id="vl-m">${msg || ''}</p>
+  <div id="vl-l">${l.map((x, i) => `<div class="it"><input class="in hi" data-n="${i}" maxlength="60" aria-label="Name of this chant" placeholder="${esc(x.main ? nameOf(m) : T('Chant') + ' ' + (i + 1))}" value="${esc(x.n || (x.main ? nameOf(m) : ''))}"><div>${l.length > 1 ? `<button data-a="up" data-i="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button data-a="dn" data-i="${i}" aria-label="Move down" ${i < l.length - 1 ? '' : 'disabled'}>↓</button>` : ''}<button data-a="t" data-i="${i}" class="wide">Teach again</button><button data-a="x" data-i="${i}" aria-label="Remove">✕</button></div></div>`).join('')}</div>
+  ${l.length < VMAX ? '<button class="b" id="vl-add" style="width:100%;margin-top:10px">Teach another chant</button><p class="sm dim msg">Do you chant other mantras too? Teach each one here, and each chant adds one to this mantra\'s count.</p>' : ''}
+  <label class="fld"><span>Stop listening when it has been quiet for</span><select class="in" id="vl-q">${[5, 15, 30, 60].map(x => `<option value="${x}" ${x === q ? 'selected' : ''}>${x} minutes</option>`).join('')}</select></label>
+  <p class="sm dim msg">In the car, press Start before you drive and leave this app on the screen. Loud music, talking or open windows can add or miss counts.</p>`);
+  $('vl-go').onclick = () => { closeSheet(); listen(); }; if ($('vl-add')) $('vl-add').onclick = () => teach(m, { add: 1 }); $('vl-q').onchange = e => setMeta(x => { x.set.quiet = +e.target.value; });
+  $('vl-l').onchange = e => { const i = e.target.dataset.n; if (i !== undefined) { const v = e.target.value.trim(); l[i].n = l[i].main && v === nameOf(m) ? '' : v; save(); } };
+  $('vl-l').onclick = e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i, a = b.dataset.a;
+    if (a === 't') return teach(m, l[i].main ? { main: 1 } : { i }); if (a === 'x' && arm.i !== i) { arm.i = i; $('vl-m').textContent = 'Tap ✕ again to remove this chant. Your count stays.'; return; }
+    if (a === 'x') { const [x] = l.splice(i, 1); if (x.main) delete prints[m.name]; } else { const j = i + (a === 'up' ? -1 : 1);[l[i], l[j]] = [l[j], l[i]]; } const ok = save(), top = $('sbox').scrollTop;
+    if (!l.length) { closeSheet(); return toast('Removed'); } voiceList(m, ok ? '' : 'Ready for now, but this device had no room to remember it.'); $('sbox').scrollTop = top; };
+}
+const quietMin = () => [5, 15, 30, 60].includes(S.meta.set.quiet) ? S.meta.set.quiet : 5;
 // in a list, voice goes only through the mantras it has been taught, unless the person picks another
 function voiceTurn(m) { if (!m.items || chosen?.d === today() && live(m).some(x => x.id === chosen.id) || taught(turn(m))) return; const x = turn(m, live(m).filter(taught)); if (x) chosen = { d: today(), id: x.id }; }
 // the person taps once to begin, then after each chant, so the app knows where each one ends
-function teach(a) {
+function teach(a, o = {}) { // o.add: one more chant for this mantra, o.i: teach that one again
   let n = -1, got = [], seg = [], busy = false;
-  sheet(`<h2>Teach your voice</h2><p class="hi" data-notr style="font-size:21px;margin-top:6px">${esc(nameOf(a))}</p><p class="sm dim">Chant aloud ${TEACH} times, the way you always do. Tap the button right after each one.</p><button class="teach" id="vt-b">Start</button><div class="lv"><i id="vt-l"></i></div><p class="msg" id="vt-m" role="status">Your voice is worked out on this device. Nothing is recorded or sent.</p>`);
+  sheet(`<h2>Teach your voice</h2>${o.add ? '<label class="fld" style="margin:0 0 10px"><span>Name of this chant, any you like</span><input class="in hi" id="vt-n" maxlength="60" placeholder="Guru mantra"></label>' : `<p class="hi" data-notr style="font-size:21px;margin-top:6px">${esc(o.i >= 0 && voices(a)[o.i].n || nameOf(a))}</p>`}<p class="sm dim">Chant aloud ${TEACH} times, the way you always do. Tap the button right after each one.</p><button class="teach" id="vt-b">Start</button><div class="lv"><i id="vt-l"></i></div><p class="msg" id="vt-m" role="status">Your voice is worked out on this device. Nothing is recorded or sent.</p>`);
   const b = $('vt-b'), here = () => $('vt-b') === b && !$('sheet').hidden, label = () => { b.textContent = n < 0 ? 'Start' : `Tap after chant ${n + 1} of ${TEACH}`; };
-  const bands = Voice.bands(f => { const e = $('vt-l'); if (e) e.style.width = lvl(f.db) * 100 + '%'; if (f.on && n >= 0) seg.push({ p: f.p, noise: f.noise.slice(), top: f.top }); });
+  const bands = Voice.bands(f => { const e = $('vt-l'); if (e) e.style.width = lvl(f.db) * 100 + '%'; if (f.on && n >= 0) seg.push({ p: f.p, noise: f.noise.slice(), top: f.top, vo: f.vo }); });
   b.onclick = async () => {
     if (busy) return;
     if (n < 0) { busy = true; try { if (!await openMic(x => here() ? bands(x) : closeMic())) return; } catch (e) { if (here()) $('vt-m').textContent = micErr(e); busy = false; return; } if (!here()) return closeMic(); busy = false; n = 0; got = []; seg = []; $('vt-m').textContent = 'Listening. Chant now.'; return label(); }
@@ -856,18 +877,18 @@ function teach(a) {
     if (p.bad && n < TEACH * 2) { $('vt-m').textContent = 'One sounded different. Chant once more, the same way.'; b.textContent = 'Tap after one more chant'; return; }
     closeMic(); n = -1; label();
     if (p.bad) { $('vt-m').textContent = p.bad === 'short' ? 'That was too quiet to learn from. Move closer to the phone and try again.' : 'Those didn\'t match each other. Chant each one the same way, and tap right after it ends.'; return; }
-    prints[a.name] = p; let ok = true; try { localStorage.setItem(VKEY, JSON.stringify(prints)); } catch (e) { ok = false; }
-    if (cur().items) return voiceSheet(ok ? 'Your voice is saved for this mantra.' : 'Ready for now, but this device had no room to remember it.'); closeSheet(); listen();
+    const l = voices(a); if (o.add) l.push({ n: $('vt-n').value.trim(), p }); else if (o.i >= 0) l[o.i].p = p; else prints[a.name] = p; const ok = o.add || o.i >= 0 ? setVoices(a, l) : savePrints();
+    voiceSheet(ok ? 'Your voice is saved for this mantra.' : 'Ready for now, but this device had no room to remember it.');
   };
 }
-const QUIET = 5 * 60e3; // stops by itself after five minutes without a chant, so the microphone is never left on
+// it stops by itself after some minutes without a chant (5, or what the person chose), so the microphone is never left on
 async function listen() {
   go('japa'); const m = cur(), me = ear = { id: m.id, last: Date.now(), t: 0 };
-  const aim = () => { const c = cur(); if (!hold) voiceTurn(c); const i = after(), a = lists(c).find(x => x.id === i) || act(c); me.a = a.id; $('earmsg').textContent = taught(a) ? 'Listening. Chant aloud' : 'Voice hasn\'t learned this mantra. Tap for it'; me.v = 0; me.far = Math.max(900, taught(a) && taught(a).mid * 5); me.l = !taught(a) ? { feed() {} } : Voice.listener(taught(a), () => { if (ear !== me) return; me.last = Date.now(); if (me.v > me.far) $('earmsg').textContent = 'Listening. Chant aloud'; me.v = 0; calm(true); count(true); const x = after(); if (x !== me.a) aim(); }, (db, on) => { if (on && ++me.v === me.far + 1) $('earmsg').textContent = 'I hear you, but it doesn\'t match. Stop, then Teach again'; if (++me.t % 6 === 0) $('ear').style.setProperty('--lv', lvl(db).toFixed(2)); }); };
+  const aim = () => { const c = cur(); if (!hold) voiceTurn(c); const i = after(), a = lists(c).find(x => x.id === i) || act(c); me.a = a.id; $('earmsg').textContent = taught(a) ? 'Listening. Chant aloud' : 'Voice hasn\'t learned this mantra. Tap for it'; me.v = 0; me.far = Math.max(900, ...printsOf(a).map(x => x.mid * 5)); me.l = !taught(a) ? { feed() {} } : Voice.listener(printsOf(a), () => { if (ear !== me) return; me.last = Date.now(); if (me.v > me.far) $('earmsg').textContent = 'Listening. Chant aloud'; me.v = 0; calm(true); count(true); const x = after(); if (x !== me.a) aim(); }, (db, on) => { if (on && ++me.v === me.far + 1) $('earmsg').textContent = 'I hear you, but it doesn\'t match. Stop, then Teach again'; if (++me.t % 6 === 0) $('ear').style.setProperty('--lv', lvl(db).toFixed(2)); }); };
   me.aim = aim; aim(); $('ear').hidden = false; $('v-japa').classList.add('ears'); $('earmsg').textContent = 'Starting';
   try { if (!await openMic(x => { if (ear === me) me.l.feed(x); })) return; } catch (e) { stopEar(); toast(micErr(e)); return; }
   aim(); try { me.lock = await navigator.wakeLock?.request('screen'); } catch (e) {}
-  me.w = setInterval(() => { if (Date.now() - me.last > QUIET) stopEar('Stopped listening after 5 quiet minutes'); else if (ear === me && cur().id !== me.id) stopEar(); }, 1000);
+  me.w = setInterval(() => { if (Date.now() - me.last > quietMin() * 6e4) stopEar(`Stopped listening after ${quietMin()} quiet minutes`); else if (ear === me && cur().id !== me.id) stopEar(); }, 1000);
 }
 // which mantra the next chant belongs to, while a finished mala is still showing
 const after = () => { const m = cur(); return m.items && hold ? (chosen?.d === today() && live(m).find(x => x.id === chosen.id) || turn(m)).id : act(m).id; };
@@ -889,11 +910,31 @@ const hasTick = () => /^(both|tick)$/.test(S.meta.set.sound), hasBell = () => /^
 $('bead').onchange = () => { const v = $('bead').value; setMeta(m => { m.set.sound = sounds(v === 'both' || v === 'sound', hasBell()); m.set.vib = v === 'both' || v === 'vib' ? '1' : '0'; }); sound(false); buzz(14); renderSettings(); };
 $('mbell').onclick = () => { setMeta(m => m.set.sound = sounds(hasTick(), !hasBell())); sound(true); renderSettings(); };
 $('homep').onclick = () => { setMeta(m => m.set.homep = m.set.homep === '1' ? '0' : '1'); renderSettings(); tick(); };
-function renderSettings() { SEL.forEach(id => { if (document.activeElement !== $(id)) $(id).value = id === 'lang' ? lang() : S.meta.set[id]; }); const vb = S.meta.set.vib === '1'; $('bead').value = hasTick() ? (vb ? 'both' : 'sound') : vb ? 'vib' : 'none'; $('mbell').setAttribute('aria-checked', hasBell()); $('mbellm').textContent = vb ? 'You also feel a longer vibration at 108.' : hasBell() ? '' : 'Nothing tells you when 108 is reached.'; $('homep').setAttribute('aria-checked', S.meta.set.homep === '1'); $('rdays').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', rdays()[i] === '1')); $('splace').textContent = 'Place: ' + city().name; $('bksw').setAttribute('aria-checked', bkIs()); $('lastb').textContent = 'Last backup: ' + (S.meta.set.lastBackup ? when(S.meta.set.lastBackup) : 'never'); renderBeadPick(); renderThemes(); renderNext(); }
+function renderSettings() { SEL.forEach(id => { if (document.activeElement !== $(id)) $(id).value = id === 'lang' ? lang() : S.meta.set[id]; }); const vb = S.meta.set.vib === '1'; $('bead').value = hasTick() ? (vb ? 'both' : 'sound') : vb ? 'vib' : 'none'; $('mbell').setAttribute('aria-checked', hasBell()); $('mbellm').textContent = vb ? 'You also feel a longer vibration at 108.' : hasBell() ? '' : 'Nothing tells you when 108 is reached.'; $('homep').setAttribute('aria-checked', S.meta.set.homep === '1'); $('rdays').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', rdays()[i] === '1')); $('splace').textContent = 'Place: ' + city().name; $('bksw').setAttribute('aria-checked', bkIs()); $('lastb').textContent = 'Last backup: ' + (S.meta.set.lastBackup ? when(S.meta.set.lastBackup) : 'never'); renderBeadPick(); renderThemes(); renderNext(); renderRows(); }
+/* Settings is one short list, each name with what is chosen now. A name opens its own page, and Back returns to the list */
+const GROUPS = [...document.querySelectorAll('.srow')]; let grp = null, listAt = 0;
+function renderRows() {
+  $('gm').textContent = nameOf(cur()); $('gmt').textContent = want(cur()) ? ml(want(cur())) + ' a day' : '';
+  if (tab !== 'settings' || grp) return; const o = S.meta.set, m = cur(), pick = id => $(id).selectedOptions[0]?.textContent || '', on = id => $(id).getAttribute('aria-checked') === 'true', n = m.items ? 0 : printsOf(m).length;
+  const put = (k, l, warn) => { const h = l.filter(Boolean).map((x, i) => `<i${warn ? ' class="warn"' : k === 'mantra' && !i ? ' data-notr' : ''}>${esc(x)}</i>`).join(''), e = $('v-' + k); if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } };
+  const w = o.wall === 'own' ? 'My photo' : (WALLS.find(x => x.id === o.wall) || WALLS[0]).name, rem = ['rday', 'rek', 'rfe'].filter(on).length;
+  put('mantra', [nameOf(m), want(m) ? ml(want(m)) + ' a day' : '']); put('look', [w, BEADS_.list[o.beads] || (o.beads === 'plain' ? 'Plain' : '')]); put('sound', [pick('bead'), hasBell() ? 'Bell at 108' : 'No bell']);
+  put('voice', [n ? n + (n === 1 ? ' chant taught' : ' chants taught') : 'Chant aloud and the app counts']);
+  const bad = NATIVE && rem && $('rchk').querySelector('.chk'); put('rem', bad ? ['Needs a look'] : NATIVE ? [rem ? on('rday') ? 'Daily' : 'On' : 'Off', on('rday') ? at12(o.rtime || '06:00') : ''] : ['In your Google Calendar'], bad);
+  put('panch', [city().name, o.trad === 'vaish' ? 'Vaishnava dates' : 'Smarta dates']); put('backup', [on('bksw') ? 'On' : 'Off', $('lastb').textContent]); put('widget', ['Today\'s count and tithi']); put('about', ['Privacy', 'Credits', 'Feedback']);
+}
+function openGrp(k) {
+  const was = grp, box = $('v-settings'); if (k && !was) listAt = scroller().scrollTop; grp = k; $('sroot').hidden = !!k; $('ghead').hidden = !k; document.querySelectorAll('.grp').forEach(e => e.hidden = e.id !== 'g-' + k);
+  if (k) { $('gname').textContent = GROUPS.find(b => b.dataset.g === k).querySelector('b').textContent; scroller().scrollTop = 0; if (k === 'rem') renderGuard(); $('gname').focus({ preventScroll: true }); }
+  else { renderRows(); scroller().scrollTop = was ? listAt : 0; if (was) GROUPS.find(b => b.dataset.g === was).focus({ preventScroll: true }); }
+}
+const scroller = () => { let e = $('v-settings'); while (e.parentElement && e.scrollHeight <= e.clientHeight + 1) e = e.parentElement; return e; };
+GROUPS.forEach(b => b.onclick = () => b.dataset.g === 'voice' ? voiceSheet() : openGrp(b.dataset.g)); $('gback').onclick = () => openGrp(null);
+const lookTab = n => { $('ltabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === n)); document.querySelectorAll('.stab').forEach(e => e.hidden = e.dataset.tab !== n); }; $('ltabs').onclick = e => { const b = e.target.closest('button'); if (b) lookTab(b.dataset.n); };
 
 let tab = 'japa', tt;
 const toast = (t, undo) => { $('toast').textContent = t; if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { $('toast').hidden = true; undo(); }; $('toast').append(b); } $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, undo ? 9000 : Math.max(2200, t.length * 65)); };
-const draw = { japa: renderCount, panchang: renderPanchang, vrat: renderVrat, history: renderHistory, settings: () => { renderSettings(); renderWalls(); renderGuard(); } };
+const draw = { japa: renderCount, panchang: renderPanchang, vrat: renderVrat, history: renderHistory, settings: () => { openGrp(null); renderSettings(); renderWalls(); renderGuard(); } };
 // a short message must not lie over the next page or over a button
 const hush = () => { if (!$('toast').querySelector('button')) $('toast').hidden = true; };
 function go(v) { calm(false); hush(); if (ear && v !== 'japa') stopEar(); tab = v; $('app').dataset.tab = v; document.querySelectorAll('.view').forEach(e => e.hidden = e.id !== 'v-' + v); document.querySelectorAll('nav button').forEach(b => b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); draw[v](); place(); }
@@ -905,7 +946,7 @@ $('ui').onchange = () => pickLang($('ui').value);
 function pickLang(v) { setMeta(m => m.set.ui = v); renderAll(); if (tab === 'settings') draw.settings(); tick(); }
 function renderAll() { setLang(); if (hold && !act().items && act().id !== hold) hold = null; applyWall(); renderName(); renderSettings(); if (tab !== 'settings') draw[tab](); }
 // what the Android layer may use
-const API = { S, T, backup, bkDone, bkSet: v => { bkOn = v; renderSettings(); }, act, live, got, want, malasDone, symOf, wall: () => getComputedStyle(document.documentElement), P, upcomingAll: upcoming, setMeta, today, planned, rdays, daysText, at12, renderNext, renderGuard, askAlarm, askSilent, heard, doneToday, streak, cur, nameOf, city, upcoming, vdate, parTxt, dshort, addDays: P.addDays, renderSettings, msg: t => toast(t), nextRing, back: () => { if (!$('sheet').hidden) closeSheet(); else if (PUJA.on) PUJA.close(); else if (DHYAN.on) DHYAN.back(); else if ($('app').classList.contains('focus')) focus(false); else if ($('app').classList.contains('calm')) calm(false); else if (tab !== 'japa') go('japa'); else return false; return true; } };
+const API = { S, T, backup, bkDone, bkSet: v => { bkOn = v; renderSettings(); }, act, live, got, want, malasDone, symOf, wall: () => getComputedStyle(document.documentElement), P, upcomingAll: upcoming, setMeta, today, planned, rdays, daysText, at12, renderNext, renderGuard, askAlarm, askSilent, heard, doneToday, streak, cur, nameOf, city, upcoming, vdate, parTxt, dshort, addDays: P.addDays, renderSettings, msg: t => toast(t), nextRing, back: () => { if (!$('sheet').hidden) closeSheet(); else if (PUJA.on) PUJA.close(); else if (DHYAN.on) DHYAN.back(); else if ($('app').classList.contains('focus')) focus(false); else if ($('app').classList.contains('calm')) calm(false); else if (tab === 'settings' && grp) openGrp(null); else if (tab !== 'japa') go('japa'); else return false; return true; } };
 $('about').onclick = () => sheet($('about-t').innerHTML); $('respect').onclick = () => sheet($('respect-t').innerHTML); $('privacy').onclick = () => sheet($('privacy-t').innerHTML);
 renderAll(); setTimeout(tick, 30); setInterval(tick, 30000); connect();
 window.claude?.hot?.snapshot?.(() => ({ tab }));

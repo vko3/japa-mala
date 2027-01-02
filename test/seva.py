@@ -1,6 +1,7 @@
 # the words of seva: at the end of Settings, and on the last day of a sankalp, not before. python3 test/seva.py after build-www.py
 import os,sys,threading,http.server,functools
 from playwright.sync_api import sync_playwright
+import flat
 class H(http.server.SimpleHTTPRequestHandler):
   def log_message(self,*a):pass
 R=os.path.dirname(os.path.abspath(__file__));s=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=R+'/../www'));threading.Thread(target=s.serve_forever,daemon=True).start()
