@@ -20,7 +20,7 @@ A mantra counter with a 108-bead mala, panchang, Ekadashi and vrat dates, sankal
 | app/symbols.js | Drawn symbols for the centre of the mala, and which mantra gets which |
 | app/conch.js | The shankh reminder sound, as base64 |
 | app/hindi.js | Hindi menus: one line per text, `English = Hindi`. New text in the app needs a line here |
-| app/dhyan.js | The pictures on the Dhyan page, one for each devotion |
+| app/dhyan.js, app/dhyan/ | Dhyan by the diya, the owner's design with fourteen of the owner's pictures as gold light (2 Jan 2027, made in the thread about gold urja figures). In its own shadow tree. Minutes, waiting reminders, settings and the soft background sound are in `openDiya()` of app.js. Checked by test/dhyan.py. The older page's pictures are in spare-wallpapers/dhyan-old.js |
 | app/puja.js, app/puja/ | Abhishek and puja (2 Jan 2027), opened from the Abhishek button under the mala (the owner did not find it in More). In its own shadow tree, never counts or saves. Checked by test/puja.py. The owner decided: a page of its own, never at the mala or under sankalp; abhishek is for Shiva ji only; the five pictures are the ones the owner chose |
 | app/festivals.js | 27 festival days, checked by test/festivals.js |
 | app/bell.js, tools/bell.py | The temple bell reminder sound, and the script that makes it from tools/temple-bell.mp3: one ring of a real temple bell in Kothi, Himachal Pradesh, by ganiket, https://freesound.org/s/466652/, CC0, so free to use without credit |

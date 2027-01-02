@@ -1391,6 +1391,33 @@ Puja complete. Jai Shri Hari = पूजा पूरी हुई। जय श
 Puja complete. Jai Maa Adi Shakti = पूजा पूरी हुई। जय माँ आदि शक्ति
 Puja complete. Ganpati Bappa Morya = पूजा पूरी हुई। गणपति बप्पा मोरया
 Puja complete. Jai Bajrangbali = पूजा पूरी हुई। जय बजरंगबली
+A quiet moment with the diya. = दीये के साथ शांति के कुछ पल।
+Previous deity = पिछला स्वरूप
+Next deity = अगला स्वरूप
+Choose a deity = स्वरूप चुनें
+Who will you sit with today? = आज किनके साथ बैठेंगे?
+How long = कितनी देर
+Breathing = साँस
+5 min = 5 मिनट
+10 min = 10 मिनट
+20 min = 20 मिनट
+In for 4 · Out for 6 = 4 तक लें · 6 तक छोड़ें
+In for 5 · Out for 5 = 5 तक लें · 5 तक छोड़ें
+In 4 · Hold 4 · Out 4 · Rest 4 = 4 लें · 4 रोकें · 4 छोड़ें · 4 ठहरें
+If you feel dizzy, stop. = चक्कर आए तो रुक जाएँ।
+Soft chime = हल्की घंटी
+Soft background = हल्की पृष्ठभूमि ध्वनि
+Silence = मौन
+Hide breathing guide = साँस का संकेत छिपाएँ
+Show breathing guide = साँस का संकेत दिखाएँ
+Rest your eyes on the flame = दृष्टि लौ पर टिकाएँ
+# seconds = $1 सेकंड
+# minutes of Dhyan = $1 मिनट का ध्यान
+Slowly open your eyes = धीरे-धीरे आँखें खोलें
+Back = वापस
+Kaal Bhairav = काल भैरव
+Shri Krishna = श्री कृष्ण
+Radha Rani = राधा रानी
 `;
   const exact = new Map(), pats = [], num = '([\\d.,]+)';
   for (const line of TEXT.trim().split('\n')) {

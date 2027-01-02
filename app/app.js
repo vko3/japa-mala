@@ -181,7 +181,7 @@ addEventListener('pointerup', e => { if (press?.id !== e.pointerId) return; cons
 addEventListener('pointercancel', e => { if (press?.id === e.pointerId) press = null; }); addEventListener('blur', () => { press = null; });
 $('tap').addEventListener('click', e => { if (!e.detail) count(); }); // screen readers press without a finger position
 $('tap').addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('keydown', e => { if (e.key === 'Tab') calm(false); if (e.key === 'Escape') { if (!$('sheet').hidden) closeSheet(); else if (PUJA.on) PUJA.close(); else if (!$('diya').hidden) $('dx').click(); } if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && (e.target === $('tap') || e.target === document.body) && tab === 'japa' && $('sheet').hidden && $('diya').hidden && !PUJA.on) { e.preventDefault(); count(); } });
+addEventListener('keydown', e => { if (e.key === 'Tab') calm(false); if (e.key === 'Escape') { if (!$('sheet').hidden) closeSheet(); else if (PUJA.on) PUJA.close(); else if (DHYAN.on) DHYAN.back(); } if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && (e.target === $('tap') || e.target === document.body) && tab === 'japa' && $('sheet').hidden && $('diya').hidden && !PUJA.on) { e.preventDefault(); count(); } });
 $('undo').onclick = () => { unhold(); const m = cur(), l = ids(m); let i; while (trail.length && !i) { const x = trail.pop(); if (l.includes(x) && get(x, today())) i = x; } i ||= get(act(m).id, today()) ? act(m).id : l.findLast(x => get(x, today())); if (i) add(i, today(), -1); if (m.items) { chosen = null; renderName(); } renderCount(); };
 /* reset: every choice can be undone from the message that follows */
 function undoable(text, f) {
@@ -252,61 +252,21 @@ const focus = async on => { $('app').classList.toggle('focus', on); $('unfocus')
 $('unfocus').onclick = () => focus(false);
 
 /* ---------- diya breathing ---------- */
-$('dart').innerHTML = `<svg viewBox="0 0 400 420" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><defs><radialGradient id="dg1"><stop offset="0" stop-color="#ffb347" stop-opacity=".75"/><stop offset=".45" stop-color="#e8691f" stop-opacity=".25"/><stop offset="1" stop-color="#e8691f" stop-opacity="0"/></radialGradient><linearGradient id="dg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a2a"/><stop offset=".6" stop-color="#ffc648"/><stop offset="1" stop-color="#fff0b0"/></linearGradient><linearGradient id="dg3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9803f"/><stop offset=".5" stop-color="#a94e25"/><stop offset="1" stop-color="#5c2512"/></linearGradient><linearGradient id="dg4" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e0a066" stop-opacity=".34"/><stop offset=".28" stop-color="#7a6256" stop-opacity=".16"/><stop offset=".72" stop-color="#7a6256" stop-opacity=".12"/><stop offset="1" stop-color="#e0a066" stop-opacity=".26"/></linearGradient><radialGradient id="dg5" gradientUnits="userSpaceOnUse" cx="200" cy="225" r="150"><stop offset="0" stop-color="#ffa53d" stop-opacity=".62"/><stop offset=".5" stop-color="#d9651f" stop-opacity=".24"/><stop offset="1" stop-color="#d9651f" stop-opacity="0"/></radialGradient><radialGradient id="dg6"><stop offset="0" stop-color="#ff6a1f" stop-opacity=".42"/><stop offset="1" stop-color="#ff6a1f" stop-opacity="0"/></radialGradient><radialGradient id="dg7" cx=".5" cy="1" r="1"><stop offset="0" stop-color="#ffb347" stop-opacity=".45"/><stop offset=".7" stop-color="#2a0f05" stop-opacity=".25"/><stop offset="1" stop-color="#2a0f05" stop-opacity=".6"/></radialGradient></defs>
-<g id="dgl"><circle id="dhalo" cx="200" cy="215" r="200" fill="url(#dg1)"/></g><g id="dlotus" fill="#ffb347" stroke="#ffc96b" stroke-width="2">${[-3, 3, -2, 2, -1, 1, 0].map(i => `<path data-i="${i}" d="M0 0C-44-62-44-150 0-205C44-150 44-62 0 0Z"/>`).join('')}</g>
-<g id="dling"></g>
-<ellipse cx="200" cy="396" rx="150" ry="14" fill="#000" opacity=".6"/><path d="M70 312C78 374 134 398 200 398S322 374 330 312C300 330 250 336 200 336S100 330 70 312Z" fill="url(#dg3)"/><ellipse cx="200" cy="312" rx="131" ry="24" fill="#c86f35"/><ellipse cx="200" cy="313" rx="114" ry="17" fill="#3a170b"/><ellipse cx="200" cy="316" rx="106" ry="12" fill="#8a4a16"/><path d="M98 316Q150 328 200 328T302 316" stroke="#f1b04b" stroke-width="2" fill="none" opacity=".7"/>${[...Array(9)].map((_, i) => { const x = 104 + i * 24, y = 356 + 12 * Math.sin(i / 8 * Math.PI); return `<path d="M${x - 8} ${y}Q${x} ${y - 16} ${x + 8} ${y}Q${x} ${y + 9} ${x - 8} ${y}Z" fill="#f1c27a" opacity="${.9 - i * .06}"/>`; }).join('')}
-<path d="M196 316C194 300 204 296 200 280" stroke="#efe3cc" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M200 286V279" stroke="#2a1208" stroke-width="7" stroke-linecap="round"/>
-<g id="dfl"><g id="dflame"><path d="M0 0C-34-8-40-50-20-86C-10-106-4-122 0-150C6-120 14-104 24-84C40-50 34-8 0 0Z" fill="url(#dg2)"/><path d="M0-4C-18-10-20-36-9-58C-4-68-1-78 0-90C3-76 7-68 12-56C20-36 18-10 0-4Z" fill="#fff8dc"/><ellipse cy="-6" rx="9" ry="8" fill="#5b8bd0" opacity=".5"/></g></g></svg>`;
-const PAT = { calm: [['Breathe in', 4], ['Breathe out', 6]], even: [['Breathe in', 5], ['Breathe out', 5]], box: [['Breathe in', 4], ['Hold gently', 4], ['Breathe out', 4], ['Rest', 4]] };
-const PINFO = {
-  calm: ['Calm', '4 in, 6 out', 'Breathe in through your nose while you count 1 to 4. Breathe out slowly while you count 1 to 6. The longer breath out helps you settle. Best for beginners.'],
-  even: ['Even', '5 in, 5 out', 'Breathe in through your nose while you count 1 to 5. Breathe out while you count 1 to 5. Both breaths are the same length, for a steady rhythm.'],
-  box: ['Box', '4, 4, 4, 4', 'Breathe in for 4, hold gently for 4, breathe out for 4, then rest for 4 before the next breath. If holding feels hard, use Calm instead.'] };
-// the pattern as a line: up = in, flat = hold, down = out, with seconds on each part
-const hgt = (w, q) => { const e = .5 - .5 * Math.cos(Math.PI * q); return w === 'Breathe in' ? e : w === 'Hold gently' ? 1 : w === 'Rest' ? 0 : 1 - e; };
-const wx = (p, s) => 8 + s / p.reduce((a, x) => a + x[1], 0) * 104, wy = h => 46 - h * 30;
-function wave(k, dot) {
-  const p = PAT[k]; let s0 = 0, d = '', t = '';
-  p.forEach(([w, n]) => { for (let i = d ? 1 : 0; i <= 12; i++) d += (d ? 'L' : 'M') + wx(p, s0 + n * i / 12).toFixed(1) + ' ' + wy(hgt(w, i / 12)).toFixed(1); t += `<text x="${wx(p, s0 + n / 2).toFixed(1)}" y="62" text-anchor="middle" font-size="13" fill="currentColor">${{ 'Breathe in': 'in', 'Breathe out': 'out', 'Hold gently': 'hold', Rest: 'rest' }[w]}</text><text x="${wx(p, s0 + n / 2).toFixed(1)}" y="11" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">${n}</text>`; s0 += n; });
-  return `<svg viewBox="0 0 120 66" aria-hidden="true"><path d="${d}" fill="none" stroke="#f08a2c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${t}${dot ? '<circle id="ddot" r="5" fill="#fff8dc" stroke="#e8691f" stroke-width="1.500"/>' : ''}</svg>`;
-}
-$('dpat').innerHTML = Object.entries(PINFO).map(([k, [n, l]]) => `<button data-n="${k}"><b>${n}</b>${wave(k)}${l}</button>`).join('');
-let dio = null, drone = null, still = matchMedia('(prefers-reduced-motion:reduce)');
-function flame(k, t) { const w = still.matches ? 0 : Math.sin(t * 7) * .012 + Math.sin(t * 11.3) * .01; if (still.matches) k = .6; $('dflame').setAttribute('transform', `translate(200 284) rotate(${(w * 90).toFixed(2)}) scale(${(.72 + k * .34 + w).toFixed(3)} ${(.62 + k * .62 + w * 2).toFixed(3)})`); $('dhalo').setAttribute('r', (150 + k * 66).toFixed(0)); lotus(k); }
-// the lotus behind the flame opens with the breath in and closes with the breath out.
-// The picture in front of it goes with the mantra (dhyan.js), or is the one the person picked
-let dglow = [];
-const dauto = () => DHYAN.of(symOf(act())), dnow = () => DHYAN.list[S.meta.set.dimg] ? S.meta.set.dimg : dauto();
-function dpic() { const k = dnow(), [n, c, art] = DHYAN.list[k]; if ($('dling').dataset.k !== k) { $('dling').dataset.k = k; $('dling').innerHTML = art; $('dlotus').setAttribute('stroke', c); $('dlotus').setAttribute('fill', c); dglow = [...$('dling').querySelectorAll('.glow')]; } $('dname').textContent = n; }
-const dstep = d => { const l = Object.keys(DHYAN.list), k = l[(l.indexOf(dnow()) + d + l.length) % l.length]; setMeta(m => m.set.dimg = k === dauto() ? '' : k); dpic(); if (!still.matches) $('dling').animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: 'ease-out' }); };
-function lotus(k) { for (const p of $('dlotus').children) p.setAttribute('transform', `translate(200 304) rotate(${(p.dataset.i * (17 + k * 8)).toFixed(2)}) scale(${(.74 + k * .2).toFixed(3)} ${(.86 + k * .14).toFixed(3)})`); $('dlotus').setAttribute('stroke-opacity', (.38 + k * .3).toFixed(2)); $('dlotus').setAttribute('fill-opacity', (.04 + k * .05).toFixed(3)); for (const e of dglow) e.setAttribute('opacity', (.45 + k * .55).toFixed(2)); }
+// The page itself is dhyan.js. Here: which deity, the settings, the minutes, the reminders that wait, and the soft background sound
+let dio = null, drone = null; const still = matchMedia('(prefers-reduced-motion:reduce)');
 function startDrone() { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); const g = ac.createGain(), n = []; g.gain.setValueAtTime(.0001, ac.currentTime); g.gain.exponentialRampToValueAtTime(.09, ac.currentTime + 4); g.connect(ac.destination); [[110, .5], [110.4, .4], [165, .28], [220, .3], [220.7, .2], [330, .08]].forEach(([f, v], i) => { const o = ac.createOscillator(), a = ac.createGain(), l = ac.createOscillator(), d = ac.createGain(); o.type = i < 2 ? 'triangle' : 'sine'; o.frequency.value = f; a.gain.value = v; l.frequency.value = .11 + i * .043; d.gain.value = v * .35; l.connect(d).connect(a.gain); o.connect(a).connect(g); o.start(); l.start(); n.push(o, l); }); drone = { g, n }; } catch (e) {} }
 function stopDrone() { if (!drone) return; const { g, n } = drone; drone = null; try { g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(.0001, ac.currentTime, .6); n.forEach(o => o.stop(ac.currentTime + 3)); } catch (e) {} }
-const dbell = () => { if (S.meta.set.sound !== 'off') sound(true); };
-function dset() { for (const [id, k] of [['dmin', 'dmin'], ['dpat', 'dpat'], ['ddr', 'ddr']]) $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === S.meta.set[k])); $('dsnd').textContent = S.meta.set.ddr === '1' ? 'High note: breathe in. Low note: breathe out.' : 'No sound. Follow the flame and the words.'; $('dhow').textContent = (PINFO[S.meta.set.dpat] || PINFO.calm)[2]; $('dtitle').textContent = S.meta.set.dmin + ' min Dhyan'; $('dtime').textContent = ''; }
-for (const k of ['dmin', 'dpat', 'ddr']) $(k).onclick = e => { const b = e.target.closest('button'); if (b) { setMeta(m => m.set[k] = b.dataset.n); dset(); } };
-$('dprev').onclick = () => dstep(-1); $('dnext').onclick = () => dstep(1);
-function openDiya() { $('diya').hidden = false; dpic(); lotus(.55); $('dsay').textContent = ''; dset(); $('dgo').focus({ preventScroll: true }); }
-function light() {
-  $('diya').classList.add('lit'); $('dwave').innerHTML = wave(PAT[S.meta.set.dpat] ? S.meta.set.dpat : 'calm', true); $('dwave').hidden = false; $('ddot').setAttribute('cx', 8); $('ddot').setAttribute('cy', 46); $('dset').hidden = true; $('dsub').hidden = true; $('dgo').hidden = true; $('dx').textContent = 'Put out the diya';
-  const me = dio = { t0: Date.now(), len: +S.meta.set.dmin * 60, pat: PAT[S.meta.set.dpat] || PAT.calm, say: '' }; NATIVE?.quiet?.(me.t0 + me.len * 1000 + 12e3); dbell(); if (S.meta.set.ddr === '1') startDrone(); (async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch (e) {} })();
-  const cyc = me.pat.reduce((a, p) => a + p[1], 0);
-  const run = () => {
-    if (dio !== me) return; const t = (Date.now() - me.t0) / 1000, left = me.len + 3 - t; if (left <= 0) return endDiya(true);
-    if (t < 3) { flame(t / 6, t); say('Settle in'); tip(0); } else { let u = (t - 3) % cyc, i = 0; while (u >= me.pat[i][1]) u -= me.pat[i++][1]; const [w, n] = me.pat[i], h = hgt(w, u / n); flame(h, t); $('ddot').setAttribute('cx', wx(me.pat, (t - 3) % cyc)); $('ddot').setAttribute('cy', wy(h)); say(w, Math.floor(u) + 1); tip(t - 3); }
-    const s = Math.min(me.len, Math.ceil(left)), x = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' left'; if (me.left !== x) $('dtime').textContent = me.left = x; requestAnimationFrame(run);
-  };
-  // guidance: flame first, then eyes closed, then back
-  const tip = t => { const p = t / me.len, x = me.len - t < 25 ? 'Slowly open your eyes and come back to the flame.' : p < .2 ? 'Rest your eyes on the flame. Let everything else fade.' : p < .4 ? 'When your mind feels calm, close your eyes and follow your breath.' : p < .7 ? 'If your mind wanders, open your eyes and come back to the flame.' : 'Nothing to do now. Just breathe.'; if (me.tip !== x) { me.tip = x; $('dtip').textContent = x; } };
-  const cue = w => { if (S.meta.set.ddr !== '1' || !ac) return; try { const f = { 'Breathe in': 330, 'Breathe out': 220 }[w]; if (!f) return; const o = ac.createOscillator(), g = ac.createGain(), c = ac.currentTime; o.frequency.value = f; g.gain.setValueAtTime(.0001, c); g.gain.exponentialRampToValueAtTime(.12, c + .15); g.gain.exponentialRampToValueAtTime(.0001, c + 1.6); o.connect(g).connect(ac.destination); o.start(c); o.stop(c + 1.7); } catch (e) {} };
-  const say = (w, c) => { const x = c ? w + ' ' + c : w; if (me.said !== x) $('dsay').textContent = me.said = x; if (me.say !== w) { me.say = w; cue(w); if (w === 'Breathe in') buzz(20); else if (w === 'Breathe out') buzz([20, 80, 20]); } }; run();
+const dauto = () => DHYAN.of(nameOf(act()) + ' ' + act().name, symOf(act()));
+const dsnd = () => S.meta.set.dsnd || (S.meta.set.ddr === '0' || S.meta.set.sound === 'off' ? 'off' : 'chime'); // who chose Silent before 1.3 keeps it
+function openDiya() {
+  const s = S.meta.set; $('app').classList.add('inpuja');
+  DHYAN.open($('diya'), { who: DHYAN.was[s.dimg] || s.dimg || dauto(), min: /^(5|10|20)$/.test(s.dmin) ? s.dmin : '10', pat: s.dpat, snd: dsnd(), guide: s.dguide !== '0' }, {
+    save: d => setMeta(m => Object.assign(m.set, { dimg: d.who === dauto() ? '' : d.who, dmin: d.min, dpat: d.pat, dsnd: d.snd, dguide: d.guide ? '1' : '0' })),
+    begin: (secs, soft) => { dio = { soft }; NATIVE?.quiet?.(Date.now() + secs * 1000 + 12e3); if (soft) startDrone(); },
+    breath: w => { if (w === 'Breathe in') buzz(20); else if (w === 'Breathe out') buzz([20, 80, 20]); },
+    end: (done, secs) => { const min = done ? Math.round(secs / 60) : Math.floor(secs / 60); dio = null; setTimeout(() => { if (!dio) NATIVE?.quiet?.(0); }, done ? 8000 : 2500); stopDrone(); if (min) { add('_diya', today(), min); toast(min + (min === 1 ? ' minute' : ' minutes') + ' of breathing saved'); } },
+    closed: () => { $('app').classList.remove('inpuja'); try { $('dhome').focus({ preventScroll: true }); } catch (e) {} } });
 }
-function endDiya(done) {
-  if (dio) { const min = done ? Math.round(dio.len / 60) : Math.floor((Date.now() - dio.t0) / 60000); dio = null; setTimeout(() => { if (!dio) NATIVE?.quiet?.(0); }, done ? 8000 : 2500); if (min) add('_diya', today(), min); stopDrone(); try { lock?.release(); } catch (e) {} lock = null; if (done) dbell(); if (min) toast(min + (min === 1 ? ' minute' : ' minutes') + ' of breathing saved'); }
-  lotus(.55); $('diya').classList.remove('lit'); $('dtip').textContent = ''; $('dwave').hidden = true; for (const i of ['dset', 'dsub', 'dgo']) $(i).hidden = false; $('dx').textContent = 'Close'; $('dsay').textContent = done ? 'ॐ शान्तिः' : ''; dset();
-}
-$('dgo').onclick = light; $('dx').onclick = () => { if (dio) endDiya(false); else $('diya').hidden = true; };
 
 /* ---------- panchang view ---------- */
 let pkey = null, chNight = false;
@@ -671,7 +631,7 @@ $('photo').onchange = e => { const f = e.target.files[0]; e.target.value = ''; i
   i.onerror = () => toast('That picture couldn\'t be opened. Try a JPG or PNG.'); i.src = u; };
 
 /* ---------- backup ---------- */
-const RESTORED = ['region', 'theme', 'beads', 'look', 'homep', 'ui', 'wall', 'sound', 'vib', 'trad', 'mstyle', 'lang', 'dmin', 'dpat', 'ddr', 'dimg', 'rtime', 'rdays', 'etime', 'nsound'], get2 = id => Object.fromEntries(daysOf(id).map(d => [d, get(id, d)]));
+const RESTORED = ['region', 'theme', 'beads', 'look', 'homep', 'ui', 'wall', 'sound', 'vib', 'trad', 'mstyle', 'lang', 'dmin', 'dpat', 'ddr', 'dimg', 'dsnd', 'dguide', 'rtime', 'rdays', 'etime', 'nsound'], get2 = id => Object.fromEntries(daysOf(id).map(d => [d, get(id, d)]));
 const FILE = 'Japa mala backup', DRIVE = 'Google Drive', CAL = 'Google Calendar';
 const backup = () => JSON.stringify({ app: 'japa-mala', v: 1, saved: new Date().toISOString(), days: allDays(), meta: S.meta }, null, 1);
 const word = q => ({ name: String(q.name).slice(0, 200), ...(typeof q.text === 'string' ? { text: q.text.slice(0, 600) } : {}), ...(typeof q.en === 'string' ? { en: q.en.slice(0, 200) } : {}), ...(typeof q.we === 'string' ? { we: q.we.slice(0, 600) } : {}), ...(SYMBOLS.list[q.sym] ? { sym: q.sym } : {}) });
@@ -945,7 +905,7 @@ $('ui').onchange = () => pickLang($('ui').value);
 function pickLang(v) { setMeta(m => m.set.ui = v); renderAll(); if (tab === 'settings') draw.settings(); tick(); }
 function renderAll() { setLang(); if (hold && !act().items && act().id !== hold) hold = null; applyWall(); renderName(); renderSettings(); if (tab !== 'settings') draw[tab](); }
 // what the Android layer may use
-const API = { S, T, backup, bkDone, bkSet: v => { bkOn = v; renderSettings(); }, act, live, got, want, malasDone, symOf, wall: () => getComputedStyle(document.documentElement), P, upcomingAll: upcoming, setMeta, today, planned, rdays, daysText, at12, renderNext, renderGuard, askAlarm, askSilent, heard, doneToday, streak, cur, nameOf, city, upcoming, vdate, parTxt, dshort, addDays: P.addDays, renderSettings, msg: t => toast(t), nextRing, back: () => { if (!$('sheet').hidden) closeSheet(); else if (PUJA.on) PUJA.close(); else if (!$('diya').hidden) $('dx').click(); else if ($('app').classList.contains('focus')) focus(false); else if ($('app').classList.contains('calm')) calm(false); else if (tab !== 'japa') go('japa'); else return false; return true; } };
+const API = { S, T, backup, bkDone, bkSet: v => { bkOn = v; renderSettings(); }, act, live, got, want, malasDone, symOf, wall: () => getComputedStyle(document.documentElement), P, upcomingAll: upcoming, setMeta, today, planned, rdays, daysText, at12, renderNext, renderGuard, askAlarm, askSilent, heard, doneToday, streak, cur, nameOf, city, upcoming, vdate, parTxt, dshort, addDays: P.addDays, renderSettings, msg: t => toast(t), nextRing, back: () => { if (!$('sheet').hidden) closeSheet(); else if (PUJA.on) PUJA.close(); else if (DHYAN.on) DHYAN.back(); else if ($('app').classList.contains('focus')) focus(false); else if ($('app').classList.contains('calm')) calm(false); else if (tab !== 'japa') go('japa'); else return false; return true; } };
 $('about').onclick = () => sheet($('about-t').innerHTML); $('privacy').onclick = () => sheet($('privacy-t').innerHTML);
 renderAll(); setTimeout(tick, 30); setInterval(tick, 30000); connect();
 window.claude?.hot?.snapshot?.(() => ({ tab }));
