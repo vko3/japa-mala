@@ -42,6 +42,10 @@ EKADASHI, VRAT AND FESTIVALS
 • Light a diya and breathe with its flame
 • Simple breathing patterns with pictures, gentle tones and guidance
 
+ABHISHEK AND PUJA
+• Pour jal on the Shivling, then offer bel patra, flowers, a garland, incense, a diya and bhog
+• Puja of Shiva ji, Vishnu ji, Maa Adi Shakti, Ganesh ji and Hanuman ji, by touch or by itself step by step
+
 MADE FOR DEVOTION
 • 59 wallpapers of deities, temples and sacred places, or your own photo
 • One daily Naam Jap reminder on the days you choose, an optional second one if you haven't finished, and Ekadashi and festival reminders
@@ -59,6 +63,7 @@ Japa Mala is not a medical device and does not diagnose, treat, cure, or prevent
 WHAT'S NEW in 1.3.0 (version code 7), English (en-AU, en-IN, en-US, whichever is used)
 25 new deity pictures, and temples repainted in the same style.
 The symbol in the centre of the mala fills with gold as you chant and lights up at 108.
+Abhishek and puja: offer jal, flowers, a diya and bhog (under the three dots).
 The mala is larger and sits below the deity's face. Prefer the whole figure? Choose it in Settings.
 Choose the symbol in the centre in Settings too.
 Your counts, mantras and settings stay as they are.
@@ -66,6 +71,7 @@ Your counts, mantras and settings stay as they are.
 WHAT'S NEW in 1.3.0, Hindi (hi-IN)
 देवी-देवताओं के 25 नए चित्र, और मंदिर उसी शैली में फिर से बनाए गए।
 माला के बीच का चिह्न जप के साथ सुनहरा भरता है और 108 पर चमक उठता है।
+अभिषेक और पूजा: जल, फूल, दीया और भोग अर्पित करें (तीन बिंदुओं में)।
 माला अब बड़ी है और भगवान के मुख के नीचे रहती है। पूरा चित्र देखना हो तो सेटिंग में चुनें।
 बीच का चिह्न भी सेटिंग में चुनें।
 आपकी गिनती, मंत्र और सेटिंग वैसी ही रहेंगी।

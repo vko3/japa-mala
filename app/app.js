@@ -181,7 +181,7 @@ addEventListener('pointerup', e => { if (press?.id !== e.pointerId) return; cons
 addEventListener('pointercancel', e => { if (press?.id === e.pointerId) press = null; }); addEventListener('blur', () => { press = null; });
 $('tap').addEventListener('click', e => { if (!e.detail) count(); }); // screen readers press without a finger position
 $('tap').addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('keydown', e => { if (e.key === 'Tab') calm(false); if (e.key === 'Escape') { if (!$('sheet').hidden) closeSheet(); else if (!$('diya').hidden) $('dx').click(); } if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && (e.target === $('tap') || e.target === document.body) && tab === 'japa' && $('sheet').hidden && $('diya').hidden) { e.preventDefault(); count(); } });
+addEventListener('keydown', e => { if (e.key === 'Tab') calm(false); if (e.key === 'Escape') { if (!$('sheet').hidden) closeSheet(); else if (PUJA.on) PUJA.close(); else if (!$('diya').hidden) $('dx').click(); } if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && (e.target === $('tap') || e.target === document.body) && tab === 'japa' && $('sheet').hidden && $('diya').hidden && !PUJA.on) { e.preventDefault(); count(); } });
 $('undo').onclick = () => { unhold(); const m = cur(), l = ids(m); let i; while (trail.length && !i) { const x = trail.pop(); if (l.includes(x) && get(x, today())) i = x; } i ||= get(act(m).id, today()) ? act(m).id : l.findLast(x => get(x, today())); if (i) add(i, today(), -1); if (m.items) { chosen = null; renderName(); } renderCount(); };
 /* reset: every choice can be undone from the message that follows */
 function undoable(text, f) {
@@ -190,8 +190,8 @@ function undoable(text, f) {
 }
 $('dhome').onclick = openDiya;
 $('more').onclick = () => {
-  sheet(`<h2>More</h2><div class="opt"><button id="dchant"><b>Chant with eyes closed</b><br><span class="sm dim">Dark screen. Tap anywhere to count.</span></button></div><div class="opt"><button id="reset"><b>Reset</b><br><span class="sm dim">Start a round again, or clear a count.</span></button></div>`);
-  $('dchant').onclick = () => { closeSheet(); focus(true); }; $('reset').onclick = resetSheet;
+  sheet(`<h2>More</h2><div class="opt"><button id="opuja"><b>Abhishek and puja</b><br><span class="sm dim">Offer jal, flowers, a diya and bhog. It does not change your count.</span></button></div><div class="opt"><button id="dchant"><b>Chant with eyes closed</b><br><span class="sm dim">Dark screen. Tap anywhere to count.</span></button></div><div class="opt"><button id="reset"><b>Reset</b><br><span class="sm dim">Start a round again, or clear a count.</span></button></div>`);
+  $('opuja').onclick = () => { closeSheet(); PUJA.open($('puja'), hasBell(), () => { try { $('more').focus({ preventScroll: true }); } catch (e) {} }); }; $('dchant').onclick = () => { closeSheet(); focus(true); }; $('reset').onclick = resetSheet;
 };
 function resetSheet() {
   unhold(); const m = cur(), a = act(m), t = got(m, today()), p = pos(a), clear = x => { if (x.set.off) for (const i of ids(m)) delete x.set.off[i]; };
@@ -944,7 +944,7 @@ $('ui').onchange = () => pickLang($('ui').value);
 function pickLang(v) { setMeta(m => m.set.ui = v); renderAll(); if (tab === 'settings') draw.settings(); tick(); }
 function renderAll() { setLang(); if (hold && !act().items && act().id !== hold) hold = null; applyWall(); renderName(); renderSettings(); if (tab !== 'settings') draw[tab](); }
 // what the Android layer may use
-const API = { S, T, backup, bkDone, bkSet: v => { bkOn = v; renderSettings(); }, act, live, got, want, malasDone, symOf, wall: () => getComputedStyle(document.documentElement), P, upcomingAll: upcoming, setMeta, today, planned, rdays, daysText, at12, renderNext, renderGuard, askAlarm, askSilent, heard, doneToday, streak, cur, nameOf, city, upcoming, vdate, parTxt, dshort, addDays: P.addDays, renderSettings, msg: t => toast(t), nextRing, back: () => { if (!$('sheet').hidden) closeSheet(); else if (!$('diya').hidden) $('dx').click(); else if ($('app').classList.contains('focus')) focus(false); else if ($('app').classList.contains('calm')) calm(false); else if (tab !== 'japa') go('japa'); else return false; return true; } };
+const API = { S, T, backup, bkDone, bkSet: v => { bkOn = v; renderSettings(); }, act, live, got, want, malasDone, symOf, wall: () => getComputedStyle(document.documentElement), P, upcomingAll: upcoming, setMeta, today, planned, rdays, daysText, at12, renderNext, renderGuard, askAlarm, askSilent, heard, doneToday, streak, cur, nameOf, city, upcoming, vdate, parTxt, dshort, addDays: P.addDays, renderSettings, msg: t => toast(t), nextRing, back: () => { if (!$('sheet').hidden) closeSheet(); else if (PUJA.on) PUJA.close(); else if (!$('diya').hidden) $('dx').click(); else if ($('app').classList.contains('focus')) focus(false); else if ($('app').classList.contains('calm')) calm(false); else if (tab !== 'japa') go('japa'); else return false; return true; } };
 $('about').onclick = () => sheet($('about-t').innerHTML); $('privacy').onclick = () => sheet($('privacy-t').innerHTML);
 renderAll(); setTimeout(tick, 30); setInterval(tick, 30000); connect();
 window.claude?.hot?.snapshot?.(() => ({ tab }));
