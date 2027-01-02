@@ -9,6 +9,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
@@ -20,6 +21,10 @@ import android.os.Build;
 import android.os.IBinder;
 import android.util.Base64;
 import android.util.Log;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.Arrays;
 
 /**
@@ -63,7 +68,7 @@ public class Ear extends Service {
 
     /** Opens the microphone. Gives false when this phone has none or another app won't let go of it. */
     @SuppressLint("MissingPermission") // the plugin asks for it first
-    static synchronized boolean open(Page to) {
+    static synchronized boolean open(Context c, Page to) {
         close();
         AudioRecord r;
         try {
@@ -84,12 +89,15 @@ public class Ear extends Service {
         }
         rec = r;
         page = to;
-        thread = new Thread(() -> run(r, to), "ear");
+        File test = (c.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0 ? new File(c.getFilesDir(), "mic.raw") : null;
+        thread = new Thread(() -> run(r, to, test), "ear");
         thread.start();
         return true;
     }
 
-    private static void run(AudioRecord r, Page to) {
+    /** test: only in a test build. Virtual phones on a server have a silent microphone, so test/drive.mjs leaves a chant in this file and it is heard instead. */
+    private static void run(AudioRecord r, Page to, File test) {
+        InputStream say = null;
         byte[] b = new byte[2048];
         boolean quiet = false;
         for (int i = 0; rec == r; i++) {
@@ -106,6 +114,18 @@ public class Ear extends Service {
             if (n < 0) {
                 to.ended("taken");
                 break;
+            }
+            if (test != null) try {
+                if (say == null && test.exists()) {
+                    say = new FileInputStream(test);
+                    test.delete();
+                }
+                if (say != null && say.read(b) <= 0) {
+                    say.close();
+                    say = null;
+                }
+            } catch (IOException e) {
+                say = null;
             }
             to.sound(Base64.encodeToString(b, Base64.NO_WRAP));
             // a call or a voice search takes the microphone for a while, and Android then gives silence

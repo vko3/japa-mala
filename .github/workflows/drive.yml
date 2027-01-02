@@ -35,6 +35,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -gpu swangle_indirect -no-boot-anim -camera-back none -grpc 8554
+          pre-emulator-launch-script: cd $HOME/.android/avd/*.avd 2>/dev/null || cd $ANDROID_AVD_HOME/*.avd; grep -i audio config.ini; sed -i '/hw.audio/d' config.ini; printf 'hw.audioInput=yes\nhw.audioOutput=yes\n' >> config.ini
           script: adb install -r android/app/build/outputs/apk/debug/app-debug.apk && node test/drive.mjs
       - name: Put the results on their own branch
         run: |

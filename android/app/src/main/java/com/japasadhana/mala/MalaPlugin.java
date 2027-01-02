@@ -88,6 +88,7 @@ public class MalaPlugin extends Plugin {
 
     private void micOpen(PluginCall call) {
         boolean ok = Ear.open(
+            getContext(),
             new Ear.Page() {
                 @Override
                 public void sound(String data) {
