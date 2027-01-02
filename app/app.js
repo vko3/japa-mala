@@ -14,9 +14,11 @@ const clone = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- state: saved counts (base) + changes not yet saved (delta) ---------- */
 const guess = () => { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; return CITIES.find(c => c.tz === tz) || CITIES.find(c => c.tz.split('/')[0] === tz.split('/')[0]) || CITIES[0]; };
-const DEF = { at: 0, cur: 'm1', mantras: [{ id: 'm1', name: 'ॐ नमः शिवाय', goal: 1, target: 125000, carry: 0 }], set: { wall: 'kailash', sound: 'both', vib: '1', trad: 'smarta', mstyle: 'pm', region: '', theme: '', lang: 'hi', autob: '0', off: {}, dmin: '10', dpat: 'calm', ddr: '1', dimg: '', rtime: '06:00', rdays: '1111111', etime: '20:00', nsound: 'conch', beads: 'auto', look: 'mala', ui: '', city: null, lastBackup: 0, reminded: {} } };
+const DEF = { at: 0, cur: 'm1', mantras: [{ id: 'm1', name: 'ॐ नमः शिवाय', goal: 1, target: 125000, carry: 0 }], set: { wall: 'shivparvati', sound: 'both', vib: '1', trad: 'smarta', mstyle: 'pm', region: '', theme: '', lang: 'hi', autob: '0', off: {}, dmin: '10', dpat: 'calm', ddr: '1', dimg: '', rtime: '06:00', rdays: '1111111', etime: '20:00', nsound: 'conch', beads: 'auto', look: 'mala', ui: '', city: null, lastBackup: 0, reminded: {} } };
+// until 1.3.0 everyone began with Kailash, so whoever has saved counts without a choice of wallpaper keeps it
+const setOf = s => ({ ...DEF.set, wall: 'kailash', ...s });
 let S = { base: {}, delta: {}, meta: clone(DEF) };
-try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.meta) S = { base: x.base || {}, delta: x.delta || {}, meta: { ...clone(DEF), ...x.meta, set: { ...DEF.set, ...x.meta.set } } }; } catch (e) {}
+try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && x.meta) S = { base: x.base || {}, delta: x.delta || {}, meta: { ...clone(DEF), ...x.meta, set: setOf(x.meta.set) } }; } catch (e) {}
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const city = () => S.meta.set.city || guess();
 const cur = () => S.meta.mantras.find(m => m.id === S.meta.cur) || S.meta.mantras[0];
@@ -25,6 +27,9 @@ const add = (id, d, n) => { n = Math.max(n, -get(id, d)); (S.delta[id] ||= {})[d
 /* A list is one mantra, or a set of mantras chanted in order (items, each with n malas). Every item has its own id and count, so the same mantra
    can sit in several lists and nothing is counted twice. ids() gives what a list counts under. */
 const ids = m => m.items ? m.items.map(x => x.id) : [m.id];
+/* Taught chants under one mantra also have a count each, under 'v.' + the mantra's id + '.' + the chant's id. Those are only for showing which chant had
+   how many malas. The mantra's own count already has every chant in it, so they are never added to a total. */
+const vid = (a, x) => 'v.' + a.id + '.' + (x.main ? 'main' : x.id), allIds = m => ids(m).flatMap(i => [i, ...new Set([...Object.keys(S.base), ...Object.keys(S.delta)].filter(k => k.startsWith('v.' + i + '.')))]);
 const daysOf = id => [...new Set([...Object.keys(S.base[id] || {}), ...Object.keys(S.delta[id] || {})])].filter(d => get(id, d) > 0).sort().reverse();
 const live = m => m.items.filter(x => !x.gone); // a mantra taken out of a set is marked gone: its chants still count in the list's total
 const got = (m, d) => ids(m).reduce((a, i) => a + get(i, d), 0), daysIn = m => [...new Set(ids(m).flatMap(daysOf))].sort().reverse();
@@ -44,7 +49,7 @@ async function push() {
   try {
     // read the saved copy first, so counts added on another device are kept and ours are added on top
     const now = await doc.get(); if (now.metadata.fromCache) throw { code: 'unavailable' };
-    if (now.exists) { const q = clone(now.data()); S.base = q.days || {}; if ((q.meta?.at || 0) > S.meta.at) S.meta = { ...clone(DEF), ...q.meta, set: { ...DEF.set, ...q.meta.set } }; }
+    if (now.exists) { const q = clone(now.data()); S.base = q.days || {}; if ((q.meta?.at || 0) > S.meta.at) S.meta = { ...clone(DEF), ...q.meta, set: setOf(q.meta.set) }; }
     const sent = clone(S.delta), days = allDays(), meta = clone(S.meta);
     await doc.set({ v: 1, days, meta }); S.base = days;
     for (const id in sent) for (const d in sent[id]) { S.delta[id][d] -= sent[id][d]; if (!S.delta[id][d]) delete S.delta[id][d]; }
@@ -64,10 +69,10 @@ async function connect() {
     doc.onSnapshot(s => {
       if (s.metadata.fromCache || s.metadata.hasPendingWrites || pushing) return;
       const r = s.exists ? clone(s.data()) : null, first = !ready; ready = true;
-      if (r) { S.base = r.days || {}; if ((r.meta?.at || 0) > S.meta.at) S.meta = { ...clone(DEF), ...r.meta, set: { ...DEF.set, ...r.meta.set } }; keep(); renderAll(); }
+      if (r) { S.base = r.days || {}; if ((r.meta?.at || 0) > S.meta.at) S.meta = { ...clone(DEF), ...r.meta, set: setOf(r.meta.set) }; keep(); renderAll(); }
       if (Object.values(S.delta).some(o => Object.keys(o).length) || S.meta.at > (r?.meta?.at || 0)) { dirty = true; push(); }
       else syncMsg(OKMSG);
-      if (first) { autoBackup(); if (!r) welcome(); NATIVE?.start(API); }
+      if (first) { autoBackup(); if (!r) welcome(); NATIVE?.start(API); NATIVE?.voices?.get().then(t => { if (t && !Object.keys(prints).length) { prints = JSON.parse(t) || {}; named(); savePrints(); renderRows(); } else if (!t && Object.keys(prints).length) savePrints(); }).catch(() => {}); }
     }, () => { ready = false; syncMsg('Account saving stopped. Counts are kept on this device. Reopen the app to reconnect.'); });
   } catch (e) { syncMsg('Counts are kept on this device only here. Use a backup so you don\'t lose them.'); welcome(); }
 }
@@ -75,9 +80,9 @@ async function connect() {
 /* ---------- sound ---------- */
 let ac;
 function tone(f, len, vol, type = 'sine') { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len); }
-function sound(bell) {
+function sound(bell) { const k = bell && ear ? 2 : 1; // louder while listening, for a phone in a car
   const s = S.meta.set.sound; if (s === 'off' || s === (bell ? 'tick' : 'bell')) return; // both, tick only, bell only, off
-  try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); if (bell) [[528, 3.2, .22], [1062, 2.4, .12], [1589, 1.6, .07], [2350, .9, .04]].forEach(a => tone(...a)); else tone(820, .05, .12, 'triangle'); } catch (e) {}
+  try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); if (bell) [[528, 3.2, .22], [1062, 2.4, .12], [1589, 1.6, .07], [2350, .9, .04]].forEach(([f, l, v]) => tone(f, l, v * k)); else tone(820, .05, .12, 'triangle'); } catch (e) {}
 }
 const buzz = p => { if (S.meta.set.vib === '1') try { navigator.vibrate?.(p); } catch (e) {} };
 
@@ -141,7 +146,7 @@ function renderName() { // the mantra being chanted, and in a set where it sits
   renderSym(); shown = a.id + rounds(a); renderBeads(a); if (ear && !hold && ear.a !== a.id) ear.aim?.();
 }
 function renderCount() {
-  const m = cur(), a = act(m), t = got(m, today()), b = full ? BEADS : pos(a), malas = malasDone(m), k = skDay(m), n = want(m);
+  const m = cur(), a = act(m), t = got(m, today()), b = full ? BEADS : onV(m, a) ? get(vid(a, ear.vs[ear.f.at]), today()) % BEADS : pos(a), malas = malasDone(m), k = skDay(m), n = want(m);
   if (m.items && shown !== a.id + rounds(a)) renderName();
   drawBeads(b); if (glow && !full && (b || glow !== m.id)) { glow = ''; $('mala').classList.remove('done'); }
   $('cnt').textContent = b; $('cntu').textContent = b === BEADS ? 'mala complete' : 'of 108';
@@ -150,12 +155,14 @@ function renderCount() {
 }
 // a finished mala shows full for a moment. In a set the next mantra then takes its place
 function unhold() { clearTimeout(fullT); const moved = hold; full = 0; hold = null; if (moved) renderName(); }
-function count(byVoice) { // by voice there is no bead tick, because the microphone would hear it
-  if (ear) ear.last = Date.now(); unhold(); const m = cur(), a = act(m), before = malasDone(m); add(a.id, today(), 1); trail.push(a.id); if (trail.length > 500) trail.shift(); const r = malasDone(m), done = pos(a) === 0;
+// while it listens for several chants, the mala on the screen is the one of the chant they are on, so it is full when the bell rings
+const onV = (m, a) => ear?.f && !m.items && ear.a === a.id;
+function count(byVoice, w) { // by voice there is no bead tick, because the microphone would hear it. w: which of the taught chants it was
+  if (ear) ear.last = Date.now(); unhold(); const m = cur(), a = act(m), before = malasDone(m); add(a.id, today(), 1); trail.push(a.id); if (trail.length > 500) trail.shift(); const r = malasDone(m), bell = ear?.f && ear.a === a.id ? tally(w) : pos(a) === 0, done = onV(m, a) ? bell : pos(a) === 0; // with several taught chants the bell follows the chant they are on
   if (done) { full = 1; $('mala').classList.add('done'); glow = m.id; // the guru bead glows until the next chant, an undo or another mantra
     if (m.items) { hold = a.id; if (chosen?.id === a.id) chosen = null; if (ear) voiceTurn(m); } fullT = setTimeout(() => { const was = hold; unhold(); renderCount(); if (was) { const x = act(m); if (x.id !== was && r !== want(m)) toast(nameOf(x)); } }, 1500); } renderCount();
   if (need(m) && r > before && r === want(m)) { const n = streak(); calm(false); toast(m.sk?.days && skDay(m) === m.sk.days ? 'Your sankalp is complete. Feed someone or make someone smile today.' : 'Today\'s sankalp is complete' + (n > 1 ? '. ' + n + ' days in a row' : '')); }
-  if (done) { sound(true); buzz([90, 60, 160]); } else { if (!byVoice && !ear) sound(false); buzz(14); }
+  if (bell) { sound(true); buzz([90, 60, 160]); } else { if (!byVoice && !ear) sound(false); buzz(14); }
 }
 /* while chanting: after a few beads everything but the mala, its count and the mantra fades. A tap beside the mala, a minute without a chant,
    or a completed sankalp brings it back. Only for fingers and voice, so a screen reader or keyboard never loses a button */
@@ -182,10 +189,10 @@ addEventListener('pointercancel', e => { if (press?.id === e.pointerId) press = 
 $('tap').addEventListener('click', e => { if (!e.detail) count(); }); // screen readers press without a finger position
 $('tap').addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => { if (e.key === 'Tab') calm(false); if (e.key === 'Escape') { if (!$('sheet').hidden) closeSheet(); else if (PUJA.on) PUJA.close(); else if (DHYAN.on) DHYAN.back(); else if (tab === 'settings' && grp) openGrp(null); } if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && (e.target === $('tap') || e.target === document.body) && tab === 'japa' && $('sheet').hidden && $('diya').hidden && !PUJA.on) { e.preventDefault(); count(); } });
-$('undo').onclick = () => { unhold(); const m = cur(), l = ids(m); let i; while (trail.length && !i) { const x = trail.pop(); if (l.includes(x) && get(x, today())) i = x; } i ||= get(act(m).id, today()) ? act(m).id : l.findLast(x => get(x, today())); if (i) add(i, today(), -1); if (m.items) { chosen = null; renderName(); } renderCount(); };
+$('undo').onclick = () => { unhold(); const m = cur(), l = ids(m); let i; while (trail.length && !i) { const x = trail.pop(); if (l.includes(x) && get(x, today())) i = x; } i ||= get(act(m).id, today()) ? act(m).id : l.findLast(x => get(x, today())); if (i) { add(i, today(), -1); const v = ear?.f && ear.a === i && vid(act(m), ear.vs[ear.f.at]); if (v && get(v, today())) { add(v, today(), -1); ear.say(); } } if (m.items) { chosen = null; renderName(); } renderCount(); };
 /* reset: every choice can be undone from the message that follows */
 function undoable(text, f) {
-  const m = cur(), had = Object.fromEntries(ids(m).map(i => [i, Object.fromEntries(daysOf(i).map(d => [d, get(i, d)]))])), carry = m.carry, off = clone(S.meta.set.off || {}); unhold(); f(m); closeSheet(); renderAll();
+  const m = cur(), had = Object.fromEntries(allIds(m).map(i => [i, Object.fromEntries(daysOf(i).map(d => [d, get(i, d)]))])), carry = m.carry, off = clone(S.meta.set.off || {}); unhold(); f(m); closeSheet(); renderAll();
   toast(text, () => { for (const i in had) for (const d of new Set([...Object.keys(had[i]), ...daysOf(i)])) { const n = (had[i][d] || 0) - get(i, d); if (n) add(i, d, n); } setMeta(x => { const q = x.mantras.find(z => z.id === m.id); if (q) q.carry = carry; x.set.off = off; }); renderAll(); });
 }
 $('dhome').onclick = openDiya;
@@ -203,8 +210,8 @@ function resetSheet() {
   <div class="opt"><button id="r3"><b>${m.items ? 'Everything in this list back to 0' : 'Everything for this mantra back to 0'}</b><br><span class="sm dim">Removes all ${nf(life(m))} in its lifetime count.</span></button></div>`);
   $('r0').onclick = () => undoable('Beads are at 0', () => setMeta(x => (x.set.off ||= {})[a.id] = { d: today(), n: get(a.id, today()) }));
   if (p) $('r1').onclick = () => undoable('Unfinished round removed', () => add(a.id, today(), -p));
-  $('r2').onclick = () => undoable('Today is back to 0', () => { for (const i of ids(m)) add(i, today(), -get(i, today())); chosen = null; setMeta(clear); });
-  $('r3').onclick = e => { const b = e.currentTarget; if (!b.dataset.ok) { b.dataset.ok = 1; b.firstChild.textContent = 'Tap again to clear all ' + nf(life(m)); return; } undoable(m.items ? 'This list is back to 0' : 'This mantra is back to 0', () => { for (const i of ids(m)) for (const d of daysOf(i)) add(i, d, -get(i, d)); chosen = null; setMeta(x => { x.mantras.find(q => q.id === m.id).carry = 0; clear(x); }); }); };
+  $('r2').onclick = () => undoable('Today is back to 0', () => { for (const i of allIds(m)) add(i, today(), -get(i, today())); chosen = null; setMeta(clear); });
+  $('r3').onclick = e => { const b = e.currentTarget; if (!b.dataset.ok) { b.dataset.ok = 1; b.firstChild.textContent = 'Tap again to clear all ' + nf(life(m)); return; } undoable(m.items ? 'This list is back to 0' : 'This mantra is back to 0', () => { for (const i of allIds(m)) for (const d of daysOf(i)) add(i, d, -get(i, d)); chosen = null; setMeta(x => { x.mantras.find(q => q.id === m.id).carry = 0; clear(x); }); }); };
 };
 
 const ml = n => `${nf(n)} ${n === 1 ? 'mala' : 'malas'}`;
@@ -214,7 +221,7 @@ const kept = (m, d) => got(m, d) >= (want(m) || 1) * (want(m) ? BEADS : 1);
 /* habit: any chanting keeps a day. Days the person doesn't plan to chant never break the run. */
 const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], wday = k => (new Date(k + 'T00:00:00Z').getUTCDay() + 6) % 7;
 const rdays = () => /^[01]{7}$/.test(S.meta.set.rdays) && /1/.test(S.meta.set.rdays) ? S.meta.set.rdays : '1111111', planned = k => rdays()[wday(k)] === '1';
-const chanted = () => { const o = new Set(); for (const id of new Set([...Object.keys(S.base), ...Object.keys(S.delta)])) if (id !== '_diya') for (const d of daysOf(id)) o.add(d); return o; };
+const chanted = () => { const o = new Set(); for (const id of new Set([...Object.keys(S.base), ...Object.keys(S.delta)])) if (id !== '_diya' && !id.startsWith('v.')) for (const d of daysOf(id)) o.add(d); return o; };
 function streak(c = chanted()) { let n = 0, d = today(); if (!c.has(d)) d = P.addDays(d, -1); for (let i = 0; i < 4000; i++, d = P.addDays(d, -1)) { if (c.has(d)) n++; else if (planned(d)) break; } return n; }
 const doneToday = () => S.meta.mantras.some(m => kept(m, today()));
 const daysText = () => { const r = rdays(); return r === '1111111' ? 'every day' : r === '1111100' ? 'Monday to Friday' : 'on ' + WD.filter((_, i) => r[i] === '1').join(', '); };
@@ -634,7 +641,24 @@ $('photo').onchange = e => { const f = e.target.files[0]; e.target.value = ''; i
 /* ---------- backup ---------- */
 const RESTORED = ['region', 'theme', 'beads', 'look', 'homep', 'ui', 'wall', 'sound', 'vib', 'trad', 'mstyle', 'lang', 'dmin', 'dpat', 'ddr', 'dimg', 'dsnd', 'dguide', 'rtime', 'rdays', 'etime', 'nsound'], get2 = id => Object.fromEntries(daysOf(id).map(d => [d, get(id, d)]));
 const FILE = 'Japa mala backup', DRIVE = 'Google Drive', CAL = 'Google Calendar';
-const backup = () => JSON.stringify({ app: 'japa-mala', v: 1, saved: new Date().toISOString(), days: allDays(), meta: S.meta }, null, 1);
+// slim: without the taught chants, for Google Drive through Claude, which takes only short text
+const backup = slim => JSON.stringify({ app: 'japa-mala', v: 1, saved: new Date().toISOString(), days: allDays(), meta: S.meta }, null, 1).replace(/\n}$/, () => slim || !Object.keys(prints).length ? '\n}' : ',\n "voice": ' + JSON.stringify(prints) + '\n}');
+// taught chants from a backup. Ones already here are kept as they are. Gives back which chant in the backup is which one here
+function restoreVoice(b) {
+  const ok = p => { try { if (p?.v !== 2 || !(p.mid > 0 && p.mid < 4000)) return false; Voice.listener([p], () => {}); return true; } catch (e) { return false; } }, was = {}; if (!b || typeof b !== 'object') return was;
+  for (const k of Object.keys(b).slice(0, 400)) {
+    if (k[0] !== '+') { if (!first({ name: k }) && ok(b[k])) { const a = { name: k }, had = voices(a); prints[k] = b[k]; if (had.length && had.length < VMAX) prints['+' + k] = [...had, { main: 1 }]; } continue; }
+    if (!Array.isArray(b[k])) continue; const a = { name: k.slice(1) };
+    if (!voices(a).length && ok(b[a.name])) prints[a.name] = b[a.name]; const mine = voices(a), fresh = !mine.some(x => !x.main), l = fresh ? [] : mine;
+    for (const x of b[k]) {
+      if (x?.main) { if (fresh && first(a) && !l.some(y => y.main)) l.push({ main: 1, ...(x.n ? { n: String(x.n).slice(0, 60) } : {}) }); continue; }
+      const n = String(x?.n || '').slice(0, 60), id = String(x?.id || newId()).slice(0, 40), h = l.find(y => !y.main && (y.id === id || n && y.n === n)); if (h) { was[id] = h.id; continue; }
+      if (l.length < VMAX && ok(x?.p)) l.push({ id, n, p: x.p });
+    }
+    if (fresh) for (const x of mine) if (!l.some(y => y.main)) l.unshift(x); prints[k] = l;
+  }
+  savePrints(); return was;
+}
 const word = q => ({ name: String(q.name).slice(0, 200), ...(typeof q.text === 'string' ? { text: q.text.slice(0, 600) } : {}), ...(typeof q.en === 'string' ? { en: q.en.slice(0, 200) } : {}), ...(typeof q.we === 'string' ? { we: q.we.slice(0, 600) } : {}), ...(SYMBOLS.list[q.sym] ? { sym: q.sym } : {}) });
 const clean = q => ({ ...word(q), goal: Math.max(0, +q.goal || 0), sk: q.sk?.days ? { days: +q.sk.days || 0, start: String(q.sk.start).slice(0, 10) } : null, target: q.target === 0 ? 0 : +q.target || 125000, carry: Math.max(0, +q.carry || 0) });
 function restore(b) { // never lowers a count: keeps the higher number for each day. Counts follow the mantra's name, because every new install starts with the same id
@@ -650,10 +674,11 @@ function restore(b) { // never lowers a count: keeps the higher number for each 
       mine.push({ id: free(q), ...v, ...(set ? { items: q.items.map(item) } : {}) });
     }
     m.mantras = mine;
-    if (fresh) { m.cur = mine.some(x => x.id === to[b.meta.cur]) ? to[b.meta.cur] : mine[0].id; const s = b.meta.set || {}; for (const k of RESTORED) if (typeof s[k] === 'string') m.set[k] = s[k].slice(0, 40); if (m.set.wall === 'own') m.set.wall = DEF.set.wall; if (s.city && Math.abs(+s.city.lat) <= 66 && Math.abs(+s.city.lon) <= 180) try { P.parts(0, s.city.tz); m.set.city = { name: String(s.city.name).slice(0, 80), lat: +s.city.lat, lon: +s.city.lon, tz: s.city.tz }; } catch (e) {} }
+    if (fresh) { m.cur = mine.some(x => x.id === to[b.meta.cur]) ? to[b.meta.cur] : mine[0].id; const s = b.meta.set || {}; for (const k of RESTORED) if (typeof s[k] === 'string') m.set[k] = s[k].slice(0, 40); if (m.set.wall === 'own') m.set.wall = DEF.set.wall; if ([5, 15, 30, 60].includes(s.quiet)) m.set.quiet = s.quiet; if (s.city && Math.abs(+s.city.lat) <= 66 && Math.abs(+s.city.lon) <= 180) try { P.parts(0, s.city.tz); m.set.city = { name: String(s.city.name).slice(0, 80), lat: +s.city.lat, lon: +s.city.lon, tz: s.city.tz }; } catch (e) {} }
   });
   to._diya = '_diya';
-  for (const k in b.days) { const id = to[k]; if (!id) continue; for (const d in b.days[k]) { const n = Math.round(+b.days[k][d]); if (/^\d{4}-\d\d-\d\d$/.test(d) && n > get(id, d)) add(id, d, n - get(id, d)); } }
+  const was = restoreVoice(b.voice), chant = k => { const m = Object.keys(to).find(x => k.startsWith('v.' + x + '.')), c = m && k.slice(m.length + 3).slice(0, 40); return m && 'v.' + to[m] + '.' + (was[c] || c); };
+  for (const k in b.days) { const id = to[k] || (k.startsWith('v.') ? chant(k) : ''); if (!id) continue; for (const d in b.days[k]) { const n = Math.round(+b.days[k][d]); if (/^\d{4}-\d\d-\d\d$/.test(d) && n > get(id, d)) add(id, d, n - get(id, d)); } }
   renderAll();
 }
 const errText = (e, app) => ({ server_not_connected: `Connect ${app} to Claude first, in Claude's settings under connectors. Then try again.`, needs_reauth: `${app} needs you to sign in again in Claude's connector settings.`, approval_required: `${app} wasn't allowed. Try again and choose Allow.`, blocked_by_policy: `${app} is blocked for this account.` }[e?.code] || (e?.message ? `${app} said: ${String(e.message).slice(0, 140)}` : `${app} can't be reached from here.`));
@@ -666,7 +691,7 @@ function find(v, test, depth = 0) { // look through a reply for the first value 
 }
 async function driveBackup(quiet) {
   if (!quiet) $('bmsg').textContent = 'Saving to Google Drive';
-  try { await call(DRIVE, 'create_file', { title: `${FILE} ${today()}.json`, textContent: backup(), contentMimeType: 'application/json', disableConversionToGoogleType: true }); setMeta(m => m.set.lastBackup = Date.now()); renderSettings(); $('bmsg').textContent = ''; }
+  try { await call(DRIVE, 'create_file', { title: `${FILE} ${today()}.json`, textContent: backup(true), contentMimeType: 'application/json', disableConversionToGoogleType: true }); setMeta(m => m.set.lastBackup = Date.now()); renderSettings(); $('bmsg').textContent = ''; }
   catch (e) { $('bmsg').textContent = errText(e, DRIVE) + (quiet ? '' : ' You can save a backup file instead.'); }
 }
 function autoBackup() { if (NATIVE) return; const n = +S.meta.set.autob; if (n && Date.now() - (S.meta.set.lastBackup || 0) > (n - .15) * 864e5) driveBackup(true); }
@@ -814,19 +839,21 @@ $('rdays').innerHTML = WD.map((n, i) => `<button data-i="${i}">${n}</button>`).j
 $('rdays').onclick = e => { const b = e.target.closest('button'); if (!b) return; const r = [...rdays()], i = +b.dataset.i; r[i] = r[i] === '1' ? '0' : '1'; if (!r.includes('1')) { toast('Keep at least one day.'); return; } setMeta(m => m.set.rdays = r.join('')); $('rmsg').textContent = NATIVE || !S.meta.set.reminded.daily ? '' : 'Press Add daily reminder to put the new days in your calendar.'; renderSettings(); if (NATIVE) { NATIVE.timeSet('days'); savedNote('days'); } };
 
 /* ---------- counting by voice ----------
-   Voice prints are kept in this device's own storage under the mantra's words. They are not in backups and are never sent. */
+   Voice prints are kept in this device's own storage under the mantra's words. They go into the person's own backup file, and nowhere else. */
 const VKEY = 'japa.voice', TEACH = 4; let prints = {}; try { prints = JSON.parse(localStorage.getItem(VKEY)) || {}; } catch (e) {}
+const named = () => { for (const k in prints) if (k[0] === '+' && Array.isArray(prints[k])) for (const x of prints[k]) if (x && !x.main && !x.id) x.id = newId(); }; named();
 /* One mantra can have several taught chants that all count for it, such as a guru mantra and six others under one banner. prints['+' + name] is their
-   order: { main: 1 } is the first lesson, which stays in prints[name] as before, and the others are { n: name, p: voice print } */
+   order: { main: 1 } is the first lesson, which stays in prints[name] as before, and the others are { id, n: name, p: voice print } */
 const first = a => prints[a.name]?.v === 2 && prints[a.name], voices = a => { const l = (Array.isArray(prints['+' + a.name]) ? prints['+' + a.name] : []).filter(x => x.main ? first(a) : x.p?.v === 2); return first(a) && !l.some(x => x.main) ? [{ main: 1 }, ...l] : l; },
-  printsOf = a => voices(a).map(x => x.main ? first(a) : x.p), VMAX = 12, savePrints = () => { try { localStorage.setItem(VKEY, JSON.stringify(prints)); return true; } catch (e) { return false; } }, setVoices = (a, l) => { prints['+' + a.name] = l; return savePrints(); };
+  printsOf = a => voices(a).map(x => x.main ? first(a) : x.p), VMAX = 12, savePrints = () => { const t = JSON.stringify(prints); NATIVE?.voices?.set(t); NATIVE?.changed?.(); try { localStorage.setItem(VKEY, t); return true; } catch (e) { return false; } }, setVoices = (a, l) => { prints['+' + a.name] = l; return savePrints(); };
 const taught = a => printsOf(a).length > 0, // lessons from before v 2 were heard through the phone's noise filter
   lists = m => m.items ? live(m) : [m];
 let mic = null, ear = null; // mic: the open microphone. ear: what is being counted
 const micErr = e => e?.name === 'NotFoundError' ? 'No microphone was found.' : NATIVE ? 'The microphone is off for this app. Allow it in your phone\'s settings, then try again.' : 'The microphone isn\'t available here. Open this page in Chrome and allow the microphone, or use the Android app.';
-async function openMic(onSound) {
+async function openMic(onSound, keep) {
   closeMic(); const me = mic = { onSound };
   try {
+    if (NATIVE?.mic) { me.own = true; me.stay = await NATIVE.mic.on({ sound: x => { if (mic === me) me.onSound(x); }, quiet: on => { if (mic === me && ear) earBar.say = on ? 'Another app is using the microphone' : 'Listening. Chant aloud'; }, end: why => { if (mic === me) { stopEar(why === 'stop' ? 'Voice counting is off' : 'The microphone was taken by another app.'); } } }, keep); if (mic !== me) { if (!mic) NATIVE.mic.off(); return false; } return true; }
     if (!navigator.mediaDevices?.getUserMedia) throw { name: 'NotAllowedError' };
     const st = me.st = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, noiseSuppression: false, echoCancellation: false, autoGainControl: false } }); if (mic !== me) { st.getTracks().forEach(t => t.stop()); return false; }
     const c = me.c = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: Voice.RATE }), src = c.createMediaStreamSource(st); await c.resume();
@@ -835,7 +862,7 @@ async function openMic(onSound) {
     st.getTracks()[0].onended = () => { if (mic === me) stopEar('The microphone was taken by another app.'); }; return true;
   } catch (e) { if (mic === me) closeMic(); throw e; }
 }
-function closeMic() { const m = mic; mic = null; if (!m) return; m.st?.getTracks().forEach(t => t.stop()); try { m.c?.close(); } catch (e) {} }
+function closeMic() { const m = mic; mic = null; if (!m) return; if (m.own) return NATIVE.mic.off(); m.st?.getTracks().forEach(t => t.stop()); try { m.c?.close(); } catch (e) {} }
 const lvl = db => Math.max(0, Math.min(1, (db + 62) / 45));
 
 // one taught mantra is enough. Only taught ones are listed, the rest wait behind one button. With none taught it goes straight to the lesson
@@ -847,11 +874,11 @@ function voiceSheet(msg, more) {
 // one mantra: every chant taught for it, in the person's own order
 function voiceList(m, msg) {
   const l = voices(m), q = quietMin(), save = () => setVoices(m, l), arm = {};
-  sheet(`<h2>Count by voice</h2><p class="sm dim">${l.length > 1 ? 'Any of these chants counts for this mantra.' : 'Press Start, put the phone down and chant.'}</p><p class="hi" data-notr style="font-size:20px;margin-top:6px">${esc(nameOf(m))}</p><button class="teach" id="vl-go" style="min-height:72px">Start</button><p class="msg" role="status" id="vl-m">${msg || ''}</p>
-  <div id="vl-l">${l.map((x, i) => `<div class="it"><input class="in hi" data-n="${i}" maxlength="60" aria-label="Name of this chant" placeholder="${esc(x.main ? nameOf(m) : T('Chant') + ' ' + (i + 1))}" value="${esc(x.n || (x.main ? nameOf(m) : ''))}"><div>${l.length > 1 ? `<button data-a="up" data-i="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button data-a="dn" data-i="${i}" aria-label="Move down" ${i < l.length - 1 ? '' : 'disabled'}>↓</button>` : ''}<button data-a="t" data-i="${i}" class="wide">Teach again</button><button data-a="x" data-i="${i}" aria-label="Remove">✕</button></div></div>`).join('')}</div>
-  ${l.length < VMAX ? '<button class="b" id="vl-add" style="width:100%;margin-top:10px">Teach another chant</button><p class="sm dim msg">Do you chant other mantras too? Teach each one here, and each chant adds one to this mantra\'s count.</p>' : ''}
+  sheet(`<h2>Count by voice</h2><p class="sm dim">${l.length > 1 ? 'Press Start, put the phone down and chant 108 of the first one. A bell tells you when to go on to the next. If you chant them in another order, the count follows you.' : 'Press Start, put the phone down and chant. A bell tells you when 108 is done.'}</p>${hasBell() ? '' : '<p class="sm msg">The bell at 108 is off. Turn it on in Settings, under Sound.</p>'}<p class="hi" data-notr style="font-size:20px;margin-top:6px">${esc(nameOf(m))}</p><button class="teach" id="vl-go" style="min-height:72px">Start</button><p class="msg" role="status" id="vl-m">${msg || ''}</p>
+  <div id="vl-l">${l.map((x, i) => `<div class="it"><input class="in hi" data-n="${i}" maxlength="60" aria-label="Name of this chant" placeholder="${esc(x.main ? nameOf(m) : T('Chant') + ' ' + (i + 1))}" value="${esc(x.n || (x.main ? nameOf(m) : ''))}"><div>${l.length > 1 ? `<button data-a="up" data-i="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button data-a="dn" data-i="${i}" aria-label="Move down" ${i < l.length - 1 ? '' : 'disabled'}>↓</button>` : ''}<button data-a="t" data-i="${i}" class="wide">Teach again</button><button data-a="x" data-i="${i}" aria-label="Remove">✕</button></div>${l.length > 1 ? `<p class="sm dim">${tallyText(m, x)}</p>` : ''}</div>`).join('')}</div>
+  ${l.length < VMAX ? '<button class="b" id="vl-add" style="width:100%;margin-top:10px">Teach another chant</button><p class="sm dim msg">Do you chant one mantra after another, such as a guru mantra first? Teach each one here. Each gets its own mala count, and all of them add to this mantra.</p>' : ''}
   <label class="fld"><span>Stop listening when it has been quiet for</span><select class="in" id="vl-q">${[5, 15, 30, 60].map(x => `<option value="${x}" ${x === q ? 'selected' : ''}>${x} minutes</option>`).join('')}</select></label>
-  <p class="sm dim msg">In the car, press Start before you drive and leave this app on the screen. Loud music, talking or open windows can add or miss counts.</p>`);
+  <p class="sm dim msg">${NATIVE?.mic?.bg ? 'In the car, press Start before you drive. You can then open your maps app, and the count goes on.' : 'In the car, press Start before you drive and leave this app on the screen.'}</p><p class="sm dim msg">The bell plays where your music plays, so also through the car. Loud music, talking or open windows can add or miss counts.</p>`);
   $('vl-go').onclick = () => { closeSheet(); listen(); }; if ($('vl-add')) $('vl-add').onclick = () => teach(m, { add: 1 }); $('vl-q').onchange = e => setMeta(x => { x.set.quiet = +e.target.value; });
   $('vl-l').onchange = e => { const i = e.target.dataset.n; if (i !== undefined) { const v = e.target.value.trim(); l[i].n = l[i].main && v === nameOf(m) ? '' : v; save(); } };
   $('vl-l').onclick = e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i, a = b.dataset.a;
@@ -859,6 +886,18 @@ function voiceList(m, msg) {
     if (a === 'x') { const [x] = l.splice(i, 1); if (x.main) delete prints[m.name]; } else { const j = i + (a === 'up' ? -1 : 1);[l[i], l[j]] = [l[j], l[i]]; } const ok = save(), top = $('sbox').scrollTop;
     if (!l.length) { closeSheet(); return toast('Removed'); } voiceList(m, ok ? '' : 'Ready for now, but this device had no room to remember it.'); $('sbox').scrollTop = top; };
 }
+const nameV = (a, x, i) => x.n || (x.main ? nameOf(a) : T('Chant') + ' ' + (i + 1)), malaPos = n => n && n % BEADS === 0 ? BEADS : n % BEADS;
+const tallyText = (m, x) => { const v = vid(m, x), t = get(v, today()), all = Math.floor(daysOf(v).reduce((a, d) => a + get(v, d), 0) / BEADS); return `<span>Today: ${ml(Math.floor(t / BEADS))}</span>${t % BEADS ? ` <span>and ${t % BEADS} chants</span>` : ''}<span> · </span><span>${ml(all)} in all</span>`; };
+/* Several chants, one mala each, in the person's own order. Voice.follow works out which one they are on. The bell rings when that chant has its 108,
+   and then the next in the order that has the fewest malas today is expected. */
+function tally(w) {
+  const e = ear, f = e.f, t = today(), a = { id: e.a }, id = i => vid(a, e.vs[i]), full = i => Math.floor(get(id(i), t) / BEADS), was = f.at; let k = w >= 0 ? f.hit(w) : 0, rang = false;
+  if (f.at !== was) { k = Math.min(k, get(id(was), t)); if (k) { const b = full(f.at); add(id(was), t, -k); add(id(f.at), t, k); rang = full(f.at) > b; } }
+  const b = full(f.at); add(id(f.at), t, 1); rang ||= full(f.at) > b; e.rang = rang ? f.at : -1; if (rang) f.go(nextV(e, f.at)); e.l.want = f.at; e.say(); return rang;
+}
+const nextV = (e, at) => { const n = e.vs.length, r = e.vs.map(x => Math.floor(get(vid({ id: e.a }, x), today()) / BEADS)), lo = Math.min(...r); for (let j = 1; j <= n; j++) if (r[(at + j) % n] === lo) return (at + j) % n; return at; };
+// where to begin: the chant left part way through today, or the next one due
+const startV = e => { const p = e.vs.findIndex(x => get(vid({ id: e.a }, x), today()) % BEADS); return p >= 0 ? p : nextV(e, -1); };
 const quietMin = () => [5, 15, 30, 60].includes(S.meta.set.quiet) ? S.meta.set.quiet : 5;
 // in a list, voice goes only through the mantras it has been taught, unless the person picks another
 function voiceTurn(m) { if (!m.items || chosen?.d === today() && live(m).some(x => x.id === chosen.id) || taught(turn(m))) return; const x = turn(m, live(m).filter(taught)); if (x) chosen = { d: today(), id: x.id }; }
@@ -877,24 +916,33 @@ function teach(a, o = {}) { // o.add: one more chant for this mantra, o.i: teach
     if (p.bad && n < TEACH * 2) { $('vt-m').textContent = 'One sounded different. Chant once more, the same way.'; b.textContent = 'Tap after one more chant'; return; }
     closeMic(); n = -1; label();
     if (p.bad) { $('vt-m').textContent = p.bad === 'short' ? 'That was too quiet to learn from. Move closer to the phone and try again.' : 'Those didn\'t match each other. Chant each one the same way, and tap right after it ends.'; return; }
-    const l = voices(a); if (o.add) l.push({ n: $('vt-n').value.trim(), p }); else if (o.i >= 0) l[o.i].p = p; else prints[a.name] = p; const ok = o.add || o.i >= 0 ? setVoices(a, l) : savePrints();
+    const l = voices(a); if (o.add) l.push({ id: newId(), n: $('vt-n').value.trim(), p }); else if (o.i >= 0) l[o.i].p = p; else prints[a.name] = p; const ok = o.add || o.i >= 0 ? setVoices(a, l) : savePrints();
     voiceSheet(ok ? 'Your voice is saved for this mantra.' : 'Ready for now, but this device had no room to remember it.');
   };
 }
+// the words in the bar at the bottom. With several chants it says which one, so "Listening" is left out
+const earBar = { set say(t) { $('earmsg').textContent = t; $('earmsg').classList.toggle('off', t === 'Listening. Chant aloud' && !!ear?.f); } };
 // it stops by itself after some minutes without a chant (5, or what the person chose), so the microphone is never left on
 async function listen() {
+  // also looked at with every sound, because a page behind another app gets few timers
+  const tooQuiet = () => { if (ear === me && Date.now() - me.last > quietMin() * 6e4) { stopEar(`Stopped listening after ${quietMin()} quiet minutes`); return true; } };
   go('japa'); const m = cur(), me = ear = { id: m.id, last: Date.now(), t: 0 };
-  const aim = () => { const c = cur(); if (!hold) voiceTurn(c); const i = after(), a = lists(c).find(x => x.id === i) || act(c); me.a = a.id; $('earmsg').textContent = taught(a) ? 'Listening. Chant aloud' : 'Voice hasn\'t learned this mantra. Tap for it'; me.v = 0; me.far = Math.max(900, ...printsOf(a).map(x => x.mid * 5)); me.l = !taught(a) ? { feed() {} } : Voice.listener(printsOf(a), () => { if (ear !== me) return; me.last = Date.now(); if (me.v > me.far) $('earmsg').textContent = 'Listening. Chant aloud'; me.v = 0; calm(true); count(true); const x = after(); if (x !== me.a) aim(); }, (db, on) => { if (on && ++me.v === me.far + 1) $('earmsg').textContent = 'I hear you, but it doesn\'t match. Stop, then Teach again'; if (++me.t % 6 === 0) $('ear').style.setProperty('--lv', lvl(db).toFixed(2)); }); };
-  me.aim = aim; aim(); $('ear').hidden = false; $('v-japa').classList.add('ears'); $('earmsg').textContent = 'Starting';
-  try { if (!await openMic(x => { if (ear === me) me.l.feed(x); })) return; } catch (e) { stopEar(); toast(micErr(e)); return; }
+  const aim = () => { const c = cur(); if (!hold) voiceTurn(c); const i = after(), a = lists(c).find(x => x.id === i) || act(c); me.a = a.id; me.v = 0; me.far = Math.max(900, ...printsOf(a).map(x => x.mid * 5));
+    me.vs = voices(a); me.f = me.vs.length > 1 ? Voice.follow(0) : null; if (me.f) me.f.go(startV(me)); me.rang = -1; earBar.say = taught(a) ? 'Listening. Chant aloud' : 'Voice hasn\'t learned this mantra. Tap for it'; if (!hold && !full) renderCount();
+    me.say = () => { const s = $('earnow'), i = me.f?.at; s.hidden = !me.f; if (!me.f) return; const o = me.rang >= 0 ? me.rang : -1, n = get(vid(a, me.vs[i]), today()); s.innerHTML = `${o >= 0 ? `<span>Mala done:</span> <span data-notr>${esc(nameV(a, me.vs[o], o))}</span><br><span>Now:</span> ` : ''}<b data-notr>${esc(nameV(a, me.vs[i], i))}</b><br><span>Chant ${i + 1} of ${me.vs.length}</span><span> · </span><span>${n % BEADS} of 108</span>`; NATIVE?.mic?.say(note()); }; me.say();
+    me.l = !taught(a) ? { feed() {} } : Voice.listener(printsOf(a), h => { if (ear !== me) return; me.last = Date.now(); if (me.v > me.far) earBar.say = 'Listening. Chant aloud'; me.v = 0; calm(true); count(true, h.w); if (!me.f) NATIVE?.mic?.say(note()); const x = after(); if (x !== me.a) aim(); }, (db, on) => { if (on && ++me.v === me.far + 1) earBar.say = 'I hear you, but it doesn\'t match. Stop, then Teach again'; if (++me.t % 6 === 0) $('ear').style.setProperty('--lv', lvl(db).toFixed(2)); }); if (me.f) me.l.want = me.f.at; };
+  me.aim = aim; aim(); $('ear').hidden = false; $('v-japa').classList.add('ears'); earBar.say = 'Starting';
+  try { if (!await openMic(x => { if (ear !== me) return; me.l.feed(x); tooQuiet(); }, note())) return; } catch (e) { stopEar(); toast(micErr(e)); return; }
   aim(); try { me.lock = await navigator.wakeLock?.request('screen'); } catch (e) {}
-  me.w = setInterval(() => { if (Date.now() - me.last > quietMin() * 6e4) stopEar(`Stopped listening after ${quietMin()} quiet minutes`); else if (ear === me && cur().id !== me.id) stopEar(); }, 1000);
+  me.w = setInterval(() => { if (!tooQuiet() && ear === me && cur().id !== me.id) stopEar(); }, 1000); if (mic?.stay) NATIVE.mic.ask();
 }
+// the words in the phone's notification while it listens. A mantra's own name stays private there, because others can see the screen
+const note = () => { const e = ear, a = act(cur()); if (!e) return ''; if (e.f) return T(`Chant ${e.f.at + 1} of ${e.vs.length}`) + ' · ' + T(`${get(vid(a, e.vs[e.f.at]), today()) % BEADS} of 108`); return T(`${pos(a)} of 108`); };
 // which mantra the next chant belongs to, while a finished mala is still showing
 const after = () => { const m = cur(); return m.items && hold ? (chosen?.d === today() && live(m).find(x => x.id === chosen.id) || turn(m)).id : act(m).id; };
-function stopEar(why) { closeMic(); if (ear) calm(false); const e = ear; ear = null; $('ear').hidden = true; $('v-japa').classList.remove('ears'); if (!e) return; clearInterval(e.w); if (!$('app').classList.contains('focus')) try { e.lock?.release(); } catch (x) {} else focus(false); if (why) toast(why); }
+function stopEar(why) { closeMic(); if (ear) calm(false); const e = ear; ear = null; if (e?.f && !full) renderCount(); $('ear').hidden = true; $('v-japa').classList.remove('ears'); if (!e) return; clearInterval(e.w); if (!$('app').classList.contains('focus')) try { e.lock?.release(); } catch (x) {} else focus(false); if (why) toast(why); }
 $('voice').onclick = () => voiceSheet(); $('earstop').onclick = () => stopEar(); $('eardim').onclick = () => focus(true);
-addEventListener('visibilitychange', () => { if (document.hidden && (ear || mic)) { const was = ear; stopEar(); if (was) setTimeout(() => toast('Voice counting stopped when you left the app'), 0); } });
+addEventListener('visibilitychange', () => { if (document.hidden && (ear || mic) && !(ear && mic?.stay)) { const was = ear; stopEar(); if (was) setTimeout(() => toast('Voice counting stopped when you left the app'), 0); } });
 
 /* ---------- settings, tabs, start ---------- */
 const SEL = ['lang', 'trad', 'region', 'mstyle', 'rtime', 'etime', 'nsound'];

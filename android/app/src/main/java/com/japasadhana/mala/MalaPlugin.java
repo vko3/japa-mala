@@ -1,5 +1,6 @@
 package com.japasadhana.mala;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.AlarmManager;
@@ -34,6 +35,8 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -47,7 +50,7 @@ import java.util.concurrent.Executors;
  * Two things the web part can't do: keep one backup file up to date in a place the person picked (Google Drive or any other), and the
  * Home screen widget. The place is remembered in its own file, which Android's backup leaves out, because it only works on this phone.
  */
-@CapacitorPlugin(name = "Mala")
+@CapacitorPlugin(name = "Mala", permissions = @Permission(strings = { Manifest.permission.RECORD_AUDIO }, alias = "mic"))
 public class MalaPlugin extends Plugin {
 
     static final String PREFS = "MalaLocal";
@@ -61,6 +64,72 @@ public class MalaPlugin extends Plugin {
 
     private ContentResolver files() {
         return getContext().getContentResolver();
+    }
+
+    /* ---------- counting by voice, Ear.java ---------- */
+
+    @PluginMethod
+    public void micCan(PluginCall call) {
+        call.resolve(new JSObject().put("bg", Ear.background(getContext())));
+    }
+
+    /** Opens the microphone. With "stay" it goes on while another app is on the screen, if this version has that. */
+    @PluginMethod
+    public void micOn(PluginCall call) {
+        if (Ear.allowed(getContext())) micOpen(call);
+        else requestPermissionForAlias("mic", call, "micAnswer");
+    }
+
+    @PermissionCallback
+    private void micAnswer(PluginCall call) {
+        if (Ear.allowed(getContext())) micOpen(call);
+        else call.reject("not allowed", "denied");
+    }
+
+    private void micOpen(PluginCall call) {
+        boolean ok = Ear.open(
+            new Ear.Page() {
+                @Override
+                public void sound(String data) {
+                    notifyListeners("mic", new JSObject().put("d", data));
+                }
+
+                @Override
+                public void silenced(boolean yes) {
+                    notifyListeners("micQuiet", new JSObject().put("on", yes));
+                }
+
+                @Override
+                public void ended(String why) {
+                    notifyListeners("micEnd", new JSObject().put("why", why));
+                }
+            }
+        );
+        if (!ok) {
+            call.reject("no microphone", "none");
+            return;
+        }
+        boolean stay = call.getBoolean("stay", false) && Ear.background(getContext()) && Ear.stay(getContext(), call.getString("title", ""), call.getString("text", ""), call.getString("stop", ""));
+        call.resolve(new JSObject().put("stay", stay));
+    }
+
+    @PluginMethod
+    public void micSay(PluginCall call) {
+        Ear.say(getContext(), call.getString("text", ""));
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void micOff(PluginCall call) {
+        Ear.close();
+        Ear.leave(getContext());
+        call.resolve();
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        Ear.close();
+        Ear.leave(getContext());
     }
 
     /* ---------- backup file ---------- */

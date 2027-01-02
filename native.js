@@ -125,6 +125,21 @@
   };
   try { last0 = localStorage.getItem('japa.bk') || ''; } catch (e) {}
 
+  /* counting by voice: the phone's own microphone (Ear.java), in pieces of 64 ms. bg: this version may go on listening with another app open */
+  let heardBy = null; const bytes = t => { const b = atob(t), o = new Float32Array(b.length >> 1); for (let i = 0; i < o.length; i++) { const v = b.charCodeAt(2 * i) | b.charCodeAt(2 * i + 1) << 8; o[i] = (v > 32767 ? v - 65536 : v) / 32768; } return o; };
+  Mala.addListener('mic', e => heardBy?.sound(bytes(e.d))); Mala.addListener('micQuiet', e => heardBy?.quiet?.(e.on)); Mala.addListener('micEnd', e => { const h = heardBy; heardBy = null; h?.end?.(e.why); });
+  const mic = {
+    bg: false,
+    // h: { sound, quiet, end }, keep: the words for the notification, or nothing if it should stop when the app is left
+    async on(h, keep) { heardBy = h; try { const r = await Mala.micOn(keep ? { stay: true, title: tr('Counting by voice'), text: keep, stop: tr('Stop') } : {}); if (heardBy !== h && !heardBy) Mala.micOff(); return r.stay; } catch (e) { if (heardBy === h) heardBy = null; throw { name: e?.code === 'denied' ? 'NotAllowedError' : 'NotFoundError' }; } },
+    off() { heardBy = null; Mala.micOff().catch(() => {}); }, say: t => Mala.micSay({ text: t }).catch(() => {}),
+    // Android shows the notification only if the person allows notifications. Asked once, after the first start
+    async ask() { try { if (localStorage.getItem('japa.mnote')) return; localStorage.setItem('japa.mnote', '1'); if ((await Notify.checkPermissions()).display !== 'granted') await Notify.requestPermissions(); } catch (e) {} }
+  };
+  Mala.micCan().then(r => { mic.bg = r.bg; document.documentElement.classList.toggle('bgmic', r.bg); }).catch(() => {});
+  // taught chants are also kept beside the counts, so Android's own backup has them
+  const voices = { get: async () => (await Preferences.get({ key: 'japa.voice' })).value, set: t => Preferences.set({ key: 'japa.voice', value: t }).catch(() => {}) };
+
   /* Home screen widget: the app prepares what it shows, in the chosen language, with enough days ahead for when the app stays closed */
   let wlast = '', wt, pics = {};
   async function symbol(k) {
@@ -177,7 +192,7 @@
   window.NATIVE = {
     // Light temple needs dark clock and battery signs at the top of the phone
     bars(light) { if (bar === light || (bar === undefined && !light)) return; bar = light; Bars.setStyle({ style: light ? 'LIGHT' : 'DARK' }).catch(() => {}); },
-    backup: backupApi,
+    backup: backupApi, mic, voices,
     start(a) { api = a; Mala.quiet({ until: 0 }).catch(() => {}); labels(); // a new start means no Dhyan is running, so nothing may still wait for one
       refresh(); showWidget(1500); Mala.state().then(r => { bk = r.on; api.bkSet(bk); return save(); }).catch(() => {}); },
     changed() { if (!api) return; clearTimeout(later); later = setTimeout(refresh, 1500); showWidget(2500); },

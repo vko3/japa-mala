@@ -2,7 +2,7 @@
    shape of sound. It keeps numbers that describe the sound, never a recording, and sends nothing anywhere.
    Method: 12 mel-cepstral numbers for every 16 ms of voice (quiet moments are skipped), matched with subsequence dynamic time warping. */
 (function (root) {
-  const RATE = 16000, WIN = 512, HOP = 256, NF = 26, NC = 12, DEEP = 1e-4, RISE = 6, CUT = 1, LO = +(root.LO || 2.1), HI = +(root.HI || 2.2), MINL = .55, GAP = .6, ODD = 1.8, VO = .4, SUNG = +(root.SUNG ?? .15), MANY = +(root.MANY || 2.05), LOUDROOM = +(root.LR ?? .005);
+  const RATE = 16000, WIN = 512, HOP = 256, NF = 26, NC = 12, DEEP = 1e-4, RISE = 6, CUT = 1, LO = +(root.LO || 2.1), HI = +(root.HI || 2.2), MINL = .55, GAP = .6, ODD = 1.8, VO = .4, SUNG = +(root.SUNG ?? .15), MANY = +(root.MANY || 2.05), LOUDROOM = +(root.LR ?? .005), LEAN = +(root.LEAN ?? .3), TAIL = +(root.TAIL ?? .8), LONG = +(root.LONG ?? 1.25), MOVE = +(root.MOVE ?? 5);
   const mel = f => 2595 * Math.log10(1 + f / 700), hz = m => 700 * (10 ** (m / 2595) - 1);
   const ham = Float32Array.from({ length: WIN }, (_, i) => .54 - .46 * Math.cos(2 * Math.PI * i / (WIN - 1)));
   const bank = (() => { const lo = mel(120), hi = mel(6000), p = Array.from({ length: NF + 2 }, (_, i) => hz(lo + (hi - lo) * i / (NF + 1)) * WIN / RATE); return Array.from({ length: NF }, (_, i) => { const o = []; for (let k = Math.ceil(p[i]); k < p[i + 2]; k++) o.push([k, k < p[i + 1] ? (k - p[i]) / (p[i + 1] - p[i]) : (p[i + 2] - k) / (p[i + 2] - p[i + 1])]); return o; }); })();
@@ -81,7 +81,7 @@
      prints may be several mantras that count together. They are all heard at once and compared, so that one chant counts once:
      the closest mantra wins, and when a short one was counted inside a longer one that goes on, the longer one adds nothing more. */
   function listener(prints, onHit, onLevel, k = 1) {
-    const many = prints.length > 1, top = many ? MANY : HI, P = [].concat(prints).map(print => { const c = ear(print, null), f = c.f; return { print, clean: c, noisy: null, mid: f.mid, eps: Math.min(top, Math.max(LO, Math.min(f.own * 1.94, f.worst * 1.69))) * k, hit: null }; });
+    const me = { want: -1, feed: null, flush() { if (first()) done(0); } }, many = prints.length > 1, top = many ? MANY : HI, P = [].concat(prints).map(print => { const c = ear(print, null), f = c.f; return { print, clean: c, noisy: null, mid: f.mid, eps: Math.min(top, Math.max(LO, Math.min(f.own * 1.94, f.worst * 1.69))) * k, hit: null }; });
     let t = 0, was = null, quiet = 0, voiced = 0, last = { s: -1e9, t: -1e9, c: 9 }; const V = new Float32Array(1024);
     function ear(print, rel) { const f = fit(print, rel, !!rel); return { f, ms: f.T.map(matcher), mu: f.mu.slice() }; }
     const room = fr => Array.from(fr.noise, x => x / fr.top), sum = r => r.reduce((a, b) => a + b, 0) + DEEP * NF;
@@ -94,21 +94,36 @@
     };
     const ears = (q, f) => { for (const e of [q.clean, q.noisy]) e?.ms.forEach(f); };
     const done = back => {
-      const L = P.filter(q => q.hit).sort((a, b) => a.hit.c - b.hit.c), w = L[0], h = w.hit, over = L.find(q => q.hit.s <= last.s + (last.t - last.s) * .3 && q.hit.c < last.c + .25);
+      const own = P[me.want], cost = q => q.hit.c - (q === own ? LEAN : 0), L = P.filter(q => q.hit).sort((a, b) => cost(a) - cost(b)), w = L[0], h = w.hit, over = L.find(q => q.hit.s <= last.s + (last.t - last.s) * .3 && q.hit.c < last.c + .25);
       for (const q of P) { const long = q !== w && q.mid > (h.t - h.s) * 1.2; ears(q, m => m.clear(h.t - back, long ? h.s + (h.t - h.s) * .3 : -1)); q.hit = null; }
       if (over) { last = { s: last.s, t: h.t, c: over.hit?.c ?? last.c }; return; }
       if (h.s < last.t - 4 && many) return;
-      last = { s: h.s, t: h.t, c: h.c }; onHit({ ...h, w: P.indexOf(w) });
+      // the end of the chant they are on, such as "har har mahadev", can itself be another of their chants
+      if (own && w !== own && last.own && h.s < last.s + own.mid * TAIL) return;
+      last = { s: h.s, t: h.t, c: h.c, own: w === own }; onHit({ ...h, w: P.indexOf(w) });
     };
+    // the beginning of the chant they are on can be another of their chants too, so that one waits until theirs could be over
+    const wait = f => { const o = P[me.want]; return o && f !== o && !o.hit && o.mid > f.mid * 1.2 && t - f.hit.s < o.mid * LONG; };
     const first = () => P.reduce((a, q) => q.hit && (!a || q.hit.t < a.hit.t) ? q : a, null);
-    const feed = bands(fr => {
+    me.feed = bands(fr => {
       onLevel?.(fr.db, fr.on); if (!fr.on) { if (++quiet === 20 && first()) { done(0); tune(fr); } else if (quiet === 25 && fr.top > 1e-6) tune(fr); return; } quiet = 0;
       if (++voiced === 12 || voiced % 250 === 0 && !first()) tune(fr);
       const w = P.find(q => q.next && !q.hit); if (w) { w.noisy = ear(w.print, w.next); w.next = null; }
       V[++t & 1023] = fr.vo; for (const q of P) { hear(q, q.clean, fr); if (q.noisy) hear(q, q.noisy, fr); }
-      const f = first(); if (f && t - f.hit.t >= Math.max(5, f.mid * .12)) { done(2); tune(fr); }
+      const f = first(); if (f && t - f.hit.t >= Math.max(5, f.mid * .12) && !wait(f)) { done(2); tune(fr); }
     });
-    return { feed, flush() { if (first()) done(0); } };
+    return me;
   }
-  root.Voice = { RATE, bands, learn, gather, listener, fit };
+
+  /* Which of several chants the person is on. They go in their own order, one mala each, and nobody touches the phone. A single chant that sounds like
+     another one still belongs to the one they are on. Only when another keeps coming has the person moved on, and then it gets its chants back.
+     hit(w) gives how many of the chants before this one belong to w, or 0 while nothing changed. */
+  function follow(at) {
+    let sc = {}, n = {}, sure = false; const me = { at, go(i) { me.at = i; sc = {}; n = {}; sure = false; }, hit(w) {
+      if (w === me.at) { sure = true; for (const j in sc) if (--sc[j] <= 0) { delete sc[j]; delete n[j]; } return 0; }
+      sc[w] = (sc[w] || 0) + 1; for (const j in sc) n[j] = (n[j] || 0) + 1;
+      if (sc[w] < (sure ? MOVE : 3)) return 0; const k = n[w] - 1; me.at = w; sc = {}; n = {}; sure = true; return k;
+    } }; return me;
+  }
+  root.Voice = { RATE, bands, learn, gather, listener, follow, fit };
 })(typeof window !== 'undefined' ? window : globalThis);

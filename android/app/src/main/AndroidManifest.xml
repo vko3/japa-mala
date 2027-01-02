@@ -53,6 +53,13 @@
             android:name=".Conch$Ring"
             android:exported="false" />
 
+        <!-- listening with another app open, 1 of 2: counting by voice goes on while Maps or another app is on the screen (Ear.java). -->
+        <service
+            android:name=".Ear"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+        <!-- end of 1 of 2 -->
+
         <!-- Without this, a library asks Google Play services for an emoji font at every start, which the app never uses.
              Android then closes the app whenever Play services restarts or updates itself in those seconds. -->
         <provider
@@ -82,6 +89,9 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+    <!-- listening with another app open, 2 of 2 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <!-- end of 2 of 2 -->
     <!-- Only when the person taps Use my location. Approximate, used on the phone. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Only while the person has voice counting on. Worked out on the phone, never recorded or sent. -->
