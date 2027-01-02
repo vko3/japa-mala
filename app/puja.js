@@ -1,4 +1,4 @@
-// Abhishek and puja: a page of its own (owner, 2 Jan 2027), opened from More on the Japa page. Jal, leaves, flowers, garland, incense, diya and bhog
+// Abhishek and puja: a page of its own (owner, 2 Jan 2027), opened from its button on the Japa page. Jal, leaves, flowers, garland, incense, diya and bhog
 // are offered by hand or by Auto, to Shiva ji, Vishnu ji, Maa, Ganesh ji and Hanuman ji. It lives in its own shadow tree, so its styles and ids cannot
 // touch the mala, and it never counts or saves anything. Built on the first opening. Pictures are in puja/, the bell is bell.js
 (function () {

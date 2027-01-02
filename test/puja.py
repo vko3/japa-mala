@@ -15,10 +15,10 @@ with sync_playwright() as p:
   def page(w,h):
     g=b.new_context(viewport={'width':w,'height':h},has_touch=True).new_page();g.errs=[];g.on('pageerror',lambda e:g.errs.append(str(e)));g.on('requestfailed',lambda r:g.errs.append(r.url));g.on('response',lambda r:r.status>=400 and g.errs.append(r.url))
     g.route('**/capacitor.js',lambda r:r.fulfill(body=M,content_type='text/javascript'));g.goto(f'http://127.0.0.1:{s.server_port}/index.html');g.wait_for_timeout(500);g.click('.mn >> nth=1');g.click('#sk-s');g.wait_for_timeout(300);return g
-  def opn(g):g.click('#more');g.click('#opuja');g.wait_for_timeout(700)
+  def opn(g):g.click('#pujab');g.wait_for_timeout(700)
   g=page(360,728);g.click('#tap');g.wait_for_timeout(700);state=lambda:g.evaluate("JSON.stringify([PREF,document.querySelector('#cnt')?.textContent])")
   was=state();ok('not built before it is opened',g.evaluate("!document.querySelector('#puja').shadowRoot"))
-  opn(g);ok('opens from More',g.evaluate("PUJA.on&&!document.querySelector('#puja').hidden"))
+  opn(g);ok('opens from its button on the Japa page',g.evaluate("PUJA.on&&!document.querySelector('#puja').hidden"))
   for w in ['shiva','vishnu','maa','ganesh','hanuman']:
     g.click(f'#gods [data-g={w}]');g.wait_for_timeout(900)
     if out:g.screenshot(path=f'{out}/puja-{w}-0.png')
@@ -31,7 +31,7 @@ with sync_playwright() as p:
         g.mouse.click(180,470);g.wait_for_timeout(60)
     g.wait_for_function("!"+R+".getElementById('again').hidden",timeout=6000);g.wait_for_timeout(900)
     ok(w+' finished by hand',('complete' in g.evaluate(R+".getElementById('msg').textContent")));out and g.screenshot(path=f'{out}/puja-{w}-1.png')
-  g.keyboard.press(' ');g.keyboard.press('Enter');g.keyboard.press('Escape');ok('Escape closes',g.evaluate("!PUJA.on&&document.querySelector('#puja').hidden&&document.activeElement.id=='more'"))
+  g.keyboard.press(' ');g.keyboard.press('Enter');g.keyboard.press('Escape');ok('Escape closes',g.evaluate("!PUJA.on&&document.querySelector('#puja').hidden&&document.activeElement.id=='pujab'"))
   g.wait_for_timeout(300);ok('nothing counted or saved',was==state(),state()[:300])
   opn(g);ok('opens again from the start',g.evaluate(R+".querySelector('#tray button').style.getPropertyValue('--p')=='0%'"));g.evaluate('N.back()');ok('Android back closes the page, not the app',g.evaluate('!PUJA.on&&N.min==0'))
   opn(g);g.click('#auto');g.wait_for_function("!"+R+".getElementById('again').hidden",timeout=70000);ok('Auto does every step',True);g.click('#shut');ok('Close',g.evaluate('!PUJA.on'))

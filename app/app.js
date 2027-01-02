@@ -189,9 +189,10 @@ function undoable(text, f) {
   toast(text, () => { for (const i in had) for (const d of new Set([...Object.keys(had[i]), ...daysOf(i)])) { const n = (had[i][d] || 0) - get(i, d); if (n) add(i, d, n); } setMeta(x => { const q = x.mantras.find(z => z.id === m.id); if (q) q.carry = carry; x.set.off = off; }); renderAll(); });
 }
 $('dhome').onclick = openDiya;
+$('pujab').onclick = () => PUJA.open($('puja'), hasBell(), () => { try { $('pujab').focus({ preventScroll: true }); } catch (e) {} }); // abhishek and puja, puja.js
 $('more').onclick = () => {
-  sheet(`<h2>More</h2><div class="opt"><button id="opuja"><b>Abhishek and puja</b><br><span class="sm dim">Offer jal, flowers, a diya and bhog. It does not change your count.</span></button></div><div class="opt"><button id="dchant"><b>Chant with eyes closed</b><br><span class="sm dim">Dark screen. Tap anywhere to count.</span></button></div><div class="opt"><button id="reset"><b>Reset</b><br><span class="sm dim">Start a round again, or clear a count.</span></button></div>`);
-  $('opuja').onclick = () => { closeSheet(); PUJA.open($('puja'), hasBell(), () => { try { $('more').focus({ preventScroll: true }); } catch (e) {} }); }; $('dchant').onclick = () => { closeSheet(); focus(true); }; $('reset').onclick = resetSheet;
+  sheet(`<h2>More</h2><div class="opt"><button id="dchant"><b>Chant with eyes closed</b><br><span class="sm dim">Dark screen. Tap anywhere to count.</span></button></div><div class="opt"><button id="reset"><b>Reset</b><br><span class="sm dim">Start a round again, or clear a count.</span></button></div>`);
+  $('dchant').onclick = () => { closeSheet(); focus(true); }; $('reset').onclick = resetSheet;
 };
 function resetSheet() {
   unhold(); const m = cur(), a = act(m), t = got(m, today()), p = pos(a), clear = x => { if (x.set.off) for (const i of ids(m)) delete x.set.off[i]; };
