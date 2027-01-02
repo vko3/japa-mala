@@ -19,7 +19,7 @@ Chants are missed without the user noticing, because they are not looking at the
 
 Video
 Link to "Google video, counting by voice.mp4" in this folder. It must be at a link that Google can open without signing in, for example an unlisted YouTube video.
-It shows: the app open, a tap on Voice and Start, chants being counted, a map opened while the count goes on, the notification, and Stop.
+It shows: the app open, a tap on Voice and Start, chants being counted, another app (Google Maps) opened while the count goes on, the notification, and Stop.
 
 
 2. SYSTEM EXEMPTED  (FOREGROUND_SERVICE_SYSTEM_EXEMPTED)

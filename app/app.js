@@ -642,7 +642,7 @@ $('photo').onchange = e => { const f = e.target.files[0]; e.target.value = ''; i
   i.onerror = () => toast('That picture couldn\'t be opened. Try a JPG or PNG.'); i.src = u; };
 
 /* ---------- backup ---------- */
-const RESTORED = ['region', 'theme', 'beads', 'look', 'homep', 'ui', 'wall', 'sound', 'vib', 'trad', 'mstyle', 'lang', 'dmin', 'dpat', 'ddr', 'dimg', 'dsnd', 'dguide', 'rtime', 'rdays', 'etime', 'nsound', 'hands'], get2 = id => Object.fromEntries(daysOf(id).map(d => [d, get(id, d)]));
+const RESTORED = ['region', 'theme', 'beads', 'look', 'homep', 'ui', 'wall', 'sound', 'vib', 'trad', 'mstyle', 'lang', 'dmin', 'dpat', 'ddr', 'dimg', 'dsnd', 'dguide', 'rtime', 'rdays', 'etime', 'nsound'], get2 = id => Object.fromEntries(daysOf(id).map(d => [d, get(id, d)]));
 const FILE = 'Japa mala backup', DRIVE = 'Google Drive', CAL = 'Google Calendar';
 // slim: without the taught chants, for Google Drive through Claude, which takes only short text
 const backup = slim => JSON.stringify({ app: 'japa-mala', v: 1, saved: new Date().toISOString(), days: allDays(), meta: S.meta }, null, 1).replace(/\n}$/, () => slim || !Object.keys(prints).length ? '\n}' : ',\n "voice": ' + JSON.stringify(prints) + '\n}');
@@ -870,18 +870,18 @@ const lvl = db => Math.max(0, Math.min(1, (db + 62) / 45));
 
 /* Two pages, as the owner asked (2 Jan 2027, "I found it complicated"): Voice on the mala page only shows the person's own list and starts.
    Teaching, moving and deleting is in Settings, My voice, for one mantra with its chants and for a set with its mantras alike. */
-// hands free: three bells when the whole round is done. Not called driving: a public app must not seem to invite phone use at the wheel (owner asked for a safety note)
-const handsFree = () => S.meta.set.hands === '1', bells = (before, after) => handsFree() && after > before ? 3 : 1;
+/* By voice the bell rings twice, as one can be missed under one's own chanting, and three times when every mantra has had its mala. The app says nothing
+   about driving, vehicles, music or open windows (owner, 2 Jan 2027): a public app must not seem to invite phone use at the wheel */
+const bells = (before, after) => !ear ? 1 : after > before ? 3 : 2;
 const bellOff = () => hasBell() ? '' : '<p class="sm msg">The bell at 108 is off. Turn it on in Settings, under Sound.</p>', howMany = m => m.items ? live(m).filter(taught).length : voices(m).length;
 function voiceSheet() {
   stopEar(); unhold(); const m = cur(), l = m.items ? live(m) : voices(m), n = howMany(m), name = (x, i) => m.items ? nameOf(x) : nameV(m, x, i);
-  sheet(`<h2>Count by voice</h2><p class="sm dim">${!n ? 'Teach the app your voice once. Then it counts for you while you chant.' : n > 1 ? 'Press Start, put the phone down and chant 108 of the first one. A bell tells you when to go on to the next. If you chant them in another order, the count follows you.' : 'Press Start, put the phone down and chant. A bell tells you when 108 is done.'}</p>${n ? bellOff() : ''}
+  sheet(`<h2>Count by voice</h2><p class="sm dim">${!n ? 'Teach the app your voice once. Then it counts for you while you chant.' : n > 1 ? 'Press Start, put the phone down and chant 108 of the first one. The bell rings twice when a mala is done, then go on to the next. It rings three times when all are done. If you chant them in another order, the count follows you.' : 'Press Start, put the phone down and chant. The bell rings twice when 108 is done.'}</p>${n ? bellOff() : ''}
   <button class="teach" id="${n ? 'vl-go' : 'vp-t'}" style="min-height:72px">${n ? 'Start' : 'Teach your voice'}</button>
-  ${n ? `<p class="msg" style="font-weight:600">How are you chanting?</p><div class="seg" id="vp-h"><button data-h="" aria-pressed="${!handsFree()}">Sitting quietly</button><button data-h="1" aria-pressed="${handsFree()}">Hands free</button></div>${handsFree() ? `<p class="sm msg">${howMany(m) > 1 ? 'Three bells tell you that every mantra has had its mala.' : 'A bell tells you when 108 is done.'} <span>${NATIVE?.mic?.bg ? 'You can open another app, and the count goes on.' : 'Leave this app on the screen.'}</span></p><p class="safe">If you are in a vehicle, press Start before you set off. Keep your eyes on the road, don't touch the phone, follow your local law, and stop if chanting takes your attention away.</p>` : ''}` : ''}
   <div id="vp-l" style="margin-top:12px">${(l.length ? l : [m]).map((x, i) => `<div class="opt" style="display:block;padding:10px 0"><span class="hi" data-notr>${l.length > 1 ? i + 1 + '. ' : ''}${esc(l.length ? name(x, i) : nameOf(m))}</span><p class="sm dim">${m.items || !l.length ? taught(x) ? `<span>Ready</span><span> · </span><span>${x.n > 1 ? rounds(x) + ' of ' + ml(x.n) + ' today' : 'Today: ' + ml(rounds(x))}</span>` : 'Not taught yet' : tallyText(m, x)}</p></div>`).join('')}</div>
   ${n ? '<button class="b" id="vp-s" style="width:100%;margin-top:10px">Teach, move or delete</button>' : ''}
-  <p class="sm dim msg">The bell plays where your music plays. Loud music, talking or open windows can add or miss counts.</p>`);
-  if (n) { $('vl-go').onclick = () => { closeSheet(); listen(); }; $('vp-s').onclick = () => voiceSetup(); $('vp-h').onclick = e => { const b = e.target.closest('button'); if (!b) return; setMeta(x => { x.set.hands = b.dataset.h; }); const top = $('sbox').scrollTop; voiceSheet(); $('sbox').scrollTop = top; }; } else $('vp-t').onclick = () => m.items ? voiceSetup() : teach(m);
+  <p class="sm dim msg">${NATIVE?.mic?.bg ? 'You can close your eyes or open another app, and the count goes on.' : 'You can close your eyes. Leave this app on the screen.'}</p><p class="sm dim msg">It counts best in a quiet place.</p>`);
+  if (n) { $('vl-go').onclick = () => { closeSheet(); listen(); }; $('vp-s').onclick = () => voiceSetup(); } else $('vp-t').onclick = () => m.items ? voiceSetup() : teach(m);
 }
 function voiceSetup(msg) {
   stopEar(); unhold(); const m = cur(), set = !!m.items, l = set ? live(m) : voices(m), n = howMany(m), full = n >= VMAX, next = set && !full && l.find(x => !taught(x)), arm = {}, save = () => setVoices(m, l);
@@ -938,7 +938,7 @@ function heardSet(w, fix) { // fix: the chant just counted was this one after al
     const l = live(m).filter(x => x.name === e.U[u]), b = l.find(x => laps(x) === Math.min(...l.map(laps))), was = rounds(b); k = Math.min(k, get(a.id, t));
     if (k) { add(a.id, t, -k); add(b.id, t, k); for (let i = trail.length - 1, n = k; i >= 0 && n; i--) if (trail[i] === a.id) { trail[i] = b.id; n--; } } jump = rounds(b) > was; chosen = { d: t, id: b.id }; renderName();
   }
-  if (fix) renderCount(); else count(true); if (jump) { sound(true); buzz([90, 60, 160]); }
+  if (fix) renderCount(); else count(true); if (jump) { sound(true, 2); buzz([90, 60, 160]); }
 }
 // the person taps once to begin, then after each chant, so the app knows where each one ends
 function teach(a, o = {}) { // o.add: one more chant for this mantra, o.i: teach that one again
@@ -968,7 +968,7 @@ async function listen() {
   go('japa'); const m = cur(), me = ear = { id: m.id, last: Date.now(), t: 0 };
   const aim = () => { const c = cur(); if (!hold) voiceTurn(c); const i = after(), a = lists(c).find(x => x.id === i) || act(c); me.a = a.id; me.v = 0; if (me.set === undefined) me.set = setEar(c); me.far = Math.max(900, ...(me.set ? me.set.P : printsOf(a)).map(x => x.mid * 5));
     const onLevel = (db, on) => { if (on && ++me.v === me.far + 1) earBar.say = 'I hear you, but it doesn\'t match. Stop, then Teach again'; if (++me.t % 6 === 0) $('ear').style.setProperty('--lv', lvl(db).toFixed(2)); };
-    const onHit = h => { if (ear !== me) return; me.last = Date.now(); if (me.v > me.far) earBar.say = 'Listening. Chant aloud'; me.v = 0; calm(true); if (me.set) heardSet(h.w, h.fix); else if (!h.fix) count(true, h.w); else if (me.f) { if (tally(h.w, true)) { sound(true); buzz([90, 60, 160]); } renderCount(); } if (!me.f) NATIVE?.mic?.say(note()); const x = after(); if (x !== me.a) aim(); };
+    const onHit = h => { if (ear !== me) return; me.last = Date.now(); if (me.v > me.far) earBar.say = 'Listening. Chant aloud'; me.v = 0; calm(true); if (me.set) heardSet(h.w, h.fix); else if (!h.fix) count(true, h.w); else if (me.f) { if (tally(h.w, true)) { sound(true, 2); buzz([90, 60, 160]); } renderCount(); } if (!me.f) NATIVE?.mic?.say(note()); const x = after(); if (x !== me.a) aim(); };
     if (me.set) { const e = me.set, u = e.U.indexOf(a.name); me.l ||= Voice.listener(e.P, onHit, onLevel); if (e.f.at !== u) e.f.go(u); me.l.want = u < 0 ? -1 : e.last[u]; $('earnow').hidden = true; earBar.say = u < 0 ? 'Voice hasn\'t learned this mantra. Tap for it' : 'Listening. Chant aloud'; NATIVE?.mic?.say(note()); return; }
     me.vs = voices(a); me.f = me.vs.length > 1 ? Voice.follow(0) : null; if (me.f) me.f.go(startV(me)); me.rang = -1; earBar.say = taught(a) ? 'Listening. Chant aloud' : 'Voice hasn\'t learned this mantra. Tap for it'; if (!hold && !full) renderCount();
     me.say = () => { const s = $('earnow'), i = me.f?.at; s.hidden = !me.f; if (!me.f) return; const o = me.rang >= 0 ? me.rang : -1, n = get(vid(a, me.vs[i]), today()); s.innerHTML = `${o >= 0 ? `<span>Mala done:</span> <span data-notr>${esc(nameV(a, me.vs[o], o))}</span><br><span>Now:</span> ` : ''}<b data-notr>${esc(nameV(a, me.vs[i], i))}</b><br><span>Chant ${i + 1} of ${me.vs.length}</span><span> · </span><span>${n % BEADS} of 108</span>`; NATIVE?.mic?.say(note()); }; me.say();

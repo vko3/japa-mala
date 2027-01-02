@@ -1,3 +1,4 @@
+import re
 import threading,http.server,functools,json
 from playwright.sync_api import sync_playwright
 import flat
@@ -74,7 +75,7 @@ with sync_playwright() as p:
   g.evaluate("p=>localStorage.setItem('japa.voice',JSON.stringify(Object.fromEntries(JSON.parse(localStorage['japa.v1']).meta.mantras.map(m=>[m.name,p]))))",json.loads(P));g.reload();g.wait_for_timeout(900)
   g.evaluate("for(const k of ['hidden','visibilityState'])Object.defineProperty(document,k,{configurable:true,get:()=>k=='hidden'?!!window.HID:window.HID?'hidden':'visible'})")
   ok('taught chants are kept where Android backs them up',g.evaluate("!!PREF['japa.voice']"))
-  g.click('#voice');g.click('[data-h="1"]');ok('hands free says another app can be opened, with the safety note','don\'t touch the phone' in g.inner_text('#sbox') and 'open another app' in g.inner_text('#sbox'),g.inner_text('#sbox'));g.click('#vl-go');g.wait_for_timeout(300);ok('a notification says what it does',g.evaluate("N.mic&&N.mic.stay&&!!N.mic.title&&!!N.mic.stop&&/108/.test(N.mic.text)"),g.evaluate("N.mic"))
+  g.click('#voice');ok('the sheet says another app can be opened, and nothing of driving',not re.search('driv|vehicle|road|music|window',g.inner_text('#sbox'),re.I) and 'open another app' in g.inner_text('#sbox'),g.inner_text('#sbox'));g.click('#vl-go');g.wait_for_timeout(300);ok('a notification says what it does',g.evaluate("N.mic&&N.mic.stay&&!!N.mic.title&&!!N.mic.stop&&/108/.test(N.mic.text)"),g.evaluate("N.mic"))
   g.evaluate(away,True);g.wait_for_timeout(300);ok('another app is opened: it goes on listening',g.evaluate("!!N.mic")and g.is_visible('#ear'));g.evaluate("N.on.micQuiet({on:true})");ok('says when another app has the microphone','Another app' in g.inner_text('#earmsg'),g.inner_text('#earmsg'));g.evaluate("N.on.micQuiet({on:false})")
   g.evaluate("N.on.micEnd({why:'stop'})");ok('Stop in the notification ends it',g.is_hidden('#ear') and g.evaluate("N.mic")==None);g.evaluate(away,False)
   # the same app without the part that needs Google's approval
