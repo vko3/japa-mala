@@ -1,0 +1,50 @@
+     web microphone: 1
+01-02 10:36:37:863 rec start riid:111 uid:10209 session:121 src:CAMCORDER not silenced pack:com.japasadhana.mala
+     mode mode = MODE_NORMAL
+     level through the virtual microphone: 0
+     no sound in this emulator: chants come from a file, in the microphone's time
+     lesson: Your voice is saved for this mantra., level 89
+PASS one chant taught through the phone's microphone
+     lesson: Your voice is saved for this mantra., level 89
+PASS a second one under it
+PASS listening, and it says which chant
+01-02 10:37:08:026 rec update riid:135 uid:10209 session:145 src:CAMCORDER not silenced pack:com.japasadhana.mala
+01-02 10:37:19:518 rec stop riid:135 uid:10209 session:145 src:CAMCORDER not silenced pack:com.japasadhana.mala
+01-02 10:37:32:175 rec start riid:143 uid:10209 session:169 src:CAMCORDER not silenced pack:com.japasadhana.mala
+     mode mode = MODE_NORMAL
+PASS 4 chants, 4 counted, app on the screen
+PASS Android knows it as a microphone service
+     on the screen: mCurrentFocus=Window{7eccb59 u0 com.google.android.apps.maps/com.google.android.maps.MapsActivity}
+PASS another app has the screen
+PASS 6 more behind another app, all counted
+01-02 10:37:08:026 rec update riid:135 uid:10209 session:145 src:CAMCORDER not silenced pack:com.japasadhana.mala
+01-02 10:37:19:518 rec stop riid:135 uid:10209 session:145 src:CAMCORDER not silenced pack:com.japasadhana.mala
+01-02 10:37:32:175 rec start riid:143 uid:10209 session:169 src:CAMCORDER not silenced pack:com.japasadhana.mala
+PASS the notification shows the chant and its count
+     before the last: हरे कृष्ण महामंत्र | Chant 1 of 2 · 107 of 108
+PASS the bell rings behind another app, where music plays
+     bell on the emulator's speaker line: true
+PASS 108 and on to the next
+PASS the next chant counts for itself, and the bell was not counted
+PASS the screen is off: still counting
+PASS Stop in the notification
+PASS the microphone is let go
+PASS each chant has its own count
+PASS swiped away: it stops
+     video total 6872
+drwxr-xr-x  2 runner runner    4096 Jan  2 10:39 .
+drwxr-xr-x 14 runner runner    4096 Jan  2 10:35 ..
+-rw-r--r--  1 runner runner  823436 Jan  2 10:39 car.mp3
+-rw-r--r--  1 runner runner 2657787 Jan  2 10:39 demo.mp4
+-rw-r--r--  1 runner runner    2039 Jan  2 10:39 result.txt
+-rw-r--r--  1 runner runner  404345 Jan  2 10:37 v1-taught.png
+-rw-r--r--  1 runner runner  407641 Jan  2 10:37 v2-two-chants.png
+-rw-r--r--  1 runner runner 1890159 Jan  2 10:37 v3-listening.png
+-rw-r--r--  1 runner runner  402529 Jan  2 10:38 v4-map.png
+-rw-r--r--  1 runner runner  119434 Jan  2 10:38 v4-other-app.png
+-rw-r--r--  1 runner runner  137118 Jan  2 10:38 v5-notification.png
+-rw-r--r--  1 runner runner  137701 Jan  2 10:39 v6-stop.png
+-rw-r--r--  1 runner runner   21363 Jan  2 10:39 v7-back.png
+
+PASS no crashes
+ALL PASSED
