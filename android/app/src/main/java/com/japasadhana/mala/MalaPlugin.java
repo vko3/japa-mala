@@ -126,12 +126,6 @@ public class MalaPlugin extends Plugin {
         call.resolve();
     }
 
-    @Override
-    protected void handleOnDestroy() {
-        Ear.close();
-        Ear.leave(getContext());
-    }
-
     /* ---------- backup file ---------- */
 
     @PluginMethod
@@ -462,6 +456,8 @@ public class MalaPlugin extends Plugin {
 
     @Override
     protected void handleOnDestroy() {
+        Ear.close();
+        Ear.leave(getContext());
         work.shutdown();
     }
 

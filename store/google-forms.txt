@@ -1,0 +1,48 @@
+GOOGLE PLAY CONSOLE: FORM ANSWERS FOR JAPA MALA 1.3.0
+Where: Play Console > Monitor and improve > Policy and programs > App content > Foreground service permissions. The form appears after the 1.3.0 file is uploaded to a release.
+Nothing here is sent before V has approved the final copy.
+
+
+1. MICROPHONE  (FOREGROUND_SERVICE_MICROPHONE)
+
+Use case to tick
+Background audio access: capture audio input, for example voice commands for a virtual assistant without saving, voice recording.
+
+Describe the feature
+Japa Mala counts mantra chanting on a 108-bead mala. With "Count by voice" the user teaches the app a mantra, taps Voice and then Start, and chants aloud with hands free. The app recognises each chant on the device and adds one bead. Many people chant while they drive or walk with a map open, so listening continues when another app is on the screen or the screen is off. It only starts when the user taps Start while the app is open. A notification, "Counting by voice", stays visible with the count and a Stop button. Listening stops when the user taps Stop, closes the app, or after the quiet time they chose (5 minutes unless changed). The sound is processed in memory on the device. It is never recorded, saved or sent.
+
+What happens if the task is deferred?
+The user has started chanting. Every chant before the service starts would be missed, so the count of 108 would be wrong.
+
+What happens if the task is interrupted?
+Chants are missed without the user noticing, because they are not looking at the phone. They would lose their place in the mala and have to start the round again.
+
+Video
+Link to "Google video, counting by voice.mp4" in this folder. It must be at a link that Google can open without signing in, for example an unlisted YouTube video.
+It shows: the app open, a tap on Voice and Start, chants being counted, a map opened while the count goes on, the notification, and Stop.
+
+
+2. SYSTEM EXEMPTED  (FOREGROUND_SERVICE_SYSTEM_EXEMPTED)
+
+Use case to tick
+The one for apps that set exact alarms and use the service to continue an alarm in the background, including sound.
+
+Describe the feature
+The user sets a daily time for their chanting reminder, like an alarm clock, and allows "Alarms & reminders". At that time a short conch or temple bell (a few seconds) plays. The service runs only while that sound plays and then ends by itself. It is used when the phone does not play the notification's own sound.
+
+What happens if the task is deferred?
+The reminder would sound late, after the time the user chose for prayer.
+
+What happens if the task is interrupted?
+The sound would be cut off after a moment and the user could miss the reminder.
+
+Video
+The same video if it shows a reminder, or a second short one: Settings > Reminders > Test the sound, then a reminder arriving.
+(Already part of earlier versions. If Play Console shows it as answered, leave it as it is.)
+
+
+3. THINGS TO CHECK AT THE SAME TIME
+
+Privacy policy: the new text waits on branch version-1.3 of vko3/japa-mala-app. It goes live on the day 1.3.0 goes live, with that day's date.
+Data safety: no change. The sound stays on the phone, and backups go only to the user's own account or the place they pick.
+If Google refuses the microphone part: the app can be built without it by removing two marked parts of one file. Everything else stays, and voice counting then stops when the app is left.

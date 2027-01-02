@@ -448,8 +448,11 @@ function made(full, eng, sym) { // a mantra from its words: long ones get a shor
   full = full.trim(); const flat = full.replace(/\s+/g, ' '); let name = flat, text; if (flat.length > 44 || /\n/.test(full)) { text = full; name = flat.slice(0, 34).replace(/\s+\S*$/, '') + '…'; }
   return { name, ...(sym ? { sym } : {}), ...(text ? { text } : {}), ...(eng ? (text || eng.length > 44 ? { we: eng, en: eng.replace(/\s+/g, ' ').slice(0, 34).replace(/\s+\S*$/, '') + '…' } : { en: eng }) : {}) };
 }
+// a new person's first picture is of the deity in their first mantra. Only then: later it changes only when they choose one
+const FIRSTPIC = { trishul: 'shivparvati', flute: 'radhakrishna', chakra: 'vishnuji', shankh: 'vishnuji', bow: 'ramdarbar', eyes: 'adishakti', lion: 'adishakti', lotus: 'lakshmiji', veena: 'saraswatiji', ganesh: 'ganeshji', gada: 'hanumanji', sun: 'ganga' };
 function useMantra(v, first) { // same name: switch to it. Untouched starter: replace it. Otherwise add it with its own count.
   setMeta(x => { const h = x.mantras.find(m => !m.items && m.name === v.name); if (h) { x.cur = h.id; if (v.sym) h.sym = v.sym; return; } if (first && !x.mantras[0].items) { Object.assign(x.mantras[0], v); x.cur = x.mantras[0].id; return; } const id = newId(); x.mantras.push({ id, ...v, goal: 1, target: 125000, carry: 0 }); x.cur = id; });
+  if (first) setMeta(x => { if (x.set.wall === DEF.set.wall) x.set.wall = FIRSTPIC[symOf(act())] || x.set.wall; });
   closeSheet(); renderAll(); sankalp();
 }
 const MG = [['top', 'Popular'], ['shiva', 'Bhagwan Shiva'], ['krishna', 'Bhagwan Krishna'], ['vishnu', 'Bhagwan Vishnu and Ram'], ['maa', 'Maa'], ['other', 'Ganesh ji, Hanuman ji, Surya Dev'], ['peace', 'Guru and peace']];
