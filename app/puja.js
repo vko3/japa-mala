@@ -8,9 +8,9 @@ const CSS = `
 :host{--t:env(safe-area-inset-top,0px);--l:env(safe-area-inset-bottom,0px);display:block;color-scheme:dark;background:#081420;color:#fdf6e6;font:17px/1.4 Mukta,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
 #stage{position:absolute;inset:var(--t) 0 var(--l);touch-action:none;cursor:pointer;-webkit-touch-callout:none;outline-offset:-4px}
 #stage{--b:0px}@media(min-aspect-ratio:3/5){#stage{--b:74px}}
-#off,#offs,#gmala,#hmala,#mmala{filter:drop-shadow(0 2px 2px #0007)}#stage svg,canvas{position:absolute;inset:0;width:100%;height:calc(100% - var(--b));display:block;overflow:visible}
+#off,#offs,#gmala,#hmala,#mmala{filter:drop-shadow(0 2px 2px #0007)}#stage svg,canvas{position:absolute;inset:0;width:100%;height:calc(100% - var(--b));display:block;overflow:visible}#stage{overflow:clip}
 canvas{pointer-events:none}
-.wall,#shiva,#lotaw,#dhoop,#deep{opacity:0;transition:opacity .9s}.show{opacity:1!important}
+.wall,#shiva,#lotaw,#dhoop,#deep{opacity:0;transition:opacity .9s}.show{opacity:1!important}.wall:not(.show){display:none}.wall.show{animation:dab .9s both}
 .drop{animation:fall .75s cubic-bezier(.3,.1,.5,1) both}.dab{animation:dab .9s both}@keyframes dab{from{opacity:0}}@keyframes fall{from{transform:translateY(-150px) rotate(-40deg);opacity:0}}
 .fl{transform-origin:0 -8px;animation:fl 1.1s ease-in-out infinite alternate}@keyframes fl{from{transform:scale(.94,.93)}to{transform:scale(1.03,1.08) rotate(2deg)}}
 header,footer{position:absolute;left:0;right:0;text-align:center;padding:0 14px;pointer-events:none;z-index:2}
@@ -116,7 +116,7 @@ function build() {
  const later=(f,ms)=>timers.push(setTimeout(f,ms)),say=t=>$('msg').textContent=T_(t),show=(i,v)=>$(i).classList.toggle('show',v),G=()=>GODS[god],item=()=>phase=='puja'?G().items[cur]:null;
  $('gods').innerHTML=Object.entries(GODS).map(([k,g])=>`<button data-g="${k}">${T_(g.n)}</button>`).join('');
  $('gods').onclick=e=>{const b=e.target.closest('button');if(b){setAuto(false);setup(b.dataset.g)}};
- function scene(){if(PIC[god]){$(god).innerHTML=PIC[god];delete PIC[god]}for(const g in GODS)show(g,g==god);$('far').style.visibility=god=='shiva'?'':'hidden';$('h').textContent=G().h;$('h').classList.toggle('long',G().h.length>20);host.style.background={shiva:'#081420',vishnu:'#0a0f2a',maa:'#0e0c18',ganesh:'#0a1a1c',hanuman:'#1c0f08'}[god]}
+ function scene(){if(PIC[god]){$(god).innerHTML=PIC[god];delete PIC[god]}for(const g in GODS)show(g,g==god);$('far').style.display=god=='shiva'?'':'none';$('h').textContent=G().h;$('h').classList.toggle('long',G().h.length>20);host.style.background={shiva:'#081420',vishnu:'#0a0f2a',maa:'#0e0c18',ganesh:'#0a1a1c',hanuman:'#1c0f08'}[god]}
  function setup(g){timers.forEach(clearTimeout);timers=[];god=g;phase='puja';given=0;down=false;done=G().items.map(()=>0);scene();$('off').innerHTML=$('offs').innerHTML='';for(const i of['gmala','hmala','mmala'])if($(i))$(i).innerHTML='';if($('hsin'))$('hsin').innerHTML='';spots=[...SPOT];for(const i of['dhoop','deep','lotaw'])show(i,false);$('tray').hidden=false;$('again').hidden=true;px=212;py=190;
   $('gods').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g==g));
   $('tray').innerHTML=G().items.map((t,i)=>`<button data-i="${i}"><svg viewBox="-28 -32 56 56" aria-hidden="true"><g transform="scale(${['give','pile','mala','sind'].includes(t.k)?.78:1})${t.k=='give'&&t.s!=bilva?' translate(0 2)':''}${t.s==bilva?' translate(0 12)':''}">${t.s}</g></svg>${T_(t.n)}</button>`).join('');$('tray').classList.toggle('many',G().items.length>6);pick(0);if(G().sub){say(G().sub);later(()=>{if(cur==0&&item())line(item())},3600)}}
@@ -148,7 +148,7 @@ function build() {
  setAuto(false);
 
  const st=$('stage'),cv=$('cv'),c=cv.getContext('2d');let sc=1,ox=0,oy=0,dpr=1;
- const size=()=>{const w=cv.clientWidth,h=cv.clientHeight;dpr=Math.min(2,devicePixelRatio||1);cv.width=w*dpr;cv.height=h*dpr;sc=Math.min(w/400,h/800);ox=(w-400*sc)/2;oy=(h-800*sc)/2};
+ const size=()=>{const w=cv.clientWidth,h=cv.clientHeight;dpr=Math.min(1.5,devicePixelRatio||1);cv.width=w*dpr;cv.height=h*dpr;sc=Math.min(w/400,h/800);ox=(w-400*sc)/2;oy=(h-800*sc)/2};
  const ro=new ResizeObserver(size);ro.observe(st);size();
  const pos=e=>{const b=st.getBoundingClientRect();const x=(e.clientX-b.left-ox)/sc,y=(e.clientY-b.top-oy)/sc;return god=='shiva'?[(x-79.2)/.604,(y-281.3)/.604]:[x,y]},aim=e=>{const[x,y]=pos(e);px=cl(x,70,330);py=cl(y,150,232)};
  st.onpointerdown=e=>{wake();if(auto)setAuto(false);const t=item();if(!t)return;if(t.k=='jal'){aim(e);down=true;st.setPointerCapture(e.pointerId)}else offer(...pos(e))};
@@ -197,8 +197,8 @@ function build() {
  let lock=null;const hold=async()=>{try{lock=await navigator.wakeLock?.request('screen')}catch(e){}};
  document.addEventListener('visibilitychange',()=>{if(!open)return;if(document.hidden){down=false;ac?.suspend()}else{wake();hold()}});
  $('shut').onclick=()=>shut();
- function start(sound){open=true;host.hidden=false;on=sound;$('snd').setAttribute('aria-pressed',on);for(const e of root.querySelectorAll('[aria-label]')){const q=e._en||=e.getAttribute('aria-label');e.setAttribute('aria-label',T_(q))}$('again').textContent=T_('Offer again');$('gods').querySelectorAll('button').forEach(b=>b.textContent=T_(GODS[b.dataset.g].n));setAuto(false);setup('shiva');size();last=performance.now();requestAnimationFrame(loop);hold();$('shut').focus({preventScroll:true})}
- function shut(){if(!open)return;open=false;host.hidden=true;timers.forEach(clearTimeout);timers=[];drops=[];rings=[];smoke=[];powder=[];if(wg)wg.gain.value=0;ac?.suspend();try{lock?.release()}catch(e){}lock=null;over?.()}
+ function start(sound){open=true;host.hidden=false;host.parentNode.classList.add('inpuja');on=sound;$('snd').setAttribute('aria-pressed',on);for(const e of root.querySelectorAll('[aria-label]')){const q=e._en||=e.getAttribute('aria-label');e.setAttribute('aria-label',T_(q))}$('again').textContent=T_('Offer again');$('gods').querySelectorAll('button').forEach(b=>b.textContent=T_(GODS[b.dataset.g].n));setAuto(false);setup('shiva');size();last=performance.now();requestAnimationFrame(loop);hold();$('shut').focus({preventScroll:true})}
+ function shut(){if(!open)return;open=false;host.hidden=true;host.parentNode.classList.remove('inpuja');timers.forEach(clearTimeout);timers=[];drops=[];rings=[];smoke=[];powder=[];if(wg)wg.gain.value=0;ac?.suspend();try{lock?.release()}catch(e){}lock=null;over?.()}
  return{start,shut};
 }
 window.PUJA = {
