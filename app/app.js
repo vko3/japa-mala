@@ -79,10 +79,10 @@ async function connect() {
 
 /* ---------- sound ---------- */
 let ac;
-function tone(f, len, vol, type = 'sine') { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len); }
-function sound(bell) { const k = bell && ear ? 2 : 1; // louder while listening, for a phone in a car
+function tone(f, len, vol, type = 'sine', wait = 0) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + wait; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len); }
+function sound(bell, times = 1) { const k = bell && ear ? 2 : 1; // louder while listening, for a phone in a car
   const s = S.meta.set.sound; if (s === 'off' || s === (bell ? 'tick' : 'bell')) return; // both, tick only, bell only, off
-  try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); if (bell) [[528, 3.2, .22], [1062, 2.4, .12], [1589, 1.6, .07], [2350, .9, .04]].forEach(([f, l, v]) => tone(f, l, v * k)); else tone(820, .05, .12, 'triangle'); } catch (e) {}
+  try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); if (bell) for (let i = 0; i < times; i++) [[528, 3.2, .22], [1062, 2.4, .12], [1589, 1.6, .07], [2350, .9, .04]].forEach(([f, l, v]) => tone(f, l, v * k, 'sine', i * 1.3)); else tone(820, .05, .12, 'triangle'); } catch (e) {}
 }
 const buzz = p => { if (S.meta.set.vib === '1') try { navigator.vibrate?.(p); } catch (e) {} };
 
@@ -158,11 +158,11 @@ function unhold() { clearTimeout(fullT); const moved = hold; full = 0; hold = nu
 // while it listens for several chants, the mala on the screen is the one of the chant they are on, so it is full when the bell rings
 const onV = (m, a) => ear?.f && !m.items && ear.a === a.id;
 function count(byVoice, w) { // by voice there is no bead tick, because the microphone would hear it. w: which of the taught chants it was
-  if (ear) ear.last = Date.now(); unhold(); const m = cur(), a = act(m), before = malasDone(m); add(a.id, today(), 1); trail.push(a.id); if (trail.length > 500) trail.shift(); const r = malasDone(m), bell = ear?.f && ear.a === a.id ? tally(w) : pos(a) === 0, done = onV(m, a) ? bell : pos(a) === 0; // with several taught chants the bell follows the chant they are on
+  if (ear) ear.last = Date.now(); unhold(); const m = cur(), a = act(m), before = malasDone(m), set = ear?.set, rs = () => set ? roundsSet(m) : ear?.f && ear.a === a.id ? roundsV(ear) : 0, rb = rs(); add(a.id, today(), 1); trail.push(a.id); if (trail.length > 500) trail.shift(); const r = malasDone(m), bell = ear?.f && ear.a === a.id ? tally(w) : pos(a) === 0, done = onV(m, a) ? bell : pos(a) === 0; // with several taught chants the bell follows the chant they are on
   if (done) { full = 1; $('mala').classList.add('done'); glow = m.id; // the guru bead glows until the next chant, an undo or another mantra
-    if (m.items) { hold = a.id; if (chosen?.id === a.id) chosen = null; if (ear) voiceTurn(m); } fullT = setTimeout(() => { const was = hold; unhold(); renderCount(); if (was) { const x = act(m); if (x.id !== was && r !== want(m)) toast(nameOf(x)); } }, 1500); } renderCount();
+    if (m.items) { hold = a.id; if (chosen?.id === a.id) chosen = null; if (ear?.set) chosen = { d: today(), id: nextItem(m, a).id }; else if (ear) voiceTurn(m); } fullT = setTimeout(() => { const was = hold; unhold(); renderCount(); if (was) { const x = act(m); if (x.id !== was && r !== want(m)) toast(nameOf(x)); } }, 1500); } renderCount();
   if (need(m) && r > before && r === want(m)) { const n = streak(); calm(false); toast(m.sk?.days && skDay(m) === m.sk.days ? 'Your sankalp is complete. Feed someone or make someone smile today.' : 'Today\'s sankalp is complete' + (n > 1 ? '. ' + n + ' days in a row' : '')); }
-  if (bell) { sound(true); buzz([90, 60, 160]); } else { if (!byVoice && !ear) sound(false); buzz(14); }
+  if (bell) { sound(true, bells(rb, rs())); buzz([90, 60, 160]); } else { if (!byVoice && !ear) sound(false); buzz(14); }
 }
 /* while chanting: after a few beads everything but the mala, its count and the mantra fades. A tap beside the mala, a minute without a chant,
    or a completed sankalp brings it back. Only for fingers and voice, so a screen reader or keyboard never loses a button */
@@ -642,7 +642,7 @@ $('photo').onchange = e => { const f = e.target.files[0]; e.target.value = ''; i
   i.onerror = () => toast('That picture couldn\'t be opened. Try a JPG or PNG.'); i.src = u; };
 
 /* ---------- backup ---------- */
-const RESTORED = ['region', 'theme', 'beads', 'look', 'homep', 'ui', 'wall', 'sound', 'vib', 'trad', 'mstyle', 'lang', 'dmin', 'dpat', 'ddr', 'dimg', 'dsnd', 'dguide', 'rtime', 'rdays', 'etime', 'nsound'], get2 = id => Object.fromEntries(daysOf(id).map(d => [d, get(id, d)]));
+const RESTORED = ['region', 'theme', 'beads', 'look', 'homep', 'ui', 'wall', 'sound', 'vib', 'trad', 'mstyle', 'lang', 'dmin', 'dpat', 'ddr', 'dimg', 'dsnd', 'dguide', 'rtime', 'rdays', 'etime', 'nsound', 'hands'], get2 = id => Object.fromEntries(daysOf(id).map(d => [d, get(id, d)]));
 const FILE = 'Japa mala backup', DRIVE = 'Google Drive', CAL = 'Google Calendar';
 // slim: without the taught chants, for Google Drive through Claude, which takes only short text
 const backup = slim => JSON.stringify({ app: 'japa-mala', v: 1, saved: new Date().toISOString(), days: allDays(), meta: S.meta }, null, 1).replace(/\n}$/, () => slim || !Object.keys(prints).length ? '\n}' : ',\n "voice": ' + JSON.stringify(prints) + '\n}');
@@ -868,35 +868,52 @@ async function openMic(onSound, keep) {
 function closeMic() { const m = mic; mic = null; if (!m) return; if (m.own) return NATIVE.mic.off(); m.st?.getTracks().forEach(t => t.stop()); try { m.c?.close(); } catch (e) {} }
 const lvl = db => Math.max(0, Math.min(1, (db + 62) / 45));
 
-// one taught mantra is enough. Only taught ones are listed, the rest wait behind one button. With none taught it goes straight to the lesson
-function voiceSheet(msg, more) {
-  stopEar(); unhold(); const m = cur(), l = lists(m); if (!m.items) return taught(m) ? voiceList(m, msg) : teach(m); if (!l.some(taught)) return teach(act(m));
-  sheet(`<h2>Count by voice</h2><p class="sm dim">${more ? 'Pick a mantra to teach.' : 'Press Start, put the phone down and chant.'}</p>${l.map((a, i) => !more === !taught(a) ? '' : `<div class="opt" style="grid-template-columns:minmax(0,1fr) auto auto"><span class="hi" style="padding:12px 0" data-notr>${esc(nameOf(a))}</span><button class="b" data-i="${i}"${taught(a) ? '' : ' style="grid-column:span 2;margin-right:0"'}>${taught(a) ? 'Teach again' : 'Teach'}</button>${taught(a) ? `<button class="b" data-go="${i}" style="background:var(--ac);color:var(--acInk);font-weight:600">Start</button>` : ''}</div>`).join('')}<p class="msg" role="status">${msg || ''}</p>${!more && l.some(a => !taught(a)) ? '<button class="b" id="vs-m">Teach another mantra</button>' : ''}`); if ($('vs-m')) $('vs-m').onclick = () => voiceSheet('', true);
-  $('sbox').querySelectorAll('[data-i]').forEach(b => b.onclick = () => teach(l[+b.dataset.i])); $('sbox').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const a = l[+b.dataset.go]; if (act(m).id !== a.id) chosen = { d: today(), id: a.id }; closeSheet(); renderAll(); listen(); });
+/* Two pages, as the owner asked (2 Jan 2027, "I found it complicated"): Voice on the mala page only shows the person's own list and starts.
+   Teaching, moving and deleting is in Settings, My voice, for one mantra with its chants and for a set with its mantras alike. */
+// hands free: three bells when the whole round is done. Not called driving: a public app must not seem to invite phone use at the wheel (owner asked for a safety note)
+const handsFree = () => S.meta.set.hands === '1', bells = (before, after) => handsFree() && after > before ? 3 : 1;
+const bellOff = () => hasBell() ? '' : '<p class="sm msg">The bell at 108 is off. Turn it on in Settings, under Sound.</p>', howMany = m => m.items ? live(m).filter(taught).length : voices(m).length;
+function voiceSheet() {
+  stopEar(); unhold(); const m = cur(), l = m.items ? live(m) : voices(m), n = howMany(m), name = (x, i) => m.items ? nameOf(x) : nameV(m, x, i);
+  sheet(`<h2>Count by voice</h2><p class="sm dim">${!n ? 'Teach the app your voice once. Then it counts for you while you chant.' : n > 1 ? 'Press Start, put the phone down and chant 108 of the first one. A bell tells you when to go on to the next. If you chant them in another order, the count follows you.' : 'Press Start, put the phone down and chant. A bell tells you when 108 is done.'}</p>${n ? bellOff() : ''}
+  <button class="teach" id="${n ? 'vl-go' : 'vp-t'}" style="min-height:72px">${n ? 'Start' : 'Teach your voice'}</button>
+  ${n ? `<p class="msg" style="font-weight:600">How are you chanting?</p><div class="seg" id="vp-h"><button data-h="" aria-pressed="${!handsFree()}">Sitting quietly</button><button data-h="1" aria-pressed="${handsFree()}">Hands free</button></div>${handsFree() ? `<p class="sm msg">${howMany(m) > 1 ? 'Three bells tell you that every mantra has had its mala.' : 'A bell tells you when 108 is done.'} <span>${NATIVE?.mic?.bg ? 'You can open another app, and the count goes on.' : 'Leave this app on the screen.'}</span></p><p class="safe">If you are in a vehicle, press Start before you set off. Keep your eyes on the road, don't touch the phone, follow your local law, and stop if chanting takes your attention away.</p>` : ''}` : ''}
+  <div id="vp-l" style="margin-top:12px">${(l.length ? l : [m]).map((x, i) => `<div class="opt" style="display:block;padding:10px 0"><span class="hi" data-notr>${l.length > 1 ? i + 1 + '. ' : ''}${esc(l.length ? name(x, i) : nameOf(m))}</span><p class="sm dim">${m.items || !l.length ? taught(x) ? `<span>Ready</span><span> · </span><span>${x.n > 1 ? rounds(x) + ' of ' + ml(x.n) + ' today' : 'Today: ' + ml(rounds(x))}</span>` : 'Not taught yet' : tallyText(m, x)}</p></div>`).join('')}</div>
+  ${n ? '<button class="b" id="vp-s" style="width:100%;margin-top:10px">Teach, move or delete</button>' : ''}
+  <p class="sm dim msg">The bell plays where your music plays. Loud music, talking or open windows can add or miss counts.</p>`);
+  if (n) { $('vl-go').onclick = () => { closeSheet(); listen(); }; $('vp-s').onclick = () => voiceSetup(); $('vp-h').onclick = e => { const b = e.target.closest('button'); if (!b) return; setMeta(x => { x.set.hands = b.dataset.h; }); const top = $('sbox').scrollTop; voiceSheet(); $('sbox').scrollTop = top; }; } else $('vp-t').onclick = () => m.items ? voiceSetup() : teach(m);
 }
-// one mantra: every chant taught for it, in the person's own order
-function voiceList(m, msg) {
-  const l = voices(m), q = quietMin(), save = () => setVoices(m, l), arm = {};
-  sheet(`<h2>Count by voice</h2><p class="sm dim">${l.length > 1 ? 'Press Start, put the phone down and chant 108 of the first one. A bell tells you when to go on to the next. If you chant them in another order, the count follows you.' : 'Press Start, put the phone down and chant. A bell tells you when 108 is done.'}</p>${hasBell() ? '' : '<p class="sm msg">The bell at 108 is off. Turn it on in Settings, under Sound.</p>'}<p class="hi" data-notr style="font-size:20px;margin-top:6px">${esc(nameOf(m))}</p><button class="teach" id="vl-go" style="min-height:72px">Start</button><p class="msg" role="status" id="vl-m">${msg || ''}</p>
-  <div id="vl-l">${l.map((x, i) => `<div class="it"><input class="in hi" data-n="${i}" maxlength="60" aria-label="Name of this chant" placeholder="${esc(x.main ? nameOf(m) : T('Chant') + ' ' + (i + 1))}" value="${esc(x.n || (x.main ? nameOf(m) : ''))}"><div>${l.length > 1 ? `<button data-a="up" data-i="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button data-a="dn" data-i="${i}" aria-label="Move down" ${i < l.length - 1 ? '' : 'disabled'}>↓</button>` : ''}<button data-a="t" data-i="${i}" class="wide">Teach again</button><button data-a="x" data-i="${i}" aria-label="Remove">✕</button></div>${l.length > 1 ? `<p class="sm dim">${tallyText(m, x)}</p>` : ''}</div>`).join('')}</div>
-  ${l.length < VMAX ? '<button class="b" id="vl-add" style="width:100%;margin-top:10px">Teach another chant</button><p class="sm dim msg">Do you chant one mantra after another, such as a guru mantra first? Teach each one here. Each gets its own mala count, and all of them add to this mantra.</p>' : ''}
-  <label class="fld"><span>Stop listening when it has been quiet for</span><select class="in" id="vl-q">${[5, 15, 30, 60].map(x => `<option value="${x}" ${x === q ? 'selected' : ''}>${x} minutes</option>`).join('')}</select></label>
-  <p class="sm dim msg">${NATIVE?.mic?.bg ? 'In the car, press Start before you drive. You can then open your maps app, and the count goes on.' : 'In the car, press Start before you drive and leave this app on the screen.'}</p><p class="sm dim msg">The bell plays where your music plays, so also through the car. Loud music, talking or open windows can add or miss counts.</p>`);
-  $('vl-go').onclick = () => { closeSheet(); listen(); }; if ($('vl-add')) $('vl-add').onclick = () => teach(m, { add: 1 }); $('vl-q').onchange = e => setMeta(x => { x.set.quiet = +e.target.value; });
+function voiceSetup(msg) {
+  stopEar(); unhold(); const m = cur(), set = !!m.items, l = set ? live(m) : voices(m), n = howMany(m), full = n >= VMAX, next = set && !full && l.find(x => !taught(x)), arm = {}, save = () => setVoices(m, l);
+  const again = (ok, t = '') => { const top = $('sbox').scrollTop; voiceSetup(ok ? t : 'Ready for now, but this device had no room to remember it.'); $('sbox').scrollTop = top; };
+  const btn = (i, has) => `<div>${l.length > 1 ? `<button data-a="up" data-i="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button data-a="dn" data-i="${i}" aria-label="Move down" ${i < l.length - 1 ? '' : 'disabled'}>↓</button>` : ''}<button data-a="t" data-i="${i}" class="wide" ${has || !full ? '' : 'disabled'}>${has ? 'Teach again' : 'Teach'}</button>${has ? `<button data-a="x" data-i="${i}" class="wide">Delete</button>` : ''}</div>`;
+  sheet(`<h2>My voice</h2><p class="hi" data-notr style="font-size:20px;margin-top:6px">${esc(set ? m.name : nameOf(m))}</p>
+  <p class="safe"><b>Your voice is yours.</b> <span>It is never recorded and never sent to anyone. The app keeps only a pattern of each chant, on this phone and in your own backup.</span></p>
+  <p class="msg" role="status" id="vl-m">${msg || ''}</p><p class="msg" style="font-weight:600">${set ? `${n} of ${l.length} mantras taught` : n === 1 ? '1 chant taught' : n + ' chants taught'}</p><p class="sm dim">You can teach up to ${VMAX}.</p>
+  ${next ? `<button class="teach" id="vs-n" style="min-height:72px"><span>${n ? 'Teach the next one' : 'Teach the first one'}</span><br><span class="hi" data-notr style="font-size:17px;font-weight:500">${esc(nameOf(next))}</span></button>` : n ? '' : '<button class="teach" id="vs-n" style="min-height:72px">Teach your voice</button>'}
+  <div id="vl-l">${l.map((x, i) => set ? `<div class="it"><span class="hi" data-notr>${i + 1}. ${esc(nameOf(x))}</span><p class="sm dim">${taught(x) ? 'Ready' : 'Not taught yet'}</p>${btn(i, taught(x))}</div>` : `<div class="it"><input class="in hi" data-n="${i}" maxlength="60" aria-label="Name of this chant" placeholder="${esc(x.main ? nameOf(m) : T('Chant') + ' ' + (i + 1))}" value="${esc(x.n || (x.main ? nameOf(m) : ''))}">${btn(i, 1)}</div>`).join('')}</div>
+  ${set ? '<button class="b" id="vl-e" style="width:100%;margin-top:10px">Add or remove mantras</button>' : n && !full ? '<button class="b" id="vl-add" style="width:100%;margin-top:10px">Teach another chant</button><p class="sm dim msg">Do you chant one mantra after another, such as a guru mantra first? Teach each one here. Each gets its own mala count, and all of them add to this mantra.</p>' : ''}
+  ${n ? `<button class="${next ? 'b' : 'teach'}" id="vl-go" style="width:100%;margin-top:10px">Start chanting</button>` : ''}
+  <label class="fld"><span>Stop listening when it has been quiet for</span><select class="in" id="vl-q">${[5, 15, 30, 60].map(x => `<option value="${x}" ${x === quietMin() ? 'selected' : ''}>${x} minutes</option>`).join('')}</select></label>`);
+  if ($('vs-n')) $('vs-n').onclick = () => teach(next || m); if ($('vl-go')) $('vl-go').onclick = () => { closeSheet(); listen(); }; if ($('vl-add')) $('vl-add').onclick = () => teach(m, { add: 1 }); if ($('vl-e')) $('vl-e').onclick = () => editSet(m);
+  $('vl-q').onchange = e => setMeta(x => { x.set.quiet = +e.target.value; });
   $('vl-l').onchange = e => { const i = e.target.dataset.n; if (i !== undefined) { const v = e.target.value.trim(); l[i].n = l[i].main && v === nameOf(m) ? '' : v; save(); } };
-  $('vl-l').onclick = e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i, a = b.dataset.a;
-    if (a === 't') return teach(m, l[i].main ? { main: 1 } : { i }); if (a === 'x' && arm.i !== i) { arm.i = i; $('vl-m').textContent = 'Tap ✕ again to remove this chant. Your count stays.'; return; }
-    if (a === 'x') { const [x] = l.splice(i, 1); if (x.main) delete prints[m.name]; } else { const j = i + (a === 'up' ? -1 : 1);[l[i], l[j]] = [l[j], l[i]]; } const ok = save(), top = $('sbox').scrollTop;
-    if (!l.length) { closeSheet(); return toast('Removed'); } voiceList(m, ok ? '' : 'Ready for now, but this device had no room to remember it.'); $('sbox').scrollTop = top; };
+  $('vl-l').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i, a = b.dataset.a, x = l[i]; if (a === 't') return teach(set ? x : m, set || x.main ? { main: 1 } : { i });
+    if (a === 'x' && arm.i !== i) { arm.i = i; $('vl-l').querySelectorAll('[data-a=x]').forEach(q => q.textContent = q === b ? 'Tap again to delete' : 'Delete'); return; }
+    if (a === 'x') { if (set) { delete prints[x.name]; return again(setVoices(x, []), 'Deleted. Your count stays.'); } l.splice(i, 1); if (x.main) delete prints[m.name]; return again(save(), 'Deleted. Your count stays.'); }
+    const j = i + (a === 'up' ? -1 : 1), y = l[j]; if (set) { setMeta(d => { const q = d.mantras.find(z => z.id === m.id).items, f = z => q.findIndex(w => w.id === z.id), u = f(x), v = f(y);[q[u], q[v]] = [q[v], q[u]]; }); renderAll(); return again(true); }
+    [l[i], l[j]] = [y, x]; again(save());
+  };
 }
 const nameV = (a, x, i) => x.n || (x.main ? nameOf(a) : T('Chant') + ' ' + (i + 1)), malaPos = n => n && n % BEADS === 0 ? BEADS : n % BEADS;
 const tallyText = (m, x) => { const v = vid(m, x), t = get(v, today()), all = Math.floor(daysOf(v).reduce((a, d) => a + get(v, d), 0) / BEADS); return `<span>Today: ${ml(Math.floor(t / BEADS))}</span>${t % BEADS ? ` <span>and ${t % BEADS} chants</span>` : ''}<span> · </span><span>${ml(all)} in all</span>`; };
 /* Several chants, one mala each, in the person's own order. Voice.follow works out which one they are on. The bell rings when that chant has its 108,
    and then the next in the order that has the fewest malas today is expected. */
-function tally(w) {
-  const e = ear, f = e.f, t = today(), a = { id: e.a }, id = i => vid(a, e.vs[i]), full = i => Math.floor(get(id(i), t) / BEADS), was = f.at; let k = w >= 0 ? f.hit(w) : 0, rang = false;
+function tally(w, fix) {
+  const e = ear, f = e.f, t = today(), a = { id: e.a }, id = i => vid(a, e.vs[i]), full = i => Math.floor(get(id(i), t) / BEADS), was = f.at; let k = fix ? f.fix(w) : w >= 0 ? f.hit(w) : 0, rang = false;
   if (f.at !== was) { k = Math.min(k, get(id(was), t)); if (k) { const b = full(f.at); add(id(was), t, -k); add(id(f.at), t, k); rang = full(f.at) > b; } }
-  const b = full(f.at); add(id(f.at), t, 1); rang ||= full(f.at) > b; e.rang = rang ? f.at : -1; if (rang) f.go(nextV(e, f.at)); e.l.want = f.at; e.say(); return rang;
+  const b = full(f.at); if (!fix) add(id(f.at), t, 1); rang ||= full(f.at) > b; e.rang = rang ? f.at : -1; if (rang) f.go(nextV(e, f.at)); e.l.want = f.at; e.say(); return rang;
 }
 const nextV = (e, at) => { const n = e.vs.length, r = e.vs.map(x => Math.floor(get(vid({ id: e.a }, x), today()) / BEADS)), lo = Math.min(...r); for (let j = 1; j <= n; j++) if (r[(at + j) % n] === lo) return (at + j) % n; return at; };
 // where to begin: the chant left part way through today, or the next one due
@@ -904,10 +921,29 @@ const startV = e => { const p = e.vs.findIndex(x => get(vid({ id: e.a }, x), tod
 const quietMin = () => [5, 15, 30, 60].includes(S.meta.set.quiet) ? S.meta.set.quiet : 5;
 // in a list, voice goes only through the mantras it has been taught, unless the person picks another
 function voiceTurn(m) { if (!m.items || chosen?.d === today() && live(m).some(x => x.id === chosen.id) || taught(turn(m))) return; const x = turn(m, live(m).filter(taught)); if (x) chosen = { d: today(), id: x.id }; }
+/* A set with two or more taught mantras: all of them are listened for, so it knows which one is chanted. Voice.follow keeps the one they are on until another
+   clearly keeps coming, then that mantra gets its chants back and becomes the one they are on. The same mantra can sit in a set twice, so this goes by its words */
+function setEar(m) {
+  if (!m.items) return null; const U = [...new Set(live(m).filter(taught).map(x => x.name))]; if (U.length < 2) return null;
+  const P = [], own = []; U.forEach((n, i) => printsOf({ name: n }).forEach(p => { P.push(p); own.push(i); })); return { U, P, own, f: Voice.follow(-1), last: U.map((n, i) => own.indexOf(i)) };
+}
+// whole rounds done today: how often every taught one has had its mala
+const roundsSet = m => Math.min(...live(m).filter(taught).map(laps)), roundsV = e => Math.min(...e.vs.map(x => Math.floor(get(vid({ id: e.a }, x), today()) / BEADS)));
+const laps = x => Math.floor(rounds(x) / x.n);
+// after a mala: the same one again if it has more malas to do, else the next taught one in the order with the fewest done
+function nextItem(m, a) { if (rounds(a) % a.n) return a; const l = live(m), i = l.findIndex(x => x.id === a.id), r = [...l.slice(i + 1), ...l.slice(0, i + 1)].filter(taught), lo = Math.min(...r.map(laps)); return r.find(x => laps(x) === lo) || a; }
+function heardSet(w, fix) { // fix: the chant just counted was this one after all
+  unhold(); const e = ear.set, m = cur(), a = act(m), t = today(), u = e.own[w], at = e.U.indexOf(a.name); e.last[u] = w; if (e.f.at !== at) e.f.go(at); let k = fix ? e.f.fix(u) : e.f.hit(u), jump = false;
+  if (e.f.at !== at) { // they have moved on
+    const l = live(m).filter(x => x.name === e.U[u]), b = l.find(x => laps(x) === Math.min(...l.map(laps))), was = rounds(b); k = Math.min(k, get(a.id, t));
+    if (k) { add(a.id, t, -k); add(b.id, t, k); for (let i = trail.length - 1, n = k; i >= 0 && n; i--) if (trail[i] === a.id) { trail[i] = b.id; n--; } } jump = rounds(b) > was; chosen = { d: t, id: b.id }; renderName();
+  }
+  if (fix) renderCount(); else count(true); if (jump) { sound(true); buzz([90, 60, 160]); }
+}
 // the person taps once to begin, then after each chant, so the app knows where each one ends
 function teach(a, o = {}) { // o.add: one more chant for this mantra, o.i: teach that one again
-  let n = -1, got = [], seg = [], busy = false;
-  sheet(`<h2>Teach your voice</h2>${o.add ? '<label class="fld" style="margin:0 0 10px"><span>Name of this chant, any you like</span><input class="in hi" id="vt-n" maxlength="60" placeholder="Guru mantra"></label>' : `<p class="hi" data-notr style="font-size:21px;margin-top:6px">${esc(o.i >= 0 && voices(a)[o.i].n || nameOf(a))}</p>`}<p class="sm dim">Chant aloud ${TEACH} times, the way you always do. Tap the button right after each one.</p><button class="teach" id="vt-b">Start</button><div class="lv"><i id="vt-l"></i></div><p class="msg" id="vt-m" role="status">Your voice is worked out on this device. Nothing is recorded or sent.</p>`);
+  closeMic();   let n = -1, got = [], seg = [], busy = false;
+  sheet(`<h2>Teach your voice</h2>${o.add ? '<label class="fld" style="margin:0 0 10px"><span>Name of this chant, any you like</span><input class="in hi" id="vt-n" maxlength="60" placeholder="Guru mantra"></label>' : `<p class="hi" data-notr style="font-size:21px;margin-top:6px">${esc(o.i >= 0 && voices(a)[o.i].n || nameOf(a))}</p>`}<p class="sm dim">Chant aloud ${TEACH} times, the way you always do. Tap the button right after each one.</p><button class="teach" id="vt-b">Start</button><div class="lv"><i id="vt-l"></i></div><p class="msg" id="vt-m" role="status"></p><p class="safe"><b>Your voice is yours.</b> <span>It is never recorded and never sent to anyone. The app keeps only a pattern of each chant, on this phone and in your own backup.</span></p>`);
   const b = $('vt-b'), here = () => $('vt-b') === b && !$('sheet').hidden, label = () => { b.textContent = n < 0 ? 'Start' : `Tap after chant ${n + 1} of ${TEACH}`; };
   const bands = Voice.bands(f => { const e = $('vt-l'); if (e) e.style.width = lvl(f.db) * 100 + '%'; if (f.on && n >= 0) seg.push({ p: f.p, noise: f.noise.slice(), top: f.top, vo: f.vo }); });
   b.onclick = async () => {
@@ -920,7 +956,7 @@ function teach(a, o = {}) { // o.add: one more chant for this mantra, o.i: teach
     closeMic(); n = -1; label();
     if (p.bad) { $('vt-m').textContent = p.bad === 'short' ? 'That was too quiet to learn from. Move closer to the phone and try again.' : 'Those didn\'t match each other. Chant each one the same way, and tap right after it ends.'; return; }
     const l = voices(a); if (o.add) l.push({ id: newId(), n: $('vt-n').value.trim(), p }); else if (o.i >= 0) l[o.i].p = p; else prints[a.name] = p; const ok = o.add || o.i >= 0 ? setVoices(a, l) : savePrints();
-    voiceSheet(ok ? 'Your voice is saved for this mantra.' : 'Ready for now, but this device had no room to remember it.');
+    voiceSetup(ok ? 'Your voice is saved for this mantra.' : 'Ready for now, but this device had no room to remember it.');
   };
 }
 // the words in the bar at the bottom. With several chants it says which one, so "Listening" is left out
@@ -930,17 +966,20 @@ async function listen() {
   // also looked at with every sound, because a page behind another app gets few timers
   const tooQuiet = () => { if (ear === me && Date.now() - me.last > quietMin() * 6e4) { stopEar(`Stopped listening after ${quietMin()} quiet minutes`); return true; } };
   go('japa'); const m = cur(), me = ear = { id: m.id, last: Date.now(), t: 0 };
-  const aim = () => { const c = cur(); if (!hold) voiceTurn(c); const i = after(), a = lists(c).find(x => x.id === i) || act(c); me.a = a.id; me.v = 0; me.far = Math.max(900, ...printsOf(a).map(x => x.mid * 5));
+  const aim = () => { const c = cur(); if (!hold) voiceTurn(c); const i = after(), a = lists(c).find(x => x.id === i) || act(c); me.a = a.id; me.v = 0; if (me.set === undefined) me.set = setEar(c); me.far = Math.max(900, ...(me.set ? me.set.P : printsOf(a)).map(x => x.mid * 5));
+    const onLevel = (db, on) => { if (on && ++me.v === me.far + 1) earBar.say = 'I hear you, but it doesn\'t match. Stop, then Teach again'; if (++me.t % 6 === 0) $('ear').style.setProperty('--lv', lvl(db).toFixed(2)); };
+    const onHit = h => { if (ear !== me) return; me.last = Date.now(); if (me.v > me.far) earBar.say = 'Listening. Chant aloud'; me.v = 0; calm(true); if (me.set) heardSet(h.w, h.fix); else if (!h.fix) count(true, h.w); else if (me.f) { if (tally(h.w, true)) { sound(true); buzz([90, 60, 160]); } renderCount(); } if (!me.f) NATIVE?.mic?.say(note()); const x = after(); if (x !== me.a) aim(); };
+    if (me.set) { const e = me.set, u = e.U.indexOf(a.name); me.l ||= Voice.listener(e.P, onHit, onLevel); if (e.f.at !== u) e.f.go(u); me.l.want = u < 0 ? -1 : e.last[u]; $('earnow').hidden = true; earBar.say = u < 0 ? 'Voice hasn\'t learned this mantra. Tap for it' : 'Listening. Chant aloud'; NATIVE?.mic?.say(note()); return; }
     me.vs = voices(a); me.f = me.vs.length > 1 ? Voice.follow(0) : null; if (me.f) me.f.go(startV(me)); me.rang = -1; earBar.say = taught(a) ? 'Listening. Chant aloud' : 'Voice hasn\'t learned this mantra. Tap for it'; if (!hold && !full) renderCount();
     me.say = () => { const s = $('earnow'), i = me.f?.at; s.hidden = !me.f; if (!me.f) return; const o = me.rang >= 0 ? me.rang : -1, n = get(vid(a, me.vs[i]), today()); s.innerHTML = `${o >= 0 ? `<span>Mala done:</span> <span data-notr>${esc(nameV(a, me.vs[o], o))}</span><br><span>Now:</span> ` : ''}<b data-notr>${esc(nameV(a, me.vs[i], i))}</b><br><span>Chant ${i + 1} of ${me.vs.length}</span><span> · </span><span>${n % BEADS} of 108</span>`; NATIVE?.mic?.say(note()); }; me.say();
-    me.l = !taught(a) ? { feed() {} } : Voice.listener(printsOf(a), h => { if (ear !== me) return; me.last = Date.now(); if (me.v > me.far) earBar.say = 'Listening. Chant aloud'; me.v = 0; calm(true); count(true, h.w); if (!me.f) NATIVE?.mic?.say(note()); const x = after(); if (x !== me.a) aim(); }, (db, on) => { if (on && ++me.v === me.far + 1) earBar.say = 'I hear you, but it doesn\'t match. Stop, then Teach again'; if (++me.t % 6 === 0) $('ear').style.setProperty('--lv', lvl(db).toFixed(2)); }); if (me.f) me.l.want = me.f.at; };
+    me.l = !taught(a) ? { feed() {} } : Voice.listener(printsOf(a), onHit, onLevel); if (me.f) me.l.want = me.f.at; };
   me.aim = aim; aim(); $('ear').hidden = false; $('v-japa').classList.add('ears'); earBar.say = 'Starting';
   try { if (!await openMic(x => { if (ear !== me) return; me.l.feed(x); tooQuiet(); }, note())) return; } catch (e) { stopEar(); toast(micErr(e)); return; }
   aim(); try { me.lock = await navigator.wakeLock?.request('screen'); } catch (e) {}
   me.w = setInterval(() => { if (!tooQuiet() && ear === me && cur().id !== me.id) stopEar(); }, 1000); if (mic?.stay) NATIVE.mic.ask();
 }
 // the words in the phone's notification while it listens. A mantra's own name stays private there, because others can see the screen
-const note = () => { const e = ear, a = act(cur()); if (!e) return ''; if (e.f) return T(`Chant ${e.f.at + 1} of ${e.vs.length}`) + ' · ' + T(`${get(vid(a, e.vs[e.f.at]), today()) % BEADS} of 108`); return T(`${pos(a)} of 108`); };
+const note = () => { const e = ear, a = act(cur()); if (!e) return ''; if (e.f) return T(`Chant ${e.f.at + 1} of ${e.vs.length}`) + ' · ' + T(`${get(vid(a, e.vs[e.f.at]), today()) % BEADS} of 108`); const m = cur(); return (m.items ? T(`Chant ${live(m).findIndex(x => x.id === a.id) + 1} of ${live(m).length}`) + ' · ' : '') + T(`${pos(a)} of 108`); };
 // which mantra the next chant belongs to, while a finished mala is still showing
 const after = () => { const m = cur(); return m.items && hold ? (chosen?.d === today() && live(m).find(x => x.id === chosen.id) || turn(m)).id : act(m).id; };
 function stopEar(why) { closeMic(); if (ear) calm(false); const e = ear; ear = null; if (e?.f && !full) renderCount(); $('ear').hidden = true; $('v-japa').classList.remove('ears'); if (!e) return; clearInterval(e.w); if (!$('app').classList.contains('focus')) try { e.lock?.release(); } catch (x) {} else focus(false); if (why) toast(why); }
@@ -966,7 +1005,7 @@ function renderSettings() { SEL.forEach(id => { if (document.activeElement !== $
 const GROUPS = [...document.querySelectorAll('.srow')]; let grp = null, listAt = 0;
 function renderRows() {
   $('gm').textContent = nameOf(cur()); $('gmt').textContent = want(cur()) ? ml(want(cur())) + ' a day' : '';
-  if (tab !== 'settings' || grp) return; const o = S.meta.set, m = cur(), pick = id => $(id).selectedOptions[0]?.textContent || '', on = id => $(id).getAttribute('aria-checked') === 'true', n = m.items ? 0 : printsOf(m).length;
+  if (tab !== 'settings' || grp) return; const o = S.meta.set, m = cur(), pick = id => $(id).selectedOptions[0]?.textContent || '', on = id => $(id).getAttribute('aria-checked') === 'true', n = howMany(m);
   const put = (k, l, warn) => { const h = l.filter(Boolean).map((x, i) => `<i${warn ? ' class="warn"' : k === 'mantra' && !i ? ' data-notr' : ''}>${esc(x)}</i>`).join(''), e = $('v-' + k); if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } };
   const w = o.wall === 'own' ? 'My photo' : (WALLS.find(x => x.id === o.wall) || WALLS[0]).name, rem = ['rday', 'rek', 'rfe'].filter(on).length;
   put('mantra', [nameOf(m), want(m) ? ml(want(m)) + ' a day' : '']); put('look', [w, BEADS_.list[o.beads] || (o.beads === 'plain' ? 'Plain' : '')]); put('sound', [pick('bead'), hasBell() ? 'Bell at 108' : 'No bell']);
@@ -980,7 +1019,7 @@ function openGrp(k) {
   else { renderRows(); scroller().scrollTop = was ? listAt : 0; if (was) GROUPS.find(b => b.dataset.g === was).focus({ preventScroll: true }); }
 }
 const scroller = () => { let e = $('v-settings'); while (e.parentElement && e.scrollHeight <= e.clientHeight + 1) e = e.parentElement; return e; };
-GROUPS.forEach(b => b.onclick = () => b.dataset.g === 'voice' ? voiceSheet() : openGrp(b.dataset.g)); $('gback').onclick = () => openGrp(null);
+GROUPS.forEach(b => b.onclick = () => b.dataset.g === 'voice' ? voiceSetup() : openGrp(b.dataset.g)); $('gback').onclick = () => openGrp(null);
 const lookTab = n => { $('ltabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === n)); document.querySelectorAll('.stab').forEach(e => e.hidden = e.dataset.tab !== n); }; $('ltabs').onclick = e => { const b = e.target.closest('button'); if (b) lookTab(b.dataset.n); };
 
 let tab = 'japa', tt;

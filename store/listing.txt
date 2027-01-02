@@ -11,7 +11,7 @@ COUNT YOUR NAAM JAP
 • Tap to move bead by bead, with a bell when each mala is complete
 • Hands-free: teach the app your voice, put the phone down and chant
 • Chant several mantras? Teach each one. A bell rings after each mala, the app hears which one you are on, and each keeps its own count
-• Voice counting goes on while another app such as your map is open, with a Stop button in the notification
+• Voice counting goes on while another app is open, with a Stop button in the notification
 • Chant several mantras in order as one set with one growing total, or keep each with its own count
 • Bring your total from another counter
 • Daily, lifetime and 14-day totals
@@ -69,7 +69,7 @@ WHAT'S NEW in 1.3.0 (version code 7), English (en-AU, en-IN, en-US, whichever is
 25 new deity pictures, and temples repainted in the same style.
 Abhishek and puja: offer jal, flowers, a diya and bhog.
 New Dhyan: 14 deities in gold light above the diya.
-Count by voice: teach several chants, a bell after each mala, also while your map is open.
+Count by voice: teach up to 12 mantras, a bell after each mala, also with another app open.
 Taught chants are in your backup.
 Settings is one short list.
 Larger mala, with a symbol that fills with gold.
@@ -79,7 +79,7 @@ WHAT'S NEW in 1.3.0, Hindi (hi-IN)
 देवी-देवताओं के 25 नए चित्र, और मंदिर उसी शैली में फिर से बने।
 अभिषेक और पूजा: जल, फूल, दीया और भोग अर्पित करें।
 नया ध्यान: दीये के ऊपर स्वर्ण प्रकाश में 14 स्वरूप।
-बोलकर गिनें: कई जप सिखाएँ, हर माला पर घंटी, नक्शा खुला हो तब भी।
+बोलकर गिनें: 12 मंत्र तक सिखाएँ, हर माला पर घंटी, दूसरा ऐप खुला हो तब भी।
 सिखाए जप आपके बैकअप में।
 सेटिंग अब एक छोटी सूची है।
 माला बड़ी है, और बीच का चिह्न जप के साथ सुनहरा भरता है।
