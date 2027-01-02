@@ -18,13 +18,13 @@ with sync_playwright() as p:
   for i in range(11):
     at(f'2027-01-{24+i}' if i<8 else f'2027-02-0{i-7}');go('japa');n(108*[3,3,4,3,5,3,3,4,3,6,3][i])
   at('2027-02-04');go('japa');n(108+54);g.mouse.click(12,120);shot('Naam Jap on a\n108-bead mala')
-  at('2027-06-10','09:30');go('panchang');g.evaluate('scrollTo(0,120)');shot('Today’s panchang\nfor your own city');at('2027-02-04');go('panchang')
-  g.locator('#fcard').scroll_into_view_if_needed();g.evaluate("document.querySelector('#fcard').scrollIntoView({block:'center'})");shot('A sankalp until\nthe big festivals')
+  g.click('#pujab');g.wait_for_timeout(900);g.click('#puja #auto');g.wait_for_function("document.querySelector('#puja').shadowRoot.querySelectorAll('#tray button')[5]?.style.getPropertyValue('--p')=='100%'",timeout=90000);g.click('#puja #auto');g.wait_for_timeout(600);shot('Abhishek and puja\nin your own time');g.click('#puja #shut')
+  go('japa');g.click('#dhome');g.wait_for_timeout(700);g.click('#go');g.wait_for_timeout(7500);shot('Dhyan by the diya\nwith 14 deities');g.goto(g.url);g.wait_for_timeout(500)
+  at('2027-06-10','09:30');go('panchang');g.evaluate('scrollTo(0,120)');shot('Today’s panchang\nfor your own city');at('2027-02-04')
   go('vrat');shot('Ekadashi dates and\nwhen to break the fast')
-  go('japa');g.click('#dhome');g.wait_for_timeout(700);g.click('#go');g.wait_for_timeout(7500);shot('A few minutes of dhyan\nby the diya');g.goto(g.url);g.wait_for_timeout(500)
   go('history');shot('See the days\nyou kept')
-  go('settings');g.evaluate("document.querySelector('#wmore').click();document.querySelector('#walls').scrollIntoView({block:'start'});scrollBy(0,-90)");shot('59 wallpapers of\ntemples and deities')
-  g.select_option('#ui','hi');go('japa');shot('पूरा ऐप हिन्दी में\nThe whole app in Hindi')
+  go('settings');g.click('[data-g=look]');g.evaluate("document.querySelector('#wmore').click();document.querySelector('#walls').scrollIntoView({block:'start'});scrollBy(0,-90)");shot('59 wallpapers of\ntemples and deities')
+  g.click('#gback');g.select_option('#ui','hi');go('japa');shot('पूरा ऐप हिन्दी में\nThe whole app in Hindi')
   o=b.new_context(viewport={'width':540,'height':960},device_scale_factor=2).new_page()
   for i,(f,t) in enumerate(SHOTS):
     u='data:image/png;base64,'+base64.b64encode(open(f,'rb').read()).decode()
